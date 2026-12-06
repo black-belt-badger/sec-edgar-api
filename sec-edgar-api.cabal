@@ -1,5 +1,5 @@
 cabal-version: 3.0
-name: sec-edgar
+name: sec-edgar-api
 version: 0.1.0.0
 synopsis: Read SEC EDGAR filings and public data
 build-type: Simple
@@ -31,4 +31,4 @@ test-suite spec
   other-modules: EdgarData, OperationsSpec, ReadFiling
   build-depends:
     base, bytestring, containers, hspec, http-client, http-types, QuickCheck,
-    scientific, sec-edgar, text, time
+    scientific, sec-edgar-api, text, time
