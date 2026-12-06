@@ -1,34 +1,77 @@
-cabal-version: 3.0
-name: sec-edgar-api
-version: 0.1.0.0
-synopsis: Read SEC EDGAR filings and public data
-build-type: Simple
-license: NONE
-extra-source-files:
-  README.md
-  examples/responses/README.md
-  examples/responses/*.json
-  test/fixtures/recent.json
+cabal-version: 2.2
 
-common defaults
-  default-language: Haskell2010
-  ghc-options: -Wall
+-- This file has been generated from package.yaml by hpack version 0.39.6.
+--
+-- see: https://github.com/sol/hpack
+
+name:           sec-edgar-api
+version:        0.1.0.0
+synopsis:       Read SEC EDGAR filings and public data
+license:        NONE
+build-type:     Simple
+extra-source-files:
+    README.md
+    package.yaml
+    examples/responses/README.md
+    examples/responses/company_tickers.json
+    examples/responses/companyconcept.json
+    examples/responses/companyfacts.json
+    examples/responses/frames.json
+    examples/responses/submissions.json
+    test/fixtures/recent.json
 
 library
-  import: defaults
-  hs-source-dirs: src
-  exposed-modules: SEC.Edgar, SEC.Edgar.Operations
-  other-modules: SEC.Edgar.Internal
+  exposed-modules:
+      SEC.Edgar
+      SEC.Edgar.Operations
+  other-modules:
+      SEC.Edgar.Internal
+      Paths_sec_edgar_api
+  autogen-modules:
+      Paths_sec_edgar_api
+  hs-source-dirs:
+      src
+  ghc-options: -Wall
   build-depends:
-    base >=4.20 && <4.21, aeson, bytestring, containers, http-client,
-    http-client-tls, http-types, scientific, text, time
+      aeson
+    , base ==4.20.*
+    , bytestring
+    , containers
+    , http-client
+    , http-client-tls
+    , http-types
+    , scientific
+    , text
+    , time
+  default-language: Haskell2010
 
 test-suite spec
-  import: defaults
   type: exitcode-stdio-1.0
-  hs-source-dirs: test, examples
   main-is: Spec.hs
-  other-modules: EdgarData, OperationsSpec, ReadFiling
+  other-modules:
+      FilingsSpec
+      OperationsSpec
+      EdgarData
+      ReadFiling
+      Paths_sec_edgar_api
+  autogen-modules:
+      Paths_sec_edgar_api
+  hs-source-dirs:
+      test
+      examples
+  ghc-options: -Wall
+  build-tool-depends:
+      hspec-discover:hspec-discover
   build-depends:
-    base, bytestring, containers, hspec, http-client, http-types, QuickCheck,
-    scientific, sec-edgar-api, text, time
+      QuickCheck
+    , base ==4.20.*
+    , bytestring
+    , containers
+    , hspec
+    , http-client
+    , http-types
+    , scientific
+    , sec-edgar-api
+    , text
+    , time
+  default-language: Haskell2010
