@@ -1,0 +1,278 @@
+{-# LANGUAGE OverloadedStrings #-}
+
+module OperationsSpec (spec) where
+
+import Data.ByteString (ByteString)
+import qualified Data.ByteString.Lazy.Char8 as Bytes
+import Data.List (isInfixOf)
+import qualified Data.List.NonEmpty as NonEmpty
+import qualified Data.Map.Strict as Map
+import Data.Scientific (scientific)
+import Data.Text (Text)
+import Data.Time.Calendar (Day, fromGregorian)
+import EdgarData
+  ( annualReport2024, conceptExample, factsExample, frameSource, framesExample
+  , submissionsExample, tickerExample
+  )
+import Network.HTTP.Client (Request, host, method, path, port, queryString, secure)
+import Network.HTTP.Types.Status (status200, status404)
+import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
+import SEC.Edgar.Operations
+import Test.Hspec
+import Test.QuickCheck (forAll, property, shuffle)
+
+spec :: Spec
+spec = do
+  describe "company ticker table" $ do
+    it "runs the documented example and resolves SBUX to its issuer and padded CIK" $ do
+      bytes <- fixture "company_tickers.json"
+      let (request, result) = tickerExample status200 bytes
+      expectGet "www.sec.gov" "/files/company_tickers.json" request
+      Just cik <- pure (parseCik "829224")
+      result `shouldBe` Right (UniqueMatch (Issuer cik "SBUX" "STARBUCKS CORP"))
+      renderCik cik `shouldBe` "0000829224"
+    it "folds ASCII case, preserves punctuation and counts distinct CIKs" $ do
+      table <- decoded prepareTickerTable (tickerRows collision)
+      lookupTicker "BrK.B" table `shouldSatisfy` isCollision
+      lookupTicker "brk" table `shouldBe` NoMatch
+      lookupTicker "brk-b" table `shouldSatisfy` isUnique
+      lookupTicker "ä" table `shouldBe` NoMatch
+      lookupTicker "Ä" table `shouldSatisfy` isUnique
+      lookupTicker " BRK.B" table `shouldBe` NoMatch
+    it "finds a unique filer when duplicate rows all have the same CIK" $ do
+      table <- decoded prepareTickerTable $ tickerRows
+        ["\"17\":{\"cik_str\":8,\"ticker\":\"ABC\",\"title\":\"First\"}"
+        ,"\"9\":{\"cik_str\":8,\"ticker\":\"abc\",\"title\":\"Second\"}"]
+      Just cik <- pure (parseCik "8")
+      lookupTicker "abc" table `shouldBe` UniqueMatch (Issuer cik "ABC" "First")
+    it "returns the same collision candidates regardless of object-key order" $ property $
+      forAll (shuffle collision) $ \rows ->
+        let lookupIn = fmap (lookupTicker "BrK.B") .
+              interpretResponse prepareTickerTable status200 . tickerRows
+        in lookupIn rows == lookupIn collision && either (const False) isCollision (lookupIn rows)
+    it "rejects a malformed row CIK" $
+      interpretResponse prepareTickerTable status200
+        "{\"7\":{\"cik_str\":1.5,\"ticker\":\"A\",\"title\":\"A\"}}"
+        `shouldSatisfy` isInvalidPayload
+
+  describe "submissions" $ do
+    it "runs the documented example with the lookup CIK and locates the 2024 10-K" $ do
+      cik <- starbucksCik
+      bytes <- fixture "submissions.json"
+      let (request, result) = submissionsExample cik status200 bytes
+      expectGet "data.sec.gov" "/submissions/CIK0000829224.json" request
+      filings <- requireRight result
+      Just report <- pure (annualReport2024 filings)
+      accession report `shouldBe` "0000829224-24-000057"
+      documentUrl report `shouldBe` Just
+        "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm"
+    it "retains a filing with an empty primary document" $ do
+      cik <- starbucksCik
+      let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
+      filings <- decoded (prepareSubmissions cik) (submissions columns)
+      map documentUrl filings `shouldBe` [Nothing]
+    it "rejects any unequal consumed column length" $ do
+      cik <- starbucksCik
+      let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
+      mapM_ (\i -> do
+        let short = take i columns ++ ["[]"] ++ drop (i + 1) columns
+        interpretResponse (prepareSubmissions cik) status200 (submissions short)
+          `shouldSatisfy` isInvalidPayload) [0 .. 3]
+    it "rejects an echoed CIK for a different filer" $ do
+      bytes <- fixture "submissions.json"
+      interpretResponse (prepareSubmissions chipotleCik) status200 bytes
+        `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
+
+  describe "company concept" $ do
+    it "runs the documented Assets example and keeps all five comparative filings" $ do
+      cik <- starbucksCik
+      bytes <- fixture "companyconcept.json"
+      let (request, result) = conceptExample cik status200 bytes
+      expectGet "data.sec.gov" "/api/xbrl/companyconcept/CIK0000829224/us-gaap/Assets.json" request
+      reports <- requireRight result
+      Map.keys reports `shouldBe` ["USD"]
+      let usd = Map.findWithDefault [] "USD" reports
+      map observationMeasurement usd `shouldBe`
+        replicate 5 (Measurement (Instant balanceDate) 31339300000)
+      map observationFiledOn usd `shouldBe` map Just
+        [fromGregorian 2024 11 20, fromGregorian 2025 1 28, fromGregorian 2025 4 29,
+         fromGregorian 2025 7 29, fromGregorian 2025 11 14]
+      map observationAccession usd `shouldBe` map Just
+        ["0000829224-24-000057", "0000829224-25-000014", "0000829224-25-000034",
+         "0000829224-25-000058", "0000829224-25-000114"]
+      map observationForm usd `shouldBe` map Just ["10-K", "10-Q", "10-Q", "10-Q", "10-K"]
+    it "retains precise decimals with open-ended names and allows omitted or null metadata" $ do
+      cik <- starbucksCik
+      let operation = prepareCompanyConcept cik (Concept "example-taxonomy" "CamelCaseTag")
+      reports <- decoded operation
+        ("{\"cik\":829224,\"taxonomy\":\"example-taxonomy\",\"tag\":\"CamelCaseTag\",\"units\":{" <>
+         "\"example-unit\":[{\"end\":\"2024-09-29\",\"val\":1.23456789012345678901,\"filed\":null}]}}")
+      reports `shouldBe` Map.singleton "example-unit"
+        [Observation (Measurement (Instant balanceDate) (scientific 123456789012345678901 (-20)))
+          Nothing Nothing Nothing Nothing Nothing Nothing]
+    it "keeps input names within their respective path segments" $ do
+      cik <- starbucksCik
+      expectGet "data.sec.gov" "/api/xbrl/companyconcept/CIK0000829224/custom%2Fname/Tag%3F%23.json"
+        (operationRequest (prepareCompanyConcept cik (Concept "custom/name" "Tag?#")))
+    it "checks the echoed filer, taxonomy and tag" $ do
+      cik <- starbucksCik
+      bytes <- fixture "companyconcept.json"
+      mapM_ (\operation -> interpretResponse operation status200 bytes
+        `shouldSatisfy` isInvalidPayload)
+        [prepareCompanyConcept chipotleCik (Concept "us-gaap" "Assets")
+        ,prepareCompanyConcept cik (Concept "ifrs-full" "Assets")
+        ,prepareCompanyConcept cik (Concept "us-gaap" "NetIncomeLoss")]
+
+  describe "company facts" $ do
+    it "runs the documented discovery, duration and shares examples" $ do
+      cik <- starbucksCik
+      bytes <- fixture "companyfacts.json"
+      let (request, result) = factsExample cik status200 bytes
+      expectGet "data.sec.gov" "/api/xbrl/companyfacts/CIK0000829224.json" request
+      facts <- requireRight result
+      Map.map Map.keys facts `shouldBe` Map.fromList
+        [(Concept "us-gaap" "Assets", ["USD"]), (Concept "us-gaap" "NetIncomeLoss", ["USD"]),
+         (Concept "dei" "EntityCommonStockSharesOutstanding", ["shares"])]
+      let measurements concept unit =
+            fmap (map observationMeasurement) (Map.lookup concept facts >>= Map.lookup unit)
+      measurements (Concept "us-gaap" "NetIncomeLoss") "USD" `shouldBe` Just
+        [Measurement (Duration (fromGregorian 2023 10 2) balanceDate) 3760900000]
+      measurements (Concept "dei" "EntityCommonStockSharesOutstanding") "shares" `shouldBe` Just
+        [Measurement (Instant (fromGregorian 2024 11 13)) 1133800000]
+    it "rejects facts returned for another issuer" $ do
+      bytes <- fixture "companyfacts.json"
+      interpretResponse (prepareCompanyFacts chipotleCik) status200 bytes
+        `shouldSatisfy` isInvalidPayload
+
+  describe "frames" $ do
+    it "runs the documented instant frame and joins the Starbucks row to its filing" $ do
+      let period = framePeriod "CY2024Q3I"
+      bytes <- fixture "frames.json"
+      let (request, result) = framesExample period status200 bytes
+      expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/Assets/USD/CY2024Q3I.json" request
+      frame <- requireRight result
+      cik <- starbucksCik
+      frameUnit frame `shouldBe` "USD"
+      frameReportedCount frame `shouldBe` Just 5752
+      frameRows frame `shouldBe`
+        [FrameRow cik (Just "Starbucks Corporation") "0000829224-25-000114"
+           (Measurement (Instant balanceDate) 31339300000)
+        ,FrameRow chipotleCik (Just "CHIPOTLE MEXICAN GRILL, INC.") "0001058090-24-000050"
+           (Measurement (Instant (fromGregorian 2024 9 30)) 9011670000)]
+      filings <- decoded (prepareSubmissions cik) =<< fixture "submissions.json"
+      map (fmap (\f -> (form f, filedOn f, accession f)) . frameSource filings) (frameRows frame)
+        `shouldBe` [Just ("10-K", fromGregorian 2025 11 14, "0000829224-25-000114"), Nothing]
+    it "uses the SEC ratio path spelling for annual and quarterly duration requests" $ do
+      let earnings = Concept "us-gaap" "EarningsPerShareBasic"
+          annual = prepareFrame earnings "USD-per-shares" (framePeriod "CY2024")
+          quarter = prepareFrame earnings "USD/shares" (framePeriod "CY2024Q3")
+      expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024.json"
+        (operationRequest annual)
+      expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024Q3.json"
+        (operationRequest quarter)
+    it "returns the payload unit of a ratio frame and rejects a different ratio" $ do
+      let earnings = Concept "us-gaap" "EarningsPerShareBasic"
+          quarter = framePeriod "CY2024Q3"
+          routeSpelling = prepareFrame earnings "USD-per-shares" quarter
+          payloadSpelling = prepareFrame earnings "USD/shares" quarter
+          payload =
+            "{\"taxonomy\":\"us-gaap\",\"tag\":\"EarningsPerShareBasic\",\"ccp\":\"CY2024Q3\"," <>
+            "\"uom\":\"USD/shares\",\"pts\":4907,\"data\":[{\"cik\":829224,\"accn\":\"0000829224-24-000057\"," <>
+            "\"start\":\"2024-07-01\",\"end\":\"2024-09-29\",\"val\":0.8}]}"
+      frame <- decoded routeSpelling payload
+      decoded payloadSpelling payload `shouldReturn` frame
+      frameUnit frame `shouldBe` "USD/shares"
+      frameReportedCount frame `shouldBe` Just 4907
+      map frameMeasurement (frameRows frame) `shouldBe`
+        [Measurement (Duration (fromGregorian 2024 7 1) balanceDate) 0.8]
+      interpretResponse (prepareFrame earnings "EUR-per-shares" quarter) status200 payload
+        `shouldSatisfy` invalidPayloadContaining "unexpected uom"
+    it "checks the echoed taxonomy, tag, unit and calendar period" $ do
+      bytes <- fixture "frames.json"
+      let instant = framePeriod "CY2024Q3I"
+      mapM_ (\operation -> interpretResponse operation status200 bytes
+        `shouldSatisfy` isInvalidPayload)
+        [prepareFrame (Concept "ifrs-full" "Assets") "USD" instant
+        ,prepareFrame (Concept "us-gaap" "AssetsCurrent") "USD" instant
+        ,prepareFrame (Concept "us-gaap" "Assets") "EUR" instant
+        ,prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3")]
+    it "rejects invalid calendar codes" $
+      map parseFramePeriod ["2024", "CY202", "CY２０２４", "CY2024I", "CY2024Q0", "CY2024Q5I", "CY2024Q1/"]
+        `shouldBe` replicate 7 Nothing
+
+  describe "offline response errors" $ do
+    it "checks the HTTP status before trying to decode JSON" $
+      interpretResponse prepareTickerTable status404 "<html>missing</html>"
+        `shouldBe` Left (UnsuccessfulStatus status404)
+    it "distinguishes malformed successful JSON from a wrong payload shape" $ do
+      interpretResponse prepareTickerTable status200 "{"
+        `shouldSatisfy` isInvalidJson
+      interpretResponse prepareTickerTable status200 "[]"
+        `shouldSatisfy` isInvalidPayload
+
+fixture :: FilePath -> IO Bytes.ByteString
+fixture name = Bytes.readFile ("examples/responses/" ++ name)
+
+expectGet :: ByteString -> ByteString -> Request -> Expectation
+expectGet destination route request =
+  (method request, secure request, host request, port request, path request, queryString request)
+    `shouldBe` ("GET", True, destination, 443, route, "")
+
+requireRight :: Show e => Either e a -> IO a
+requireRight = either (fail . show) pure
+
+decoded :: Operation a -> Bytes.ByteString -> IO a
+decoded operation = requireRight . interpretResponse operation status200
+
+starbucksCik :: IO Cik
+starbucksCik = do
+  bytes <- fixture "company_tickers.json"
+  UniqueMatch issuer <- requireRight (snd (tickerExample status200 bytes))
+  pure (issuerCik issuer)
+
+chipotleCik :: Cik
+chipotleCik = maybe (error "invalid fixture CIK") id (parseCik "1058090")
+
+balanceDate :: Day
+balanceDate = fromGregorian 2024 9 29
+
+framePeriod :: Text -> FramePeriod
+framePeriod = maybe (error "invalid fixture calendar period") id . parseFramePeriod
+
+tickerRows :: [Bytes.ByteString] -> Bytes.ByteString
+tickerRows rows = "{" <> Bytes.intercalate "," rows <> "}"
+
+collision :: [Bytes.ByteString]
+collision =
+  ["\"10\":{\"cik_str\":7,\"ticker\":\"BRK.B\",\"title\":\"Issuer One\"}"
+  ,"\"2\":{\"cik_str\":8,\"ticker\":\"brk.b\",\"title\":\"Issuer Two\"}"
+  ,"\"74\":{\"cik_str\":7,\"ticker\":\"brk.b\",\"title\":\"Same CIK\"}"
+  ,"\"9\":{\"cik_str\":9,\"ticker\":\"BRK-B\",\"title\":\"Other Ticker\"}"
+  ,"\"11\":{\"cik_str\":9,\"ticker\":\"\\u00c4\",\"title\":\"Non-ASCII Ticker\"}"
+  ]
+
+isCollision :: TickerMatch -> Bool
+isCollision (AmbiguousMatch issuers) =
+  map (renderCik . issuerCik) (NonEmpty.toList issuers) == ["0000000007", "0000000008"]
+isCollision _ = False
+
+isUnique :: TickerMatch -> Bool
+isUnique (UniqueMatch _) = True
+isUnique _ = False
+
+submissions :: [Bytes.ByteString] -> Bytes.ByteString
+submissions columns =
+  "{\"cik\":829224,\"filings\":{\"recent\":{" <>
+    Bytes.intercalate "," (zipWith (\key cells -> key <> ":" <> cells) keys columns) <> "}}}"
+  where keys = ["\"accessionNumber\"", "\"form\"", "\"filingDate\"", "\"primaryDocument\""]
+
+isInvalidPayload :: Either OperationError a -> Bool
+isInvalidPayload = invalidPayloadContaining ""
+
+invalidPayloadContaining :: String -> Either OperationError a -> Bool
+invalidPayloadContaining fragment (Left (InvalidPayload diagnostic)) = fragment `isInfixOf` diagnostic
+invalidPayloadContaining _ _ = False
+
+isInvalidJson :: Either OperationError a -> Bool
+isInvalidJson (Left (InvalidJson _)) = True
+isInvalidJson _ = False

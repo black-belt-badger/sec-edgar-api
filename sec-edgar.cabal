@@ -1,7 +1,7 @@
 cabal-version: 3.0
 name: sec-edgar
 version: 0.1.0.0
-synopsis: Read recent SEC EDGAR filings by company
+synopsis: Read SEC EDGAR filings and public data
 build-type: Simple
 license: NONE
 extra-source-files:
@@ -17,13 +17,18 @@ common defaults
 library
   import: defaults
   hs-source-dirs: src
-  exposed-modules: SEC.Edgar
-  build-depends: base >=4.20 && <4.21, aeson, bytestring, http-client, http-client-tls, text, time
+  exposed-modules: SEC.Edgar, SEC.Edgar.Operations
+  other-modules: SEC.Edgar.Internal
+  build-depends:
+    base >=4.20 && <4.21, aeson, bytestring, containers, http-client,
+    http-client-tls, http-types, scientific, text, time
 
 test-suite spec
   import: defaults
   type: exitcode-stdio-1.0
   hs-source-dirs: test, examples
   main-is: Spec.hs
-  other-modules: ReadFiling
-  build-depends: base, bytestring, hspec, QuickCheck, sec-edgar, text
+  other-modules: EdgarData, OperationsSpec, ReadFiling
+  build-depends:
+    base, bytestring, containers, hspec, http-client, http-types, QuickCheck,
+    scientific, sec-edgar, text, time

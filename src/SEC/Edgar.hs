@@ -7,44 +7,20 @@ module SEC.Edgar
   , Client, newClient, clientWithFetcher, recentFilings, readPrimaryDocument
   ) where
 
-import Control.Applicative ((<|>))
 import Control.Concurrent (modifyMVar_, newMVar, threadDelay)
 import Control.Exception (throwIO)
-import Data.Aeson (parseJSON, eitherDecode, withObject, (.:))
-import Data.Aeson.Types (Parser, Value, parseEither)
+import Data.Aeson (eitherDecode)
+import Data.Aeson.Types (parseEither)
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as Lazy
-import Data.Char (isAsciiLower, isAsciiUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Data.Time.Calendar (Day)
 import GHC.Clock (getMonotonicTimeNSec)
 import Network.HTTP.Client
 import Network.HTTP.Client.TLS (tlsManagerSettings)
-
-newtype Cik = Cik Text deriving (Eq, Show)
-
-digit :: Char -> Bool
-digit c = c >= '0' && c <= '9'
-
--- | Accept one to ten ASCII digits for a positive Central Index Key.
-parseCik :: Text -> Maybe Cik
-parseCik input
-  | T.null input || T.length input > 10 || not (T.all digit input) = Nothing
-  | T.null unpadded = Nothing
-  | otherwise = Just (Cik unpadded)
-  where unpadded = T.dropWhile (== '0') input
-
-renderCik :: Cik -> Text
-renderCik (Cik number) = T.justifyRight 10 '0' number
-
-data Filing = Filing
-  { accession :: Text
-  , form :: Text
-  , filedOn :: Day
-  , documentUrl :: Maybe Text
-  } deriving (Eq, Show)
+import SEC.Edgar.Internal
+import SEC.Edgar.Operations (operationRequest, prepareSubmissions)
 
 newtype Client = Client (Text -> IO Lazy.ByteString)
 
@@ -75,42 +51,10 @@ newClient agent = do
 
 recentFilings :: Client -> Cik -> IO [Filing]
 recentFilings (Client fetch) cik = do
-  bytes <- fetch ("https://data.sec.gov/submissions/CIK" <> renderCik cik <> ".json")
+  let request = operationRequest (prepareSubmissions cik)
+  bytes <- fetch (T.pack (show (getUri request)))
   either (throwIO . userError . ("Invalid SEC submissions: " ++)) pure
     (eitherDecode bytes >>= parseEither (parseSubmissions cik))
 
 readPrimaryDocument :: Client -> Filing -> IO (Maybe Lazy.ByteString)
 readPrimaryDocument (Client fetch) filing = traverse fetch (documentUrl filing)
-
-parseSubmissions :: Cik -> Value -> Parser [Filing]
-parseSubmissions cik = withObject "submissions" $ \root -> do
-  reported <- root .: "cik"
-  company <- parseJSON reported <|> (T.pack . show <$> (parseJSON reported :: Parser Integer))
-  if parseCik company /= Just cik then fail "unexpected filer CIK" else pure ()
-  filings <- root .: "filings"
-  recent <- filings .: "recent"
-  numbers <- recent .: "accessionNumber"
-  forms <- recent .: "form"
-  dates <- recent .: "filingDate"
-  documents <- recent .: "primaryDocument"
-  let rows [] [] [] [] = pure []
-      rows (n:ns) (f:fs) (d:ds) (p:ps) = do
-        url <- archiveUrl cik n p
-        (Filing n f d url :) <$> rows ns fs ds ps
-      rows _ _ _ _ = fail "recent filing columns have different lengths"
-  rows numbers forms dates documents
-
-archiveUrl :: Cik -> Text -> Text -> Parser (Maybe Text)
-archiveUrl (Cik number) acc document
-  | map T.length pieces /= [10, 2, 6] || not (all (T.all digit) pieces) =
-      fail "invalid accession number"
-  | T.null document = pure Nothing
-  | all safePart (T.splitOn "/" document) =
-      pure (Just ("https://www.sec.gov/Archives/edgar/data/" <> number <> "/" <>
-                  T.concat pieces <> "/" <> document))
-  | otherwise = fail "invalid archive document path"
-  where
-    pieces = T.splitOn "-" acc
-    safePart part = not (T.null part) && part /= "." && part /= ".." &&
-                    T.all (\c -> isAsciiLower c || isAsciiUpper c || digit c ||
-                                c `elem` ("._-" :: String)) part

@@ -7,3 +7,5 @@
 5. For a ZeroShot task, provide a bounded issue, fixture or runnable example, acceptance command and stop condition. Run under the chosen project profile when the owner selects it. Link run evidence from the issue and review the resulting commit before integration.
 
 The private Agora portfolio tracks shared strategy. Each repository carries its own runnable instructions.
+
+Every supported operation ships with a runnable example using only public library imports. Show the prepared GET, supply a checked-in response and HTTP status locally, and display a meaningful result. The Hspec suite exercises the same example functions. Include the examples and their inputs in the Cabal source archive.
