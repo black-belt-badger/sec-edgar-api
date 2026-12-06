@@ -1,4 +1,4 @@
-# Working on sec-edgar
+# Working on sec-edgar-api
 
 This is a Haskell library for reading public SEC filings. Keep the public API small. Source selection and on-demand HTTP access belong here. Product-specific analysis belongs with consumers. The tests compile examples/ReadFiling.hs and inject a synthetic transport. A normal test run must work without contacting the SEC.
 

@@ -1,4 +1,4 @@
-# sec-edgar
+# sec-edgar-api
 
 Resolve a ticker, read recent SEC EDGAR filings, or inspect a reported figure with its unit, period, and source. The package builds as a Haskell library.
 
@@ -7,7 +7,7 @@ Resolve a ticker, read recent SEC EDGAR filings, or inspect a reported figure wi
 From a clean checkout with GHC 9.10.3 and Stack 3.11.1 on your PATH, run the following command at the repository root. Stack uses the pinned snapshot for dependencies. The examples supply HTTP 200 and checked-in responses.
 
 ```console
-stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar:lib sec-edgar:test:spec --ghci-options='-e EdgarData.main'
+stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-api:lib sec-edgar-api:test:spec --ghci-options='-e EdgarData.main'
 ```
 
 The first example resolves `SBUX` to STARBUCKS CORP, CIK 829224. The next example uses that CIK in `/submissions/CIK0000829224.json` and finds the 10-K filed on November 20, 2024. Its accession is `0000829224-24-000057` and the archive URL identifies `sbux-20240929.htm`.
@@ -35,7 +35,7 @@ Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `
 Open a REPL from this checkout to run the existing `SEC.Edgar` client against the SEC.
 
 ```console
-stack repl sec-edgar:lib
+stack repl sec-edgar-api:lib
 ```
 
 ```haskell
