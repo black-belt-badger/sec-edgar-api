@@ -1,0 +1,25 @@
+cabal-version: 3.0
+name: sec-edgar
+version: 0.1.0.0
+synopsis: Read recent SEC EDGAR filings by company
+build-type: Simple
+license: NONE
+extra-source-files: README.md, test/fixtures/recent.json
+
+common defaults
+  default-language: Haskell2010
+  ghc-options: -Wall
+
+library
+  import: defaults
+  hs-source-dirs: src
+  exposed-modules: SEC.Edgar
+  build-depends: base >=4.20 && <4.21, aeson, bytestring, http-client, http-client-tls, text, time
+
+test-suite spec
+  import: defaults
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test, examples
+  main-is: Spec.hs
+  other-modules: ReadFiling
+  build-depends: base, bytestring, hspec, QuickCheck, sec-edgar, text
