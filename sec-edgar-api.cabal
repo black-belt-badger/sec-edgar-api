@@ -10,9 +10,15 @@ synopsis:       Read SEC EDGAR filings and public data
 license:        NONE
 build-type:     Simple
 extra-source-files:
+    scripts/ReviewArchive.hs
+    scripts/SourceArchive.hs
+    scripts/SourceArchiveFixtures.hs
     scripts/Verify.hs
     README.md
+    WORKFLOW.md
     package.yaml
+    stack.yaml
+    stack.yaml.lock
     examples/responses/README.md
     examples/responses/company_tickers.json
     examples/responses/companyconcept.json

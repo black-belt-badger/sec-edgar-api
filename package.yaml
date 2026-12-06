@@ -9,7 +9,10 @@ dependencies:
 extra-source-files:
   - scripts/*.hs
   - README.md
+  - WORKFLOW.md
   - package.yaml
+  - stack.yaml
+  - stack.yaml.lock
   - examples/responses/README.md
   - examples/responses/*.json
   - test/fixtures/recent.json
