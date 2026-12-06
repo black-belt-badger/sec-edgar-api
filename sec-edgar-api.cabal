@@ -10,6 +10,7 @@ synopsis:       Read SEC EDGAR filings and public data
 license:        NONE
 build-type:     Simple
 extra-source-files:
+    scripts/Verify.hs
     README.md
     package.yaml
     examples/responses/README.md

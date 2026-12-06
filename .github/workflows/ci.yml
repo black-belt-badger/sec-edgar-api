@@ -32,4 +32,4 @@ jobs:
           key: stack-deps-ubuntu-24.04-${{ runner.arch }}-${{ steps.haskell.outputs.ghc-version }}-${{ steps.haskell.outputs.stack-version }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', '**/*.cabal') }}
       - name: Verify
         shell: sh
-        run: stack --system-ghc --no-install-ghc --lock-file error-on-write test --ghc-options=-Werror
+        run: runghc scripts/Verify.hs

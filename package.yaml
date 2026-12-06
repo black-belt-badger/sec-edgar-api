@@ -7,6 +7,7 @@ ghc-options: -Wall
 dependencies:
   - base >= 4.20 && < 4.21
 extra-source-files:
+  - scripts/*.hs
   - README.md
   - package.yaml
   - examples/responses/README.md
