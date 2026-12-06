@@ -13,13 +13,14 @@ extra-source-files:
     scripts/Verify.hs
     README.md
     package.yaml
+    stack.yaml
+    stack.yaml.lock
     examples/responses/README.md
     examples/responses/company_tickers.json
     examples/responses/companyconcept.json
     examples/responses/companyfacts.json
     examples/responses/frames.json
     examples/responses/submissions.json
-    test/fixtures/recent.json
 
 library
   exposed-modules:
@@ -39,7 +40,6 @@ library
     , bytestring
     , containers
     , http-client
-    , http-client-tls
     , http-types
     , scientific
     , text
@@ -53,7 +53,6 @@ test-suite spec
       FilingsSpec
       OperationsSpec
       EdgarData
-      ReadFiling
       Paths_sec_edgar_api
   autogen-modules:
       Paths_sec_edgar_api

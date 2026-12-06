@@ -10,9 +10,10 @@ extra-source-files:
   - scripts/*.hs
   - README.md
   - package.yaml
+  - stack.yaml
+  - stack.yaml.lock
   - examples/responses/README.md
   - examples/responses/*.json
-  - test/fixtures/recent.json
 
 library:
   source-dirs: src
@@ -24,7 +25,6 @@ library:
     - bytestring
     - containers
     - http-client
-    - http-client-tls
     - http-types
     - scientific
     - text

@@ -16,7 +16,7 @@ The same program reads five filings reporting the September 29, 2024 assets bala
 
 ## Public interface
 
-Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `Filing`, their accessors, and the on-demand filing client. Use `Network.HTTP.Client` to inspect the prepared `Request` and `Network.HTTP.Types.Status` for the status supplied to the decoder.
+Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `Filing`, and their accessors. Use `Network.HTTP.Client` to inspect the prepared `Request` and `Network.HTTP.Types.Status` for the status supplied to the decoder.
 
 | Prepare with | Result and contract |
 | --- | --- |
@@ -32,28 +32,15 @@ Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `
 
 ## Fetch a filing on demand
 
-Open a REPL from this checkout to run the existing `SEC.Edgar` client against the SEC.
+Use `sec-edgar-client` for HTTPS requests. Import `Client`, `newClient`,
+`recentFilings`, and `readPrimaryDocument` from `SEC.Edgar.Client`. Keep importing
+`Cik`, `Filing`, and their accessors from `SEC.Edgar`. The client returns typed
+errors for invalid identities, HTTP failures, and malformed submissions.
 
-```console
-stack repl sec-edgar-api:lib
-```
-
-```haskell
-:set -XOverloadedStrings
-:load examples/ReadFiling.hs
-import SEC.Edgar
-import qualified Data.ByteString.Lazy as Bytes
-client <- newClient "Your Organization you@example.com"
-Just starbucks <- pure (parseCik "829224")
-filing <- firstEightK client starbucks
-print (Bytes.length <$> filing)
-```
-
-Replace the example contact with your organization and monitored email before making a live request. The [example source](examples/ReadFiling.hs) selects the first readable 8-K in the SEC's recent-filings order. The result contains the original document bytes. Use `recentFilings` to inspect form, filing date, accession number, and source URL before choosing a document. An absent primary document yields `Nothing`; transport failures and malformed submissions raise exceptions.
-
-The client reads `filings.recent` for one company. Documents may contain HTML, XML or other formats. Historical submissions shards, exhibits, exchange and fund catalogues, and company-name matching are outside the library’s current coverage.
-
-Reuse one client per application. Its default transport spaces requests to at most eight starts per second per client, identifies requests with your User-Agent, and surfaces HTTP errors. Coordinate traffic from all processes against the SEC's published aggregate limit. A caller can inject a fixture transport with `clientWithFetcher`.
+The [filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client#fetch-a-filing-on-demand)
+selects the first readable 8-K in the SEC's recent-filings order. The API reads
+`filings.recent` for one company. Documents may contain HTML, XML or other
+formats.
 
 Run `runghc scripts/Verify.hs` to build the library and exercise the examples with the Hspec and QuickCheck suites. The examples and their local inputs are included in the Cabal source archive.
 
