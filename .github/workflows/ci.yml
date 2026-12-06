@@ -31,4 +31,5 @@ jobs:
             ${{ steps.haskell.outputs.stack-root }}/setup-exe-cache
           key: stack-deps-ubuntu-24.04-${{ runner.arch }}-${{ steps.haskell.outputs.ghc-version }}-${{ steps.haskell.outputs.stack-version }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', '**/*.cabal') }}
       - name: Verify
-        run: ./scripts/verify.sh
+        shell: sh
+        run: runghc scripts/Verify.hs

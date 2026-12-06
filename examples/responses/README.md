@@ -13,7 +13,7 @@ The SEC documents four read-only JSON route families on `data.sec.gov`. Three st
 
 For a known ticker, download the SEC’s ticker table and look up the symbol locally. Set `SEC_USER_AGENT` to an identifying string with your organization and a monitored contact email. This example fetches the table once. Further lookups can use the same local copy.
 
-```bash
+```sh
 curl --fail --silent --show-error --compressed \
   --user-agent "${SEC_USER_AGENT:?Set your organization and contact email}" \
   https://www.sec.gov/files/company_tickers.json -o company_tickers.json
@@ -38,7 +38,7 @@ The examples follow Starbucks’ total assets at September 29, 2024. The capture
 
 Company metadata sits at the top level. Under `filings.recent`, the SEC returns parallel arrays. The fields at index `i` describe one filing. Keep their indices together when sorting or filtering. `filingDate` is the filing date, `reportDate` is the report period date and `acceptanceDateTime` is the acceptance timestamp. The 2024 10-K in this example has a September 29 report date and a November 20 filing date.
 
-```bash
+```sh
 jq '.filings.recent as $r | range(0; $r.form | length) as $i
     | {form: $r.form[$i], filed: $r.filingDate[$i],
        accession: $r.accessionNumber[$i], document: $r.primaryDocument[$i]}' submissions.json
@@ -50,7 +50,7 @@ The initial response includes at least a year of recent history or 1,000 filings
 
 A concept is a taxonomy and a tag, here `us-gaap/Assets`. The response groups observations by unit. Each observation has a value, a measurement date or interval, and filing provenance. `accn` joins to Submissions’ `accessionNumber`. `fy` and `fp` describe the filing’s fiscal context. Read `start` and `end` for the period measured. Some observations have a `frame` key.
 
-```bash
+```sh
 jq '.units.USD[] | {end, val, filed, form, accn, frame}' companyconcept.json
 ```
 
@@ -60,7 +60,7 @@ Five filings carry the same 2024 balance, including three 2025 quarterlies. They
 
 Company Facts groups the same sort of observations under `facts[taxonomy][tag].units[unit]`. Use it once to discover reported tags and units or read many measures for one issuer. For a known tag, Company Concept usually costs less bandwidth. The three XBRL endpoints aggregate standard-taxonomy facts applying to the whole entity. Custom issuer tags, segment facts and narrative disclosures may require the original filing. [SEC XBRL coverage](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
-```bash
+```sh
 jq '.facts | with_entries(.value |= keys)' companyfacts.json
 jq '.facts["us-gaap"].NetIncomeLoss.units.USD[] | {start, end, val}' companyfacts.json
 ```
@@ -71,7 +71,7 @@ The excerpt includes an instant balance (`Assets`), a duration (`NetIncomeLoss`)
 
 Supply taxonomy, tag, unit and calendar period. The SEC selects one last-filed observation per reporting entity that best fits the requested calendar period. `CY2024` requests an annual duration, `CY2024Q3` requests a quarterly duration, and `CY2024Q3I` requests an instant. Match the period kind to the concept. The SEC allows roughly 365 ± 30 days for annual durations and 91 ± 30 for quarterly durations. The observed EarningsPerShareBasic frame used `USD-per-shares` in the URL and returned `USD/shares` as its unit. [SEC frame and unit conventions](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
-```bash
+```sh
 jq '.data[] | {entityName, cik, end, val, accn}' frames.json
 ```
 

@@ -55,6 +55,6 @@ The client reads `filings.recent` for one company. Documents may contain HTML, X
 
 Reuse one client per application. Its default transport spaces requests to at most eight starts per second per client, identifies requests with your User-Agent, and surfaces HTTP errors. Coordinate traffic from all processes against the SEC's published aggregate limit. A caller can inject a fixture transport with `clientWithFetcher`.
 
-Run `./scripts/verify.sh` to build the library and exercise the examples with the Hspec and QuickCheck suites. The examples and their local inputs are included in the Cabal source archive.
+Run `runghc scripts/Verify.hs` to build the library and exercise the examples with the Hspec and QuickCheck suites. The examples and their local inputs are included in the Cabal source archive.
 
 [SEC data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [SEC archive layout and fair access](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)

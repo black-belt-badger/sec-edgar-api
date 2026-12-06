@@ -2,7 +2,7 @@
 
 1. Start with the owning GitHub issue. Lead with an Executive Summary describing the result for a reader or user. List scope and a check that establishes completion. Use a Ready item for planned work.
 2. Work on an issue branch in the project's worktree area. Keep the canonical main checkout clean. Direct implementation is the default for small changes.
-3. Run `./scripts/verify.sh` and review the diff against the base. Record what you actually tested and which external steps still need a live check.
+3. Run `runghc scripts/Verify.hs` and review the diff against the base. Record what you actually tested and which external steps still need a live check.
 4. Use a pull request for changes to an established main. Check CI on the current PR head, squash-merge under the agreed delivery authority, and remove the integrated task branch.
 5. For a ZeroShot task, provide a bounded issue, fixture or runnable example, acceptance command and stop condition. Run under the chosen project profile when the owner selects it. Link run evidence from the issue and review the resulting commit before integration.
 
