@@ -5,11 +5,15 @@ license: NONE
 language: Haskell2010
 ghc-options: -Wall
 dependencies:
-  - base >= 4.20 && < 4.21
+  - base >= 4.16 && < 4.22
 extra-source-files:
   - scripts/*.hs
   - README.md
   - package.yaml
+  - stack.yaml
+  - stack.yaml.lock
+  - ci/stack/*.yaml
+  - ci/stack/*.yaml.lock
   - examples/responses/README.md
   - examples/responses/*.json
   - test/fixtures/recent.json

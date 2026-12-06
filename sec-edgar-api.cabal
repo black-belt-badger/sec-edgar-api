@@ -13,6 +13,18 @@ extra-source-files:
     scripts/Verify.hs
     README.md
     package.yaml
+    stack.yaml
+    stack.yaml.lock
+    ci/stack/9.12.4.yaml
+    ci/stack/9.2.8.yaml
+    ci/stack/9.4.8.yaml
+    ci/stack/9.6.7.yaml
+    ci/stack/9.8.4.yaml
+    ci/stack/9.12.4.yaml.lock
+    ci/stack/9.2.8.yaml.lock
+    ci/stack/9.4.8.yaml.lock
+    ci/stack/9.6.7.yaml.lock
+    ci/stack/9.8.4.yaml.lock
     examples/responses/README.md
     examples/responses/company_tickers.json
     examples/responses/companyconcept.json
@@ -35,7 +47,7 @@ library
   ghc-options: -Wall
   build-depends:
       aeson
-    , base ==4.20.*
+    , base >=4.16 && <4.22
     , bytestring
     , containers
     , http-client
@@ -65,7 +77,7 @@ test-suite spec
       hspec-discover:hspec-discover
   build-depends:
       QuickCheck
-    , base ==4.20.*
+    , base >=4.16 && <4.22
     , bytestring
     , containers
     , hspec
