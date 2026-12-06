@@ -20,7 +20,7 @@ curl --fail --silent --show-error --compressed \
 jq '.[] | select(.ticker == "SBUX")' company_tickers.json
 ```
 
-The observed row was `{"cik_str":829224,"ticker":"SBUX","title":"STARBUCKS CORP"}`. The outer object key is a table index. Despite the field name, `cik_str` was a JSON number. Pad the digits to ten places for the API path: `CIK0000829224.json`. The submissions response used a padded string for `cik`; the XBRL responses used numbers. In Haskell, `parseCik "829224"` and `renderCik` handle the conversion. The library currently takes a CIK as input. [SEC ticker file](https://www.sec.gov/files/company_tickers.json) · [SEC guidance on mapping coverage](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers)
+The observed row was `{"cik_str":829224,"ticker":"SBUX","title":"STARBUCKS CORP"}`. The outer object key is a table index. Despite the field name, `cik_str` was a JSON number. The submissions response used a padded string for `cik` and the XBRL responses used numbers. The Haskell example resolves the ticker from the [local ticker excerpt](company_tickers.json) and uses the resulting CIK to prepare the path `/submissions/CIK0000829224.json`. [SEC ticker file](https://www.sec.gov/files/company_tickers.json) · [SEC guidance on mapping coverage](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers)
 
 | What you know | Where to look |
 | --- | --- |
@@ -69,7 +69,7 @@ The excerpt includes an instant balance (`Assets`), a duration (`NetIncomeLoss`)
 
 ### 4. Frames compares issuers
 
-Supply taxonomy, tag, unit and calendar period. The SEC selects one last-filed observation per reporting entity that best fits the requested calendar period. `CY2024` requests an annual duration; `CY2024Q3` requests a quarterly duration; `CY2024Q3I` requests an instant. Match the period kind to the concept. The SEC allows roughly 365 ± 30 days for annual durations and 91 ± 30 for quarterly durations. Ratios use a URL unit such as `USD-per-shares`. [SEC frame and unit conventions](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+Supply taxonomy, tag, unit and calendar period. The SEC selects one last-filed observation per reporting entity that best fits the requested calendar period. `CY2024` requests an annual duration, `CY2024Q3` requests a quarterly duration, and `CY2024Q3I` requests an instant. Match the period kind to the concept. The SEC allows roughly 365 ± 30 days for annual durations and 91 ± 30 for quarterly durations. The observed EarningsPerShareBasic frame used `USD-per-shares` in the URL and returned `USD/shares` as its unit. [SEC frame and unit conventions](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 ```bash
 jq '.data[] | {entityName, cik, end, val, accn}' frames.json
@@ -100,4 +100,8 @@ All four source requests returned HTTP 200 on **December 6, 2026 UTC**. The loca
 | [Company Facts](https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json) | 4,239,414 bytes | Three of 574 taxonomy/tag combinations, with the five Assets observations and one example each for income and shares. |
 | [Frames](https://data.sec.gov/api/xbrl/frames/us-gaap/Assets/USD/CY2024Q3I.json) | 767,050 bytes | Two issuer rows. The original `pts: 5752` describes the full response. |
 
-The three XBRL files document the upstream contracts. The Haskell package currently implements the Submissions and primary-document workflow.
+The ticker excerpt preserves four unmodified rows from the December 6, 2026 capture. Its numbered object keys come from the source table.
+
+The Haskell decoder follows the SEC’s columnar recent-filings layout and unit-grouped XBRL layout. It reads a measurement’s `end` and `val`, plus `start` for durations. Company Concept and Company Facts retain filing metadata when present. Frames require the row’s CIK and accession for source identification. Descriptions, labels, frame location metadata, and the submissions history-file references are outside the response types.
+
+See the [repository tutorial](../../README.md#run-the-five-examples-offline) for a single command that runs the five examples with these fixtures.

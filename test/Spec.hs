@@ -5,6 +5,7 @@ module Main (main) where
 import qualified Data.ByteString.Lazy as Bytes
 import Data.IORef
 import qualified Data.Text as T
+import qualified OperationsSpec
 import ReadFiling (firstEightK)
 import SEC.Edgar
 import Test.Hspec
@@ -12,6 +13,8 @@ import Test.QuickCheck
 
 main :: IO ()
 main = hspec $ do
+  OperationsSpec.spec
+
   describe "company identifiers" $ do
     it "round trips valid identifiers through exactly ten digits" $ property $
       forAll (chooseInteger (1, 9999999999)) $ \n ->
