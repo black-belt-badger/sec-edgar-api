@@ -2,6 +2,8 @@
 
 Read a company's recent SEC EDGAR filings from Haskell. Supply a Central Index Key (CIK), select a filing, and fetch its primary document on demand. The package builds as a library.
 
+Start with the [EDGAR data guide and four real JSON responses](examples/responses/README.md) to find a CIK from a ticker or name, choose a route, and understand the SEC’s scripted-access limits.
+
 ## Try it
 
 With GHC 9.10.3 and Stack 3.11.1 installed, run `./scripts/verify.sh` to build the library and execute the example against local fixtures. To try the same function against the SEC, open a REPL from this checkout.
