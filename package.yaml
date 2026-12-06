@@ -1,0 +1,50 @@
+name: sec-edgar-api
+version: 0.1.0.0
+synopsis: Read SEC EDGAR filings and public data
+license: NONE
+language: Haskell2010
+ghc-options: -Wall
+dependencies:
+  - base >= 4.20 && < 4.21
+extra-source-files:
+  - README.md
+  - package.yaml
+  - examples/responses/README.md
+  - examples/responses/*.json
+  - test/fixtures/recent.json
+
+library:
+  source-dirs: src
+  exposed-modules:
+    - SEC.Edgar
+    - SEC.Edgar.Operations
+  dependencies:
+    - aeson
+    - bytestring
+    - containers
+    - http-client
+    - http-client-tls
+    - http-types
+    - scientific
+    - text
+    - time
+
+tests:
+  spec:
+    main: Spec.hs
+    source-dirs:
+      - test
+      - examples
+    build-tools:
+      - hspec-discover:hspec-discover
+    dependencies:
+      - hspec
+      - sec-edgar-api
+      - bytestring
+      - containers
+      - http-client
+      - http-types
+      - QuickCheck
+      - scientific
+      - text
+      - time
