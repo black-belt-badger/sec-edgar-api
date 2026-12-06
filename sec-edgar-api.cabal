@@ -12,6 +12,7 @@ build-type:     Simple
 extra-source-files:
     scripts/Verify.hs
     README.md
+    WORKFLOW.md
     package.yaml
     stack.yaml
     stack.yaml.lock

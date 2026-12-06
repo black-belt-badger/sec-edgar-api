@@ -9,6 +9,7 @@ dependencies:
 extra-source-files:
   - scripts/*.hs
   - README.md
+  - WORKFLOW.md
   - package.yaml
   - stack.yaml
   - stack.yaml.lock
