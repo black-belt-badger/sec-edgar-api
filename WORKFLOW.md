@@ -1,11 +1,90 @@
 # Development workflow
 
-1. Start with the owning GitHub issue. Lead with an Executive Summary describing the result for a reader or user. List scope and a check that establishes completion. Use a Ready item for planned work.
-2. Work on an issue branch in the project's worktree area. Keep the canonical main checkout clean. Direct implementation is the default for small changes.
-3. Run `runghc scripts/Verify.hs` and review the diff against the base. Record what you actually tested and which external steps still need a live check.
-4. Use a pull request for changes to an established main. Check CI on the current PR head, squash-merge under the agreed delivery authority, and remove the integrated task branch.
-5. For a ZeroShot task, provide a bounded issue, fixture or runnable example, acceptance command and stop condition. Run under the chosen project profile when the owner selects it. Link run evidence from the issue and review the resulting commit before integration.
-
-The private Agora portfolio tracks shared strategy. Each repository carries its own runnable instructions.
+1. Start with the GitHub issue defining the behavior and its acceptance check.
+2. Work on a focused branch. Run `runghc scripts/Verify.hs` and record the
+   compiler, verification results and any checks still pending.
+3. Review the diff and check CI for the proposed pull request revision.
 
 Every supported operation ships with a runnable example using only public library imports. Show the prepared GET, supply a checked-in response and HTTP status locally, and display a meaningful result. The Hspec suite exercises the same example functions. Include the examples and their inputs in the Cabal source archive.
+
+## Reproduce the Linux matrix
+
+Use Stack 3.11.1 (bundled Hpack 0.39.6), cabal-install 3.16.1.0, Git,
+GNU gzip, coreutils and zlib development headers on Linux. Put the selected GHC and its Haddock
+first on `PATH`. CI uses Ubuntu 24.04 and GHC 9.2.8, 9.4.8, 9.6.7, 9.8.4,
+9.10.3 and 9.12.4. On a pull request each compiler checks the exact head
+and GitHub's proposed merge commit independently. Push and manual jobs
+check the triggering commit. To replay a job, check out its SHA and run:
+
+```sh
+EXPECTED_SHA="$(git rev-parse HEAD)" runghc scripts/Verify.hs 9.4.8
+```
+
+With no argument the verifier uses GHC 9.10.3 and `stack.yaml`. The other
+versions use their checked-in plans and locks under `ci/stack/`, including
+the older compilers' dependency overrides. Edit `package.yaml` and regenerate
+the Cabal manifest with Hpack 0.39.6 when changing package metadata.
+
+The verifier runs the seeded, warnings-as-errors tests in the checkout
+and independently from the Stack and Cabal archives, using the same locked
+dependency plan throughout. It builds Haddock and compiles the five packaged
+examples using only the archive's installed library and dependency package
+databases. The examples use offline fixtures. The printed `.stack-work/verification` subdirectory
+contains the archives, extracted builds, Haddocks and consumer binaries.
+
+The [Hackage candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7) tracks release approval.
+
+## Review a source archive
+
+Use the reviewed checkout on Linux with GHC 9.10.3, Stack 3.11.1,
+cabal-install 3.16.1.0, GNU gzip and GNU coreutils on `PATH`, and system zlib
+development headers (`zlib1g-dev` on Debian and Ubuntu).
+
+```sh
+review_dir="$(mktemp -d)"
+cabal sdist --output-directory="$review_dir"
+sha256sum "$review_dir/sec-edgar-api-0.1.0.0.tar.gz"
+```
+
+Set `archive` to the artifact under review and `expected_sha256` to its
+recorded lowercase digest. Set `review_dir` to an existing scratch directory
+with room for the archive. From the same checkout, run this rehearsal.
+
+```sh
+(
+  set -eu
+  stack --system-ghc --no-install-ghc --lock-file error-on-write \
+    exec --package zlib -- runghc -package=zlib -iscripts scripts/ReviewArchive.hs \
+    "$archive" "$expected_sha256" "$review_dir/source"
+  cd "$review_dir/source/sec-edgar-api-0.1.0.0"
+  stack --system-ghc --no-install-ghc --lock-file error-on-write \
+    test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
+    --test-arguments=--seed=9124 --haddock --no-haddock-deps \
+    --no-haddock-hyperlink-source
+  # The consumer below uses the archive build and its locked dependencies.
+  mkdir -p .stack-work/consumer
+  stack --system-ghc --no-install-ghc --lock-file error-on-write exec -- \
+    ghc --make -i -hide-all-packages -Wall -Werror \
+    -package base -package bytestring -package containers -package scientific \
+    -package text -package time -package http-client -package http-types \
+    -package sec-edgar-api -main-is EdgarData.main \
+    -outputdir .stack-work/consumer -o .stack-work/consumer/read-edgar examples/EdgarData.hs
+  .stack-work/consumer/read-edgar
+)
+```
+
+The verifier checks a private copy against the recorded digest and a fresh
+Cabal reference. It uses the Stack snapshot's zlib package to validate gzip
+framing and every member's trailer through end of input. It checks tar
+checksums, both tar end blocks and zero padding, and compares exact paths,
+types and regular file bytes. It creates the staging directory after
+verification and writes the checked contents. The offline consumer prints
+the SBUX ticker and CIK 829224 along with results from the other EDGAR examples.
+
+Pass `--self-test` in place of the three archive arguments to run the archive
+fixtures. Normal verification also runs these fixtures. They use GNU gzip
+to produce gzip inputs and GNU coreutils for the digest check. The API and client
+maintain identical local tooling so review works from either checkout and
+its Cabal archive. When changing `SourceArchive.hs` or
+`SourceArchiveFixtures.hs`, replay the fixtures in each package that carries
+a copy, including the Ollama packages.
