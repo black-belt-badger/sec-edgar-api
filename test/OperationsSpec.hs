@@ -78,6 +78,16 @@ spec = do
         let short = take i columns ++ ["[]"] ++ drop (i + 1) columns
         interpretResponse (prepareSubmissions cik) status200 (submissions short)
           `shouldSatisfy` isInvalidPayload) [0 .. 3]
+    it "accepts nested document names and rejects unsafe archive paths" $ do
+      cik <- starbucksCik
+      let payload document = submissions
+            ["[\"0000829224-24-000057\"]", "[\"4\"]", "[\"2024-11-20\"]", document]
+          decode = interpretResponse (prepareSubmissions cik) status200 . payload
+      filings <- requireRight (decode "[\"xslF345X05/owner.xml\"]")
+      map documentUrl filings `shouldBe`
+        [Just "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/xslF345X05/owner.xml"]
+      mapM_ (\document -> decode document `shouldSatisfy` invalidPayloadContaining "invalid archive document path")
+        ["[\"../elsewhere\"]", "[\"a%2fb\"]", "[\"/elsewhere\"]", "[\"https://other.invalid/doc\"]"]
     it "rejects an echoed CIK for a different filer" $ do
       bytes <- fixture "submissions.json"
       interpretResponse (prepareSubmissions chipotleCik) status200 bytes

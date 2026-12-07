@@ -2,6 +2,14 @@
 
 Resolve a ticker, read recent SEC EDGAR filings, or inspect a reported figure with its unit, period, and source. The package builds as a Haskell library.
 
+Use `sec-edgar-api` for the typed contracts and filing data. If your
+application also uses the shared operation executor, declare
+`sec-edgar-client` alongside it. Before the first Hackage release, use
+locally supplied candidate source archives to exercise the pair. The
+[candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7)
+and [publication checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/8)
+track separate steps.
+
 ## Run the five examples offline
 
 From a clean checkout with GHC 9.10.3 and Stack 3.11.1 on your PATH, run the following command at the repository root. Stack uses the pinned snapshot for dependencies. The examples supply HTTP 200 and checked-in responses.
@@ -16,7 +24,7 @@ The same program reads five filings reporting the September 29, 2024 assets bala
 
 ## Public interface
 
-Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `Filing`, their accessors, and the on-demand filing client. Use `Network.HTTP.Client` to inspect the prepared `Request` and `Network.HTTP.Types.Status` for the status supplied to the decoder.
+Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `Filing`, and their accessors. Use `Network.HTTP.Client` to inspect the prepared `Request` and `Network.HTTP.Types.Status` for the status supplied to the decoder.
 
 | Prepare with | Result and contract |
 | --- | --- |
@@ -30,31 +38,32 @@ Import `SEC.Edgar.Operations` for the prepared GETs and `SEC.Edgar` for `Cik`, `
 
 `Measurement` uses exact decimal `Scientific` values and a `Period` with either an instant date or both duration dates. Company Concept and Company Facts keep repeated observations. Their `Observation` also exposes optional form, fiscal year, fiscal period, and frame code in addition to the displayed filing date and accession. A frame row’s filing date comes from joining its accession to filing metadata. `frameReportedCount` exposes the SEC’s optional `pts` metadata, which describes the upstream response even when reading an excerpt.
 
+## Package boundary
+
+The main Cabal library exposes the façade modules `SEC.Edgar` and
+`SEC.Edgar.Operations`. `SEC.Edgar.Internal` is a hidden implementation module.
+The Hspec suite and `examples/EdgarData.hs` use the public façades. They exercise
+request preparation and response interpretation by supplying a recorded body
+and HTTP status directly.
+
+`EdgarData.main` is an example entry point run through the command above.
+Cabal builds a library and the test suite shares the example source.
+
 ## Fetch a filing on demand
 
-Open a REPL from this checkout to run the existing `SEC.Edgar` client against the SEC.
+Use `sec-edgar-client` for HTTPS requests. Import `Client`, `newClient`,
+`recentFilings`, and `readPrimaryDocument` from `SEC.Edgar.Client`. Keep importing
+`Cik`, `Filing`, and their accessors from `SEC.Edgar`. The client returns typed
+errors for invalid identities, HTTP failures, and malformed submissions.
 
-```console
-stack repl sec-edgar-api:lib
-```
+The [filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client#fetch-a-filing-on-demand)
+selects the first readable 8-K in the SEC's recent-filings order. The API reads
+`filings.recent` for one company. Documents may contain HTML, XML or other
+formats.
 
-```haskell
-:set -XOverloadedStrings
-:load examples/ReadFiling.hs
-import SEC.Edgar
-import qualified Data.ByteString.Lazy as Bytes
-client <- newClient "Your Organization you@example.com"
-Just starbucks <- pure (parseCik "829224")
-filing <- firstEightK client starbucks
-print (Bytes.length <$> filing)
-```
-
-Replace the example contact with your organization and monitored email before making a live request. The [example source](examples/ReadFiling.hs) selects the first readable 8-K in the SEC's recent-filings order. The result contains the original document bytes. Use `recentFilings` to inspect form, filing date, accession number, and source URL before choosing a document. An absent primary document yields `Nothing`; transport failures and malformed submissions raise exceptions.
-
-The client reads `filings.recent` for one company. Documents may contain HTML, XML or other formats. Historical submissions shards, exhibits, exchange and fund catalogues, and company-name matching are outside the library’s current coverage.
-
-Reuse one client per application. Its default transport spaces requests to at most eight starts per second per client, identifies requests with your User-Agent, and surfaces HTTP errors. Coordinate traffic from all processes against the SEC's published aggregate limit. A caller can inject a fixture transport with `clientWithFetcher`.
-
-Run `runghc scripts/Verify.hs` to build the library and exercise the examples with the Hspec and QuickCheck suites. The examples and their local inputs are included in the Cabal source archive.
+Run `runghc scripts/Verify.hs` to build and test the library, both source archives, and the packaged offline examples. See the [development workflow](WORKFLOW.md#reproduce-the-linux-matrix) for the six Linux compiler plans and exact-revision CI reproduction. See [source archive review](WORKFLOW.md#review-a-source-archive) for standalone artifact verification.
 
 [SEC data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [SEC archive layout and fair access](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
+
+[Development changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+[Security reporting](SECURITY.md) · [MIT licence](LICENSE)
