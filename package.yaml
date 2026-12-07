@@ -26,8 +26,13 @@ extra-doc-files:
   - CONTRIBUTING.md
   - SECURITY.md
   - WORKFLOW.md
+  - manual/README.md
+  - design/architecture.md
   - examples/responses/README.md
 extra-source-files:
+  - AGENTS.md
+  - memory/agent-guide.md
+  - ci/*.hs
   - scripts/*.hs
   - package.yaml
   - stack.yaml
