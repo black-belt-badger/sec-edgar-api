@@ -44,7 +44,7 @@ jq '.filings.recent as $r | range(0; $r.form | length) as $i
        accession: $r.accessionNumber[$i], document: $r.primaryDocument[$i]}' submissions.json
 ```
 
-The initial response includes at least a year of recent history or 1,000 filings, whichever covers more filings. When older history exists, `filings.files[]` supplies file names and date ranges. Resolve a referenced file under `https://data.sec.gov/submissions/`. The filing document itself is a separate archive retrieval: use the **unpadded filer CIK**, the **dashless accession**, and the `primaryDocument` path. The current Haskell library reads the recent index and a selected primary document. [Example 2024 10-K](https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm) · [Submissions documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+The initial response includes at least a year of recent history or 1,000 filings, whichever covers more filings. When older history exists, `filings.files[]` supplies file names and date ranges. Resolve a referenced file under `https://data.sec.gov/submissions/`. The filing document itself is a separate archive retrieval: use the **unpadded filer CIK**, the **dashless accession**, and the `primaryDocument` path. `sec-edgar-api` decodes the recent index and provides validated document URLs. `sec-edgar-client` fetches the selected primary document. [Example 2024 10-K](https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm) · [Submissions documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 ### 2. Company Concept follows one measure through filings
 
@@ -82,7 +82,7 @@ Our instant frame contains Starbucks at September 29 and Chipotle at September 3
 | Question | SEC guidance and practical consequence |
 | --- | --- |
 | Can a program call the APIs? | Yes. Public queries need no API key. Declare the program with an identifying HTTP `User-Agent`; the SEC’s example supplies an organization and contact email. Fetch the data needed for the query. The SEC restricts unclassified bots and excessive automation. [Developer FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers) · [Developer Resources](https://www.sec.gov/about/developer-resources) |
-| How much traffic? | The current ceiling is **10 requests per second in total for a user, across machines**. Count API calls, archive requests, lookups and retries against the shared budget. The library spaces starts by 125 ms per `Client` (eight per second). Independent clients or processes can collectively exceed the ceiling. [SEC Internet Security Policy](https://www.sec.gov/about/privacy-information) |
+| How much traffic? | The current ceiling is **10 requests per second in total for a user, across machines**. Count API calls, archive requests, lookups and retries against the shared budget. `sec-edgar-client` spaces starts by 125 ms per `Client` (eight per second). Independent clients or processes can collectively exceed the ceiling. [SEC Internet Security Policy](https://www.sec.gov/about/privacy-information) |
 | What if requests are limited? | The SEC can restrict the originating IP addresses. Its policy specifies ten minutes below the threshold before resuming after excessive traffic. For a rate-related block, pause the shared workload. For a persistent “Access Denied,” the FAQ asks for the error and IP address when contacting the webmaster. [Security policy](https://www.sec.gov/about/privacy-information) · [Access-denied FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers) |
 | Can the browser fetch directly? | The SEC documents no CORS support for `data.sec.gov`. Fetch from a backend or native client and serve the desired result to the browser. [API reference](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) |
 | What about a large backfill? | Cache reusable lookup files. For many issuers use the nightly ZIPs, refreshed around 3 a.m. US Eastern. On-demand queries suit one filer or one frame. [Submissions ZIP](https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip) · [Company facts ZIP](https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip) |
@@ -91,7 +91,7 @@ Our instant frame contains Starbucks at September 29 and Chipotle at September 3
 
 ## Capture and excerpt boundaries
 
-All four source requests returned HTTP 200 on **December 6, 2026 UTC**. The local files are valid JSON excerpts. Values, field names, types and selected row order come from the responses. Descriptive paragraphs and most rows are omitted. Counts below describe the source payloads at capture time. The live URLs can change as new reports arrive.
+All four source requests returned HTTP 200 on **December 6, 2026 UTC**. The local files are valid JSON excerpts. Values, field names, types and selected row order come from the responses. Descriptive paragraphs and most rows are omitted. Counts below describe the four data API payloads at capture time. The live URLs can change as new reports arrive.
 
 | Source response | Original payload | Kept in this directory |
 | --- | ---: | --- |

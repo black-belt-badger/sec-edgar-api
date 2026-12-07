@@ -23,9 +23,13 @@ build-type:     Simple
 tested-with:
     GHC == 9.2.8, GHC == 9.4.8, GHC == 9.6.7, GHC == 9.8.4, GHC == 9.10.3, GHC == 9.12.4
 extra-source-files:
+    AGENTS.md
+    memory/agent-guide.md
+    ci/ReviewArchive.hs
+    ci/SourceArchive.hs
+    ci/SourceArchiveFixtures.hs
+    ci/Verify.hs
     scripts/ReviewArchive.hs
-    scripts/SourceArchive.hs
-    scripts/SourceArchiveFixtures.hs
     scripts/Verify.hs
     package.yaml
     stack.yaml
@@ -51,6 +55,8 @@ extra-doc-files:
     CONTRIBUTING.md
     SECURITY.md
     WORKFLOW.md
+    manual/README.md
+    design/architecture.md
     examples/responses/README.md
 
 source-repository head

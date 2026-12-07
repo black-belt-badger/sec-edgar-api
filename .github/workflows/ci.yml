@@ -44,4 +44,4 @@ jobs:
       - name: Verify source package and archive consumers
         env:
           EXPECTED_SHA: ${{ matrix.revision == 'head' && github.event.pull_request.head.sha || github.sha }}
-        run: runghc scripts/Verify.hs ${{ matrix.ghc }}
+        run: runghc ci/Verify.hs ${{ matrix.ghc }}
