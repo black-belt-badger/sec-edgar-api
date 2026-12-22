@@ -3,7 +3,7 @@
 Prepare HTTPS GETs for SEC EDGAR and interpret the supplied HTTP status and
 response bytes in pure Haskell. Resolve a ticker, read recent filings, or
 inspect a reported figure and its provenance. For live requests, use the
-[sec-edgar-client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/README.md#fetch-a-filing-on-demand).
+[sec-edgar-client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k).
 
 ## Try a recorded Submissions response
 
