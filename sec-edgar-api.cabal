@@ -24,7 +24,10 @@ tested-with:
     GHC == 9.2.8, GHC == 9.4.8, GHC == 9.6.7, GHC == 9.8.4, GHC == 9.10.3, GHC == 9.12.4
 extra-source-files:
     AGENTS.md
-    memory/agent-guide.md
+    CLAUDE.md
+    GEMINI.md
+    .agents/HARNESS.md
+    .github/copilot-instructions.md
     ci/ReviewArchive.hs
     ci/SourceArchive.hs
     ci/SourceArchiveFixtures.hs

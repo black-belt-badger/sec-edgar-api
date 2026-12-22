@@ -31,7 +31,10 @@ extra-doc-files:
   - examples/responses/README.md
 extra-source-files:
   - AGENTS.md
-  - memory/agent-guide.md
+  - CLAUDE.md
+  - GEMINI.md
+  - .agents/HARNESS.md
+  - .github/copilot-instructions.md
   - ci/*.hs
   - scripts/*.hs
   - package.yaml
