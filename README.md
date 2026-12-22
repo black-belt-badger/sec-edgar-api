@@ -1,41 +1,47 @@
 # sec-edgar-api
 
-Resolve a ticker, read recent SEC EDGAR filings, or inspect a reported figure with its unit, period, and source. The package builds as a Haskell library.
+Prepare HTTPS GETs for SEC EDGAR and interpret the supplied HTTP status and
+response bytes in pure Haskell. Resolve a ticker, read recent filings, or
+inspect a reported figure and its provenance. For live requests, use the
+[sec-edgar-client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/README.md#fetch-a-filing-on-demand).
 
-Use `sec-edgar-api` for the typed contracts and filing data. If your
-application also uses the shared operation executor, declare
-`sec-edgar-client` alongside it. Before the first Hackage release, use
-locally supplied candidate source archives to exercise the pair. The
-[candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7)
-and [publication checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/8)
-track separate steps.
+## Try a recorded Submissions response
+
+Start with the [offline quickstart](manual/README.md#interpret-a-recorded-submissions-response)
+to prepare a Starbucks request, decode the recorded annual filing and handle
+a simulated HTTP 429. Use the same source in a
+[separate Cabal application](manual/README.md#run-as-a-downstream-cabal-application).
+The source archive ships the manual, application and
+[attributed fixtures](examples/responses/README.md).
 
 ## Run the five examples offline
 
-From a clean checkout with GHC 9.10.3 and Stack 3.11.1 on your PATH, run the following command at the repository root. Stack uses the pinned snapshot for dependencies. The examples supply HTTP 200 and checked-in responses.
+Use GHC 9.10.3 and Stack 3.11.1 on `PATH`. From the checkout or unpacked
+source archive root, use the locked Stack plan to run all five examples.
 
-```console
-stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-api:lib sec-edgar-api:test:spec --ghci-options='-e EdgarData.main'
+```sh
+stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-api:lib sec-edgar-api:test:spec \
+  --ghci-options='-e EdgarData.main'
 ```
 
-The first example resolves `SBUX` to STARBUCKS CORP, CIK 829224. The next example uses that CIK in `/submissions/CIK0000829224.json` and finds the 10-K filed on November 20, 2024. Its accession is `0000829224-24-000057` and the archive URL identifies `sbux-20240929.htm`.
+The [operation guide](manual/README.md#choose-an-operation) describes what each
+example returns. The first run may download build dependencies. The examples
+read local files and supply recorded statuses and bodies.
 
-The same program reads five filings reporting the September 29, 2024 assets balance of 31,339,300,000 USD, discovers tags and units in Company Facts, and reads Starbucks and Chipotle rows in the calendar frame. It joins the Starbucks frame row to the 2025 10-K in Submissions by accession. [Haskell examples](examples/EdgarData.hs) · [Endpoint guide and local responses](examples/responses/README.md)
+## Install
 
-Read the [user manual](manual/README.md) for the public interface and the
-filing retrieval walkthrough.
+Build from a [public Git checkout](CONTRIBUTING.md#reproduce-the-linux-matrix)
+or an unpacked candidate archive today. To use the library in a Cabal
+application, declare `sec-edgar-api == 0.1.0.0` and add the checkout or
+unpacked source to the project as shown in the
+[downstream example](manual/README.md#run-as-a-downstream-cabal-application).
+After the planned first release is indexed on Hackage, Cabal can resolve
+the same dependency from the public index.
 
-## Verify a change
+## Contribute
 
-Run `runghc ci/Verify.hs` to build and test the library, both source archives,
-and the packaged offline examples. See the [contributor workflow](CONTRIBUTING.md)
-for prerequisites, the six Linux compiler plans and standalone archive review.
+See the [contributor workflow](CONTRIBUTING.md) for toolchain setup,
+verification, archive review and the approval steps for the first release.
 
-We use AI-assisted software engineering (AI4SE) to help draft and review
-changes. Contributors review the diff and run the same offline checks
-whether they work directly or with an assistant. The
-[contributor workflow](CONTRIBUTING.md#ai-assisted-contributions) explains
-how assistants find the shared instructions. An assistant subscription is optional.
-
-[Development changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
-[Security reporting](SECURITY.md) · [MIT licence](LICENSE)
+[Development changelog](CHANGELOG.md) · [Security reporting](SECURITY.md) ·
+[MIT licence](LICENSE)

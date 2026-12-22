@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module EdgarData
-  ( main
+  ( main, runSubmissions
   , tickerExample, submissionsExample, conceptExample, factsExample, framesExample
   , annualReport2024, frameSource
   ) where
@@ -17,9 +17,11 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as Text
 import Data.Time.Calendar (Day, fromGregorian)
 import Network.HTTP.Client (Request, getUri, method)
-import Network.HTTP.Types.Status (Status, status200)
-import SEC.Edgar (Cik, Filing, accession, documentUrl, filedOn, form, renderCik)
+import Network.HTTP.Types.Status (Status, status200, status429, statusCode)
+import SEC.Edgar (Cik, Filing, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
+import System.Environment (getArgs)
+import System.Exit (die)
 
 type Example a = Status -> Bytes.ByteString -> (Request, Either OperationError a)
 
@@ -51,11 +53,40 @@ annualReport2024 :: [Filing] -> Maybe Filing
 annualReport2024 = find (\filing -> form filing == "10-K" &&
                                   filedOn filing == fromGregorian 2024 11 20)
 
-frameSource :: [Filing] -> FrameRow -> Maybe Filing
-frameSource filings row = find ((== frameAccession row) . accession) filings
+frameSource :: Cik -> [Filing] -> FrameRow -> Maybe Filing
+frameSource cik filings row
+  | cik == frameCik row = find ((== frameAccession row) . accession) filings
+  | otherwise = Nothing
+
+runSubmissions :: IO ()
+runSubmissions = submissionsWalkthrough "examples/responses/submissions.json"
+
+submissionsWalkthrough :: FilePath -> IO ()
+submissionsWalkthrough fixture = do
+  Just cik <- pure (parseCik "829224")
+  bytes <- Bytes.readFile fixture
+  let (request, result) = submissionsExample cik status200 bytes
+  printRequest request
+  filings <- either (die . show) pure result
+  report <- maybe (die "The fixture has no 10-K filed on 2024-11-20.") pure
+    (annualReport2024 filings)
+  printFiling report
+
+  -- Simulate a rejected request with a plain-text response body.
+  case snd (submissionsExample cik status429 "Too many requests") of
+    Left (UnsuccessfulStatus status) -> putStrLn ("UnsuccessfulStatus: " ++ show (statusCode status))
+    other -> die ("Expected an unsuccessful status, got " ++ show other)
 
 main :: IO ()
 main = do
+  args <- getArgs
+  case args of
+    [] -> runAll
+    ["submissions", fixture] -> submissionsWalkthrough fixture
+    _ -> die "Usage: edgar-data [submissions FIXTURE]"
+
+runAll :: IO ()
+runAll = do
   UniqueMatch issuer <- runFixture "company_tickers.json" tickerExample
   let cik = issuerCik issuer
   let cikNumber = T.dropWhile (== '0') (renderCik cik)
@@ -87,7 +118,7 @@ main = do
   frame <- runFixture "frames.json" (framesExample period)
   mapM_ (printFrameRow (frameUnit frame)) (frameRows frame)
   Just starbucks <- pure (find ((== cik) . frameCik) (frameRows frame))
-  Just source <- pure (frameSource filings starbucks)
+  Just source <- pure (frameSource cik filings starbucks)
   putStrLn "Starbucks frame source"
   printFiling source
 
@@ -95,8 +126,11 @@ runFixture :: FilePath -> Example a -> IO a
 runFixture fixture run = do
   bytes <- Bytes.readFile ("examples/responses/" ++ fixture)
   let (request, result) = run status200 bytes
-  putStrLn (ASCII.unpack (method request) ++ " " ++ show (getUri request))
+  printRequest request
   either (fail . show) pure result
+
+printRequest :: Request -> IO ()
+printRequest request = putStrLn (ASCII.unpack (method request) ++ " " ++ show (getUri request))
 
 printFiling :: Filing -> IO ()
 printFiling filing = Text.putStrLn $ T.intercalate "  "

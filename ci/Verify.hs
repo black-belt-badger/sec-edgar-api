@@ -81,9 +81,12 @@ main = do
     writeFile archiveProject (unlines [if line == packageEntry then "  - staged/" ++ name else line | line <- config])
     copyFile (project ++ ".lock") (archiveProject ++ ".lock")
     withCurrentDirectory dir $ unpackedStack testArgs
-    docs <- askStack ["--haddock", "--no-haddock-deps", "--no-haddock-hyperlink-source", "path", "--local-doc-root"]
-    documented <- doesFileExist (docs </> name </> "index.html")
-    require documented ("Missing Haddock for " ++ name ++ " under " ++ docs)
+    docs <- askStack ["--haddock", "--no-haddock-deps", "path", "--local-doc-root"]
+    let docRoot = docs </> name
+    forM_ ["index.html", "SEC-Edgar.html", "SEC-Edgar-Operations.html",
+           "src/SEC.Edgar.html", "src/SEC.Edgar.Internal.html", "src/SEC.Edgar.Operations.html"] $ \page -> do
+      documented <- doesFileExist (docRoot </> page)
+      require documented ("Missing Haddock page " ++ page ++ " under " ++ docRoot)
     snapshotDB <- askStack ["path", "--snapshot-pkg-db"]
     installedDB <- askStack ["path", "--local-pkg-db"]
     installRoot <- askStack ["path", "--local-install-root"]
@@ -100,7 +103,7 @@ stackArgs :: FilePath -> [String]
 stackArgs project = ["--stack-yaml", project, "--system-ghc", "--no-install-ghc", "--lock-file", "error-on-write"]
 
 testArgs :: [String]
-testArgs = ["test", "--run-tests", "--rerun-tests", "--haddock", "--no-haddock-deps", "--no-haddock-hyperlink-source",
+testArgs = ["test", "--run-tests", "--rerun-tests", "--haddock", "--no-haddock-deps",
             "--ghc-options=-Wall -Wcompat -Werror", "--ta", "--seed=9124"]
 
 output :: FilePath -> [String] -> IO String
@@ -129,4 +132,7 @@ verifyConsumer dir source dbs _ = do
     writeFile "Hidden.hs" "module Hidden where\nimport SEC.Edgar.Internal ()\n"
     (code, out, err) <- readProcessWithExitCode "ghc" (ghcArgs ++ enabled ++ ["-fno-code", "Hidden.hs"]) ""
     require (code /= ExitSuccess && all (`isInfixOf` err) ["hidden module", "SEC.Edgar.Internal"]) (out ++ err)
-  withCurrentDirectory source $ callProcess (consumer </> "consume") []
+  withCurrentDirectory source $ do
+    let run = callProcess (consumer </> "consume")
+    run ["submissions", "examples/responses/submissions.json"]
+    run []

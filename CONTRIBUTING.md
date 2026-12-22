@@ -20,7 +20,7 @@ and the [security policy](SECURITY.md) for private reporting.
 | Looking for | Start here |
 | --- | --- |
 | Requirements and acceptance evidence | The [owning issue](https://github.com/black-belt-badger/sec-edgar-api/issues), [package boundaries](design/architecture.md), and the corresponding tests and review. |
-| Verified library usage | The [user manual](manual/README.md) and [offline examples](README.md#run-the-five-examples-offline). |
+| Verified library usage | The [Submissions quickstart](manual/README.md#interpret-a-recorded-submissions-response) and [offline examples](README.md#run-the-five-examples-offline). |
 | Build and review commands | [Reproduce the Linux matrix](#reproduce-the-linux-matrix) and [review a source archive](#review-a-source-archive). |
 | Compare issue, source, and release evidence | [Preview project state](.agents/HARNESS.md#preview-project-state). |
 
@@ -76,10 +76,11 @@ package metadata.
 
 The verifier runs the seeded, warnings-as-errors tests in the checkout
 and independently from the Stack and Cabal archives, using the same locked
-dependency plan throughout. It builds Haddock and compiles the five packaged
-examples using only the archive's installed library and dependency package
-databases. The examples use offline fixtures. The printed `.stack-work/verification` subdirectory
-contains the archives, extracted builds, Haddocks and consumer binaries.
+dependency plan throughout. It builds Haddock with source links and compiles
+the packaged Submissions quickstart and five-operation runner using the
+archive's installed library and dependency package databases. The printed
+`.stack-work/verification` subdirectory contains the archives, extracted
+builds, Haddocks and consumer binaries.
 
 ## Review a source archive
 
@@ -106,8 +107,7 @@ with room for the archive. From the same checkout, run this rehearsal.
   cd "$review_dir/source/sec-edgar-api-0.1.0.0"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
-    --test-arguments=--seed=9124 --haddock --no-haddock-deps \
-    --no-haddock-hyperlink-source
+    --test-arguments=--seed=9124 --haddock --no-haddock-deps
   # The consumer below uses the archive build and its locked dependencies.
   mkdir -p .stack-work/consumer
   stack --system-ghc --no-install-ghc --lock-file error-on-write exec -- \
@@ -116,6 +116,7 @@ with room for the archive. From the same checkout, run this rehearsal.
     -package text -package time -package http-client -package http-types \
     -package sec-edgar-api -main-is EdgarData.main \
     -outputdir .stack-work/consumer -o .stack-work/consumer/read-edgar examples/EdgarData.hs
+  .stack-work/consumer/read-edgar submissions examples/responses/submissions.json
   .stack-work/consumer/read-edgar
 )
 ```
@@ -125,8 +126,9 @@ Cabal reference. It uses the Stack snapshot's zlib package to validate gzip
 framing and every member's trailer through end of input. It checks tar
 checksums, both tar end blocks and zero padding, and compares exact paths,
 types and regular file bytes. It creates the staging directory after
-verification and writes the checked contents. The offline consumer prints
-the SBUX ticker and CIK 829224 along with results from the other EDGAR examples.
+verification and writes the checked contents. Compare the output with the
+[Submissions quickstart](manual/README.md#interpret-a-recorded-submissions-response)
+and [operation guide](manual/README.md#choose-an-operation).
 
 Pass `--self-test` in place of the three archive arguments to run the archive
 fixtures. Normal verification also runs these fixtures. They use GNU gzip
@@ -153,8 +155,14 @@ uses the offline quickstart and the archive checks above.
 
 Use the [candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7)
 to identify the upload archive by commit and digest, verify its consumers,
-and record hosted candidate checks after approval. Use the separate
+and record hosted candidate checks after approval. Carry forward the
+anonymous checkout, both unpacked archives, the downstream Submissions run,
+and the local Haddock and source-link checks. After upload, download the
+candidate, check its digest, and follow its rendered package links while
+signed out. Use the separate
 [publication checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/8)
-for approval to publish and tag, and for verification from the public Hackage
-index. Repository and Hackage release permissions are reserved for these
+for approval to publish and tag. Once indexed, repeat the
+[downstream Submissions quickstart](manual/README.md#run-as-a-downstream-cabal-application)
+using the public Hackage index and verify the permanent package and source
+links. Repository and Hackage release permissions are reserved for these
 approved release steps.

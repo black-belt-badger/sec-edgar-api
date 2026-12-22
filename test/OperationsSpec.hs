@@ -15,7 +15,7 @@ import EdgarData
   , submissionsExample, tickerExample
   )
 import Network.HTTP.Client (Request, host, method, path, port, queryString, secure)
-import Network.HTTP.Types.Status (status200, status404)
+import Network.HTTP.Types.Status (status200, status404, status429)
 import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
 import Test.Hspec
@@ -92,6 +92,10 @@ spec = do
       bytes <- fixture "submissions.json"
       interpretResponse (prepareSubmissions chipotleCik) status200 bytes
         `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
+    it "reports the tutorial's unsuccessful status before parsing a plain-text body" $ do
+      cik <- starbucksCik
+      snd (submissionsExample cik status429 "Too many requests")
+        `shouldBe` Left (UnsuccessfulStatus status429)
 
   describe "company concept" $ do
     it "runs the documented Assets example and keeps all five comparative filings" $ do
@@ -170,8 +174,15 @@ spec = do
         ,FrameRow chipotleCik (Just "CHIPOTLE MEXICAN GRILL, INC.") "0001058090-24-000050"
            (Measurement (Instant (fromGregorian 2024 9 30)) 9011670000)]
       filings <- decoded (prepareSubmissions cik) =<< fixture "submissions.json"
-      map (fmap (\f -> (form f, filedOn f, accession f)) . frameSource filings) (frameRows frame)
+      map (fmap (\f -> (form f, filedOn f, accession f)) . frameSource cik filings) (frameRows frame)
         `shouldBe` [Just ("10-K", fromGregorian 2025 11 14, "0000829224-25-000114"), Nothing]
+    it "requires the same filer even when the frame row has a matching accession" $ do
+      cik <- starbucksCik
+      filings <- decoded (prepareSubmissions cik) =<< fixture "submissions.json"
+      Just report <- pure (annualReport2024 filings)
+      let row = FrameRow chipotleCik Nothing (accession report)
+            (Measurement (Instant balanceDate) 1)
+      frameSource cik filings row `shouldBe` Nothing
     it "uses the SEC ratio path spelling for annual and quarterly duration requests" $ do
       let earnings = Concept "us-gaap" "EarningsPerShareBasic"
           annual = prepareFrame earnings "USD-per-shares" (framePeriod "CY2024")

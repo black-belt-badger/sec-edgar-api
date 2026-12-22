@@ -14,6 +14,8 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time.Calendar (Day)
 
+-- | A positive SEC Central Index Key. Equality and ordering use the
+-- digit string with leading zeros removed.
 newtype Cik = Cik Text deriving (Eq, Ord, Show)
 
 digit :: Char -> Bool
@@ -27,9 +29,12 @@ parseCik input
   | otherwise = Just (Cik unpadded)
   where unpadded = T.dropWhile (== '0') input
 
+-- | Render ten ASCII digits padded with leading zeros for SEC data routes.
 renderCik :: Cik -> Text
 renderCik (Cik number) = T.justifyRight 10 '0' number
 
+-- | A validated recent filing from Submissions. Use the accessors in
+-- "SEC.Edgar" to inspect the row.
 data Filing = Filing
   { accession :: Text
   , form :: Text

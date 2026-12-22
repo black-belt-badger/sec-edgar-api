@@ -2,13 +2,28 @@
 {-# LANGUAGE RoleAnnotations #-}
 
 -- | Prepare an EDGAR GET and interpret a supplied status and body offline.
--- See @examples/EdgarData.hs@ for a fixture-backed example of each operation.
+--
+-- Start with a t'SEC.Edgar.Cik' from 'SEC.Edgar.parseCik' or a ticker lookup.
+-- Keep the t'Operation' returned by 'prepareSubmissions'. Inspect its
+-- 'operationRequest' and pass the same operation, HTTP status and body to
+-- 'interpretResponse'. The caller supplies the status and bytes.
+--
+-- In the source archive, start at @manual/README.md@ and run the Submissions
+-- quickstart with @examples/EdgarData.hs@. The five recorded inputs are under
+-- @examples/responses/@ with their
+-- <https://github.com/black-belt-badger/sec-edgar-api/blob/4904dc8c1c21a92f51cb18a9d3ae500de18754c8/examples/responses/README.md#capture-and-excerpt-boundaries SEC capture attribution>.
+-- For live requests, use the
+-- <https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/manual/live-setup.md Client HTTPS walkthrough>.
 module SEC.Edgar.Operations
-  ( Operation, operationRequest, interpretResponse, OperationError(..)
+  ( -- * Prepared requests and response handling
+    Operation, operationRequest, interpretResponse, OperationError(..)
+    -- * Ticker table and recent filings
   , prepareTickerTable, TickerTable, lookupTicker, TickerMatch(..), Issuer(..)
   , prepareSubmissions
+    -- * Company Concept and Company Facts
   , prepareCompanyConcept, prepareCompanyFacts, Concept(..)
   , UnitObservations, CompanyFacts, Observation(..), Measurement(..), Period(..)
+    -- * Calendar Frames
   , prepareFrame, FramePeriod, parseFramePeriod, Frame(..), FrameRow(..)
   ) where
 
@@ -30,23 +45,27 @@ import Data.Time.Calendar (Day)
 import Network.HTTP.Client (Request, defaultRequest, host, method, path, port, secure)
 import Network.HTTP.Types.Status (Status, statusIsSuccessful)
 import Network.HTTP.Types.URI (urlEncode)
-import SEC.Edgar.Internal (Cik, Filing, checkFiler, parseNumericCik, parseSubmissions, renderCik)
+import SEC.Edgar (Cik, Filing, renderCik)
+import SEC.Edgar.Internal (checkFiler, parseNumericCik, parseSubmissions)
 
--- | A request paired with its response decoder.
+-- | A request paired with its response decoder. The result type is tied to
+-- the operation that prepared the request.
 type role Operation nominal
 data Operation a = Operation Request (Value -> Parser a)
 
+-- | Failure interpreting an HTTP response supplied by the caller.
 data OperationError
-  = UnsuccessfulStatus Status
-  | InvalidJson String
-  | InvalidPayload String
+  = UnsuccessfulStatus Status -- ^ A status outside 200 through 299.
+  | InvalidJson String -- ^ The successful reply body could not be decoded as JSON.
+  | InvalidPayload String -- ^ JSON failed the operation's schema or identity checks.
   deriving (Eq, Show)
 
 -- | The HTTPS GET, with no identifying User-Agent set.
 operationRequest :: Operation a -> Request
 operationRequest (Operation request _) = request
 
--- | Check HTTP status first, then decode and check the response's identity.
+-- | Reject unsuccessful HTTP statuses before examining the body. For a
+-- successful status, decode JSON and apply the operation's payload checks.
 interpretResponse :: Operation a -> Status -> Lazy.ByteString -> Either OperationError a
 interpretResponse (Operation _ parser) status bytes
   | not (statusIsSuccessful status) = Left (UnsuccessfulStatus status)
@@ -64,22 +83,25 @@ dataApi = get "data.sec.gov"
 cikPath :: Cik -> ByteString
 cikPath cik = "CIK" <> encodeUtf8 (renderCik cik)
 
--- | The numerical row keys in the SEC catalogue have no lookup semantics.
+-- | A catalogue indexed by ticker and CIK for use with 'lookupTicker'.
 newtype TickerTable = TickerTable (Map Text (Map Cik Issuer))
   deriving (Eq, Show)
 
+-- | The filer identifier, ticker spelling and title from a catalogue row.
 data Issuer = Issuer
   { issuerCik :: Cik
   , issuerTicker :: Text
   , issuerTitle :: Text
   } deriving (Eq, Ord, Show)
 
+-- | Ticker lookup grouped by distinct filer CIKs.
 data TickerMatch
-  = NoMatch
-  | UniqueMatch Issuer
-  | AmbiguousMatch (NonEmpty Issuer)
+  = NoMatch -- ^ No matching row.
+  | UniqueMatch Issuer -- ^ A single filer.
+  | AmbiguousMatch (NonEmpty Issuer) -- ^ At least two distinct filers from 'lookupTicker'.
   deriving (Eq, Show)
 
+-- | Prepare a GET for @www.sec.gov/files/company_tickers.json@.
 prepareTickerTable :: Operation TickerTable
 prepareTickerTable = get "www.sec.gov" "/files/company_tickers.json" $
   withObject "ticker table" $ \rows -> do
@@ -104,7 +126,9 @@ lookupTicker ticker (TickerTable table) =
 foldTicker :: Text -> Text
 foldTicker = T.map (\c -> if isAsciiUpper c then toLower c else c)
 
--- | Read the recent filings in the order reported by the SEC.
+-- | Require the requested CIK and aligned recent accession, form, filing date
+-- and primary document columns. Preserve the row order in @filings.recent@.
+-- The older history references in @filings.files@ are outside this result.
 prepareSubmissions :: Cik -> Operation [Filing]
 prepareSubmissions cik =
   dataApi ("/submissions/" <> cikPath cik <> ".json") (parseSubmissions cik)
@@ -116,16 +140,24 @@ data Concept = Concept Text Text
 -- | Reported observations grouped by the SEC's unit key, in source order.
 type UnitObservations = Map Text [Observation]
 
+-- | Unit groups indexed by taxonomy and tag.
 type CompanyFacts = Map Concept UnitObservations
 
-data Period = Instant Day | Duration Day Day
+-- | Measurement dates from the response.
+data Period
+  = Instant Day -- ^ The reported end date, with no supplied start date.
+  | Duration Day Day -- ^ The reported start and end dates in that order.
   deriving (Eq, Show)
 
+-- | A reported period and its exact decimal @Scientific@ value.
 data Measurement = Measurement
   { measurementPeriod :: Period
   , measurementValue :: Scientific
   } deriving (Eq, Show)
 
+-- | A measurement with the available filing provenance and fiscal context.
+-- The optional fields correspond to @accn@, @filed@, @form@, @fy@, @fp@
+-- and @frame@ in the SEC response.
 data Observation = Observation
   { observationMeasurement :: Measurement
   , observationAccession :: Maybe Text
@@ -136,6 +168,7 @@ data Observation = Observation
   , observationFrame :: Maybe Text
   } deriving (Eq, Show)
 
+-- | Read one measure for a filer. Check the echoed CIK, taxonomy and tag.
 prepareCompanyConcept :: Cik -> Concept -> Operation UnitObservations
 prepareCompanyConcept cik concept =
   dataApi ("/api/xbrl/companyconcept/" <> cikPath cik <> conceptPath concept <> ".json") $
@@ -144,6 +177,7 @@ prepareCompanyConcept cik concept =
       checkConcept concept root
       parseUnits root
 
+-- | Discover measures and units for a filer. Check the echoed CIK.
 prepareCompanyFacts :: Cik -> Operation CompanyFacts
 prepareCompanyFacts cik = dataApi ("/api/xbrl/companyfacts/" <> cikPath cik <> ".json") $
   withObject "company facts" $ \root -> do
@@ -194,12 +228,15 @@ parseFramePeriod input = do
       ['Q', q, 'I'] -> q `elem` ("1234" :: String)
       _ -> False
 
+-- | Calendar-period results with the checked unit and rows in response order.
 data Frame = Frame
   { frameUnit :: Text
   , frameReportedCount :: Maybe Int -- ^ SEC's @pts@ metadata, when supplied.
   , frameRows :: [FrameRow]
   } deriving (Eq, Show)
 
+-- | An issuer's reported frame value. Join to that issuer's Submissions
+-- by CIK and accession to find the filing date when available.
 data FrameRow = FrameRow
   { frameCik :: Cik
   , frameEntityName :: Maybe Text
@@ -208,7 +245,8 @@ data FrameRow = FrameRow
   } deriving (Eq, Show)
 
 -- | Accept a ratio unit such as @USD/shares@ or its URL spelling @USD-per-shares@.
--- The returned frame uses the SEC response spelling.
+-- Check the echoed taxonomy, tag, unit and calendar period. The returned
+-- frame uses the SEC response unit spelling.
 prepareFrame :: Concept -> Text -> FramePeriod -> Operation Frame
 prepareFrame concept unit (FramePeriod period) = dataApi route $
   withObject "frame" $ \root -> do
