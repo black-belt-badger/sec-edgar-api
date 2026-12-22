@@ -54,14 +54,13 @@ may fetch dependencies.
 api_source=$PWD
 app=$(mktemp -d)
 cp examples/EdgarData.hs examples/edgar-data.cabal "$app/"
-printf 'packages: . "%s"\nconstraints: text-iso8601 >= 0.1.1.2\n' "$api_source" > "$app/cabal.project"
+printf 'packages: . "%s"\n' "$api_source" > "$app/cabal.project"
 (cd "$app" && cabal run exe:edgar-data -- submissions "$api_source/examples/responses/submissions.json")
 ```
 
 The application prints the GET, filing and HTTP 429 shown above. Once
 `sec-edgar-api-0.1.0.0` is published on Hackage, use `packages: .` in the
-application's project and keep the dependency constraint in
-`edgar-data.cabal`. Keep the fixture path pointing to the unpacked recording.
+application's project. Keep the fixture path pointing to the unpacked recording.
 
 ## Choose an operation
 
@@ -121,5 +120,5 @@ The pure API prepares the request and interprets the response. The separate
 pacing and primary-document retrieval. Use one client with `Client.execute`
 to send a prepared operation, or use `Client.recentFilings` and
 `Client.readPrimaryDocument` for filing retrieval.
-[Client live setup](https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/manual/live-setup.md) ·
-[Client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/README.md#fetch-a-filing-on-demand)
+[Client live setup](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/live-setup.md) ·
+[Client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/README.md#fetch-a-filing-on-demand)

@@ -11,7 +11,7 @@ executable edgar-data
     containers >= 0.6.4.1 && < 0.8,
     http-client >= 0.7.19 && < 0.8,
     http-types >= 0.12 && < 0.13,
-    scientific >= 0.3.7 && < 0.4,
+    scientific >= 0.3.10.0 && < 0.4,
     sec-edgar-api == 0.1.0.0,
     text >= 2.1 && < 2.2,
     time >= 1.12 && < 1.15

@@ -3,3 +3,5 @@ compiler: ghc-9.10.3
 require-stack-version: "== 3.11.1"
 packages:
   - .
+extra-deps:
+  - unordered-containers-0.2.21.1
