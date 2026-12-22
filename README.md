@@ -31,5 +31,11 @@ Run `runghc ci/Verify.hs` to build and test the library, both source archives,
 and the packaged offline examples. See the [contributor workflow](CONTRIBUTING.md)
 for prerequisites, the six Linux compiler plans and standalone archive review.
 
+We use AI-assisted software engineering (AI4SE) to help draft and review
+changes. Contributors review the diff and run the same offline checks
+whether they work directly or with an assistant. The
+[contributor workflow](CONTRIBUTING.md#ai-assisted-contributions) explains
+how assistants find the shared instructions. An assistant subscription is optional.
+
 [Development changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
 [Security reporting](SECURITY.md) · [MIT licence](LICENSE)

@@ -15,14 +15,54 @@ attribution when updating the [recorded fixtures](examples/responses/README.md).
 See the [package boundaries](design/architecture.md) for component responsibilities
 and the [security policy](SECURITY.md) for private reporting.
 
+## Find the right entry point
+
+| Looking for | Start here |
+| --- | --- |
+| Requirements and acceptance evidence | The [owning issue](https://github.com/black-belt-badger/sec-edgar-api/issues), [package boundaries](design/architecture.md), and the corresponding tests and review. |
+| Verified library usage | The [user manual](manual/README.md) and [offline examples](README.md#run-the-five-examples-offline). |
+| Build and review commands | [Reproduce the Linux matrix](#reproduce-the-linux-matrix) and [review a source archive](#review-a-source-archive). |
+| Compare issue, source, and release evidence | [Preview project state](.agents/HARNESS.md#preview-project-state). |
+
+## AI-assisted contributions
+
+The [shared guidance](.agents/HARNESS.md) applies to human and assisted
+contributions. Launch your assistant from the checkout root so it finds
+the repository instructions. All entry points lead to [AGENTS.md](AGENTS.md).
+
+| Assistant | Repository entry point |
+| --- | --- |
+| Codex | [AGENTS.md](AGENTS.md) |
+| Claude Code | [CLAUDE.md](CLAUDE.md) imports `@AGENTS.md`. |
+| Gemini CLI | [GEMINI.md](GEMINI.md) imports `@AGENTS.md`. |
+| GitHub Copilot | [.github/copilot-instructions.md](.github/copilot-instructions.md) points to `AGENTS.md`. |
+
+The build and review steps below run directly in a shell without an
+assistant account or access to another organization repository.
+
 ## Reproduce the Linux matrix
 
 Use Stack 3.11.1 (bundled Hpack 0.39.6), cabal-install 3.16.1.0, Git,
-GNU gzip, coreutils and zlib development headers on Linux. Put the selected GHC and its Haddock
-first on `PATH`. CI uses Ubuntu 24.04 and GHC 9.2.8, 9.4.8, 9.6.7, 9.8.4,
+GNU gzip, GNU coreutils and zlib development headers (`zlib1g-dev` on Debian
+and Ubuntu) on Linux. Put GHC 9.10.3, `runghc`, and Haddock first on `PATH`
+for the default check. Clone over HTTPS and verify from the repository root.
+
+```sh
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone https://github.com/black-belt-badger/sec-edgar-api.git
+cd sec-edgar-api
+EXPECTED_SHA="$(git rev-parse HEAD)" runghc ci/Verify.hs
+```
+
+Dependency setup may download public packages into Stack's cache according
+to the checked-in plan and lockfile. Tests and examples use the
+[recorded fixtures](examples/responses/README.md) for SEC responses.
+
+CI uses Ubuntu 24.04 and GHC 9.2.8, 9.4.8, 9.6.7, 9.8.4,
 9.10.3 and 9.12.4. On a pull request each compiler checks the exact head
 and GitHub's proposed merge commit independently. Push and manual jobs
-check the triggering commit. To replay a job, check out its SHA and run:
+check the triggering commit. The ordinary pull request workflow uses a
+read-only token and requires no repository secrets. To replay a job,
+check out its SHA and put its GHC and Haddock first on `PATH`.
 
 ```sh
 EXPECTED_SHA="$(git rev-parse HEAD)" runghc ci/Verify.hs 9.4.8
@@ -40,8 +80,6 @@ dependency plan throughout. It builds Haddock and compiles the five packaged
 examples using only the archive's installed library and dependency package
 databases. The examples use offline fixtures. The printed `.stack-work/verification` subdirectory
 contains the archives, extracted builds, Haddocks and consumer binaries.
-
-The [Hackage candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7) tracks release approval.
 
 ## Review a source archive
 
@@ -104,6 +142,19 @@ arguments to the corresponding entry points in `ci/`.
 ## Review and maintenance
 
 Record the tested revision, commands and results, archive digests when
-applicable, and any pending checks in the pull request. CI checks the exact
-pull request head and the proposed merge commit. Tags, package uploads and
-publication follow separate release approval.
+applicable, and any pending checks in the pull request. For documentation
+changes, follow the rendered links in the checkout and in the unpacked
+source archive. In particular, check that the README, contributor guide,
+manual, examples, and assistant entry points still reach their targets.
+The [library documentation review](https://github.com/black-belt-badger/sec-edgar-api/issues/19)
+uses the offline quickstart and the archive checks above.
+
+## Release review
+
+Use the [candidate checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/7)
+to identify the upload archive by commit and digest, verify its consumers,
+and record hosted candidate checks after approval. Use the separate
+[publication checklist](https://github.com/black-belt-badger/sec-edgar-api/issues/8)
+for approval to publish and tag, and for verification from the public Hackage
+index. Repository and Hackage release permissions are reserved for these
+approved release steps.
