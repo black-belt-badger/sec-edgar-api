@@ -7,8 +7,8 @@ library APIs and the Client Stack dependency pin are unchanged.
 
 | Checkout | Integrated baseline | Tested packaging revision |
 | --- | --- | --- |
-| `sec-edgar-api` | `5bfa0dcfb7d632060b50ccdeece24f6764910cf2` | `ef322ade69c93faefc042223149b02638ca0e64d` |
-| `sec-edgar-client` | `fd3f5da0de6fd3bfcd80a43026cad2a4e0f9469f` | `1a96e3f1c693c9becdeb83d6cd75f3b8756e5a3e` |
+| `sec-edgar-api` | `5bfa0dcfb7d632060b50ccdeece24f6764910cf2` | `b904e5eb6e39f2d9cb341ab4f2c86c328f9b6bc7` |
+| `sec-edgar-client` | `fd3f5da0de6fd3bfcd80a43026cad2a4e0f9469f` | `c2dfc2b71db662ca4fabe4951ae9fa1beaedf7a8` |
 
 Both checkouts are under `/home/marek/Projects/black-belt-badger/repos`, on
 `issue-21-archive-integrity`. API #21's GitHub Development section links
@@ -91,9 +91,12 @@ commands, so execute bits on regular files are rejected. Special permission
 bits are rejected for both kinds. Owner write and group/other read or write
 permissions do not determine acceptance. Review compares bytes and kinds
 after checking each entry against this policy. Staging applies local
-permissions. The fixture accepts modes 0400 and 0500 and stages those entries
-as 0600 and 0700 under umask 077. Separate cases reject unreadable files,
-executable and special bits, and unreadable or unsearchable directories.
+permissions. Under umask 077, the fixture stages entries with archived modes
+0400 and 0500 and compares the resulting modes with fresh control files and
+directories created in the same scratch tree. On Linux, a setgid parent can
+give a new directory mode 2700. Separate cases reject unreadable files,
+executable or special bits in TAR entries, and unreadable or unsearchable
+directories.
 
 [Arkalos #20](https://github.com/black-belt-badger/arkalos/issues/20) records
 the compressed-input gap. EDGAR now limits compressed input to 33 MiB per
@@ -150,15 +153,32 @@ For the standalone checker, add `--stack-yaml "ci/stack/$version.yaml"` to
 the Stack invocation and use a separate object directory and executable
 per version. Each plan and lock is part of the checkout.
 
-Both packages completed the full verifier on GHC 9.2.8, 9.4.8 and 9.10.3.
-Each run passed 27 examples in the checkout and 27 in each archive, with
-Haddock and installed consumers. Standalone checkers compiled with
-`-Wall -Wcompat -Werror` and passed the fixtures on all six supported
-compilers (also 9.6.7, 9.8.4 and 9.12.4). The extra full-verifier runs
-stopped during 9.6.7 dependency compilation after recording the three
-completed versions. The full hosted candidate matrix is pending.
-See `verify-<version>.log` and `strict-fixtures-<version>.log` in the
-package log directories below.
+The pre-repair checkers failed the mode fixture with `TMPDIR` set to a
+directory with mode 2770. Both repaired GHC 9.10.3 checkers passed with a
+plain scratch directory and with a mode-2770 scratch directory, in `C`
+and `C.utf8`. The repaired checkers also compiled with `-Wall -Wcompat -Werror`
+and passed the fixtures with mode-2770 scratch on GHC 9.2.8, 9.4.8, 9.6.7,
+9.8.4 and 9.12.4.
+
+```sh
+plain="$TMPDIR"
+setgid_dir="$plain/setgid"
+mkdir "$setgid_dir"
+chmod 2770 "$setgid_dir"
+for locale in C C.utf8; do
+  TMPDIR="$plain" LC_ALL="$locale" "$plain/check-archive" --self-test
+  TMPDIR="$setgid_dir" LC_ALL="$locale" "$plain/check-archive" --self-test
+done
+TMPDIR="$setgid_dir" LC_ALL=C.utf8 EXPECTED_SHA="$(git rev-parse HEAD)" runghc ci/Verify.hs
+```
+
+The repaired packages completed the full GHC 9.10.3 verifier with mode-2770
+scratch. Each passed 27 examples in the checkout and 27 in each archive,
+built Haddock and ran both installed archive consumers. The preceding
+packaging commits `ef322ad` and `1a96e3f` also passed the full verifier on
+GHC 9.2.8 and 9.4.8 with ordinary scratch. The full hosted matrix for the
+repair is pending. See `verify-9.10.3.log`, `strict-setgid-<version>.log`
+and the locale-specific logs in the package directories below.
 
 With each fresh Cabal candidate the compiled review command accepted the
 recorded digest and staged the intact archive. For each package, an altered
@@ -169,24 +189,24 @@ the altered file's own digest failed on the README byte comparison, and
 `--check-source` failed on the same comparison. All six commands exited
 nonzero and left their proposed staging paths absent. Repacking each
 intact README with TAR mode 000 and the same bytes also failed both entry
-points before staging. The baseline source checkers accepted those archives
-and staged each README as mode 0644 under umask 022. Both Cabal archives
-independently ran the packaged
-`scripts/ReviewArchive.hs --self-test` through Stack with zlib.
+points before staging. During the initial review, the baseline source checkers
+accepted mode-000 README fixtures and staged them as mode 0644 under umask 022.
+Both Cabal archives ran the packaged `scripts/ReviewArchive.hs --self-test`
+through Stack with zlib.
 
 The GHC 9.10.3 logs and standalone checkers are in
-`/var/tmp/9rove-marek/edgar-21.candidate.sec-edgar-api.j3OTjf` and
-`/var/tmp/9rove-marek/edgar-21.candidate.sec-edgar-client.xA26Cz`.
+`/var/tmp/9rove-marek/edgar-21-setgid.Q4pvzP/sec-edgar-api` and
+`/var/tmp/9rove-marek/edgar-21-setgid.Q4pvzP/sec-edgar-client`.
 The corresponding package directories retain the staged builds, Haddocks,
-consumers and tarballs under `.stack-work/verification/9.10.3-kyF2Ug`
-and `.stack-work/verification/9.10.3-88mvZB`, respectively.
+consumers and tarballs under `.stack-work/verification/9.10.3-XZDVFx`
+and `.stack-work/verification/9.10.3-kQawRr`, respectively.
 
 | GHC 9.10.3 artifact | Files + dirs | Gzip bytes | Expanded bytes | SHA-256 |
 | --- | ---: | ---: | ---: | --- |
-| API Stack | 47 + 13 | 41399 | 180736 | `9585250ead85b50b33f201f69c915338046ae80d23d1569ce19da687d13332c3` |
-| API Cabal | 47 + 13 | 41677 | 180736 | `d61653847156d66781a62c15618f64caf1a1e1e426ea1ec3e3d2e15bb8c3dd46` |
-| Client Stack | 71 + 20 | 49105 | 235008 | `89789577338c4f0e034b2bf1057c5f8aced87831eecb04e61cc5d9d288a25618` |
-| Client Cabal | 71 + 15 | 50062 | 232448 | `f3b943e586a0572bb627a27357783ce3378282b66202ea682b799cbb79aba63e` |
+| API Stack | 47 + 13 | 41529 | 181248 | `6528bb454c1536ba6e70d8a6ffa9c7d17602bf76d559985d01026c719f8d2767` |
+| API Cabal | 47 + 13 | 41794 | 181248 | `d826990f9e3cbfe314e53b6ca9cecbc1285571d6aff8d7a5c5b4310684849eae` |
+| Client Stack | 71 + 20 | 49238 | 235520 | `17df3934099317acb7b949abbdb10683ad8b04cdf6e0d25cd26a39c7c6459415` |
+| Client Cabal | 71 + 15 | 50174 | 232960 | `650f6b08f67eda904d0c0216f3d8484be12ab2bfa8319d8e9248e6c5a02434d8` |
 
 The baseline archives measured 39,576 to 48,263 compressed bytes.
 Every measured baseline and tested archive had regular mode 0644 and
@@ -210,7 +230,7 @@ cabal run --offline -j2 filing-replay -- \
 It printed
 `Read 137 fixture bytes`, `No readable 8-K`, `Recorded HTTP 503` and
 `Missing primary document: no archive request`. The project, solver plan,
-log and executable are under `/var/tmp/9rove-marek/edgar-21.cabal-pair.9SgNdq`.
+log and executable are under `/var/tmp/9rove-marek/edgar-21-setgid.Q4pvzP/cabal-pair`.
 
 ## Release follow-up
 
