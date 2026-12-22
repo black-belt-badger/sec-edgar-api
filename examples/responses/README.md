@@ -11,12 +11,10 @@ The SEC documents four read-only JSON route families on `data.sec.gov`. Three st
 
 ## Find a CIK
 
-For a known ticker, download the SEC’s ticker table and look up the symbol locally. Set `SEC_USER_AGENT` to an identifying string with your organization and a monitored contact email. This example fetches the table once. Further lookups can use the same local copy.
+For a known ticker, start with the SEC’s ticker table. Run this command
+with `jq` from the directory containing the bundled JSON excerpts.
 
 ```sh
-curl --fail --silent --show-error --compressed \
-  --user-agent "${SEC_USER_AGENT:?Set your organization and contact email}" \
-  https://www.sec.gov/files/company_tickers.json -o company_tickers.json
 jq '.[] | select(.ticker == "SBUX")' company_tickers.json
 ```
 
@@ -79,15 +77,13 @@ Our instant frame contains Starbucks at September 29 and Chipotle at September 3
 
 ## Programmatic access
 
-| Question | SEC guidance and practical consequence |
-| --- | --- |
-| Can a program call the APIs? | Yes. Public queries need no API key. Declare the program with an identifying HTTP `User-Agent`; the SEC’s example supplies an organization and contact email. Fetch the data needed for the query. The SEC restricts unclassified bots and excessive automation. [Developer FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers) · [Developer Resources](https://www.sec.gov/about/developer-resources) |
-| How much traffic? | The current ceiling is **10 requests per second in total for a user, across machines**. Count API calls, archive requests, lookups and retries against the shared budget. `sec-edgar-client` spaces starts by 125 ms per `Client` (eight per second). Independent clients or processes can collectively exceed the ceiling. [SEC Internet Security Policy](https://www.sec.gov/about/privacy-information) |
-| What if requests are limited? | The SEC can restrict the originating IP addresses. Its policy specifies ten minutes below the threshold before resuming after excessive traffic. For a rate-related block, pause the shared workload. For a persistent “Access Denied,” the FAQ asks for the error and IP address when contacting the webmaster. [Security policy](https://www.sec.gov/about/privacy-information) · [Access-denied FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers) |
-| Can the browser fetch directly? | The SEC documents no CORS support for `data.sec.gov`. Fetch from a backend or native client and serve the desired result to the browser. [API reference](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) |
-| What about a large backfill? | Cache reusable lookup files. For many issuers use the nightly ZIPs, refreshed around 3 a.m. US Eastern. On-demand queries suit one filer or one frame. [Submissions ZIP](https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip) · [Company facts ZIP](https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip) |
-| How fresh are the results? | SEC typical processing delays are under one second for submissions metadata and under one minute for XBRL. The FAQ separately gives roughly one to three minutes for a filing document to appear on the website. Peak load can extend either delay. [API update schedule](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [Website availability FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers) |
-| Can the examples be reused? | The SEC FAQ expressly permits access to and reuse of EDGAR public filing content and government-created website content. It identifies exceptions for some website assets, such as licensed stock photos. [Reuse FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions) |
+Follow the [Client handoff](../../manual/README.md#fetch-a-filing-over-https)
+for live requests. Consult the SEC for current
+[developer and reuse guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers)
+and [fair access rules](https://www.sec.gov/about/privacy-information).
+For backfills covering many filers, use the SEC's
+[bulk download directory](https://www.sec.gov/Archives/edgar/daily-index/bulkdata/)
+and [Company Facts archive](https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip).
 
 ## Capture and excerpt boundaries
 
@@ -104,4 +100,5 @@ The ticker excerpt preserves four unmodified rows from the December 6, 2026 capt
 
 The Haskell decoder follows the SEC’s columnar recent-filings layout and unit-grouped XBRL layout. It reads a measurement’s `end` and `val`, plus `start` for durations. Company Concept and Company Facts retain filing metadata when present. Frames require the row’s CIK and accession for source identification. Descriptions, labels, frame location metadata, and the submissions history-file references are outside the response types.
 
-See the [repository tutorial](../../README.md#run-the-five-examples-offline) for a single command that runs the five examples with these fixtures.
+Run the [five offline examples](../../README.md#run-the-five-examples-offline)
+with these fixtures.

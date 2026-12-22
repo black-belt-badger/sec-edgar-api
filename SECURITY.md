@@ -1,7 +1,9 @@
 # Security policy
 
-Report issues in response decoding, archive URL handling, request
-identification or on-demand filing transport.
+Report issues in response decoding, request preparation or archive URL
+validation here. The
+[Client security policy](https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/SECURITY.md)
+covers request identification and filing transport.
 
 Send suspected vulnerabilities privately to
 [Marek Dudek](mailto:marek.dudek@gmail.com), or use GitHub's private
