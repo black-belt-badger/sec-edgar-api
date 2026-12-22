@@ -25,6 +25,7 @@ extra-doc-files:
   - CHANGELOG.md
   - CONTRIBUTING.md
   - SECURITY.md
+  - WORKFLOW.md
   - manual/README.md
   - design/architecture.md
   - examples/responses/README.md
