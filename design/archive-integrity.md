@@ -1,5 +1,9 @@
 # EDGAR source archive integrity
 
+This receipt records the original archive-tooling baselines. The
+[paired #26 and #27 receipt](review-26-27.md) records the later correction
+for descriptor read-ahead and its measured source-read limits.
+
 [API #21](https://github.com/black-belt-badger/sec-edgar-api/issues/21) covers
 both packages. The release tooling now bounds the compressed input it copies
 or reads and checks portable permissions on the original TAR entries. The
