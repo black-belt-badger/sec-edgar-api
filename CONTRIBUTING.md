@@ -74,7 +74,7 @@ the older compilers' dependency overrides. Edit `package.yaml` and regenerate
 the Cabal manifest with `hpack --force` using Hpack 0.39.6 when changing
 package metadata.
 
-The verifier runs the seeded, warnings-as-errors tests in the checkout
+The verifier requires Python 3.12 or newer and runs the seeded, warnings-as-errors tests in the checkout
 and independently from the Stack and Cabal archives, using the same locked
 dependency plan throughout. It builds Haddock with source links and compiles
 the packaged Submissions quickstart and five-operation runner using the
@@ -122,7 +122,9 @@ with room for the archive. From the same checkout, run this rehearsal.
 ```
 
 The verifier checks a private copy against the recorded digest and a fresh
-Cabal reference. It uses the Stack snapshot's zlib package to validate gzip
+Cabal reference. Both direct validation and private copying read at most 33 MiB
+from the source plus one byte to distinguish an exact-limit archive from
+a larger input. It uses the Stack snapshot's zlib package to validate gzip
 framing and every member's trailer through end of input. It checks tar
 checksums, both tar end blocks and zero padding, and compares exact paths,
 types and regular file bytes. Each archive is limited to 33 MiB compressed,
@@ -137,7 +139,11 @@ and [operation guide](manual/README.md#choose-an-operation).
 
 Pass `--self-test` in place of the three archive arguments to run the archive
 fixtures. Normal verification also runs these fixtures. They use GNU gzip
-to produce gzip inputs and GNU coreutils for the digest check. The API and client
+to produce gzip inputs and GNU coreutils for the digest check.
+The full verifier also runs `ci/check-archive-reads.py` against its compiled
+review command and Cabal archive. In addition to exact-limit staging, this
+test keeps a Linux FIFO open and verifies that 126 bytes of a 127-byte tail
+remain unread after each over-limit refusal. The API and client
 ship matching local copies of the archive parser, fixtures and review entry
 point so each package can be reviewed from its checkout or Cabal archive.
 Review changes to these files together and replay both package verifiers.
