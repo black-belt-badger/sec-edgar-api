@@ -74,7 +74,7 @@ the older compilers' dependency overrides. Edit `package.yaml` and regenerate
 the Cabal manifest with `hpack --force` using Hpack 0.39.6 when changing
 package metadata.
 
-The verifier requires Python 3.12 or newer and runs the seeded, warnings-as-errors tests in the checkout
+The verifier requires Python 3.12 or newer and a Linux C compiler (`cc`). It runs the seeded, warnings-as-errors tests in the checkout
 and independently from the Stack and Cabal archives, using the same locked
 dependency plan throughout. It builds Haddock with source links and compiles
 the packaged Submissions quickstart and five-operation runner using the
@@ -141,9 +141,11 @@ Pass `--self-test` in place of the three archive arguments to run the archive
 fixtures. Normal verification also runs these fixtures. They use GNU gzip
 to produce gzip inputs and GNU coreutils for the digest check.
 The full verifier also runs `ci/check-archive-reads.py` against its compiled
-review command and Cabal archive. In addition to exact-limit staging, this
-test keeps a Linux FIFO open and verifies that 126 bytes of a 127-byte tail
-remain unread after each over-limit refusal. The API and client
+review command and Cabal archive. For both entry points, the test counts
+regular-file reads and checks the source descriptor offset at close.
+It checks exact-limit staging and refuses a 127-byte tail after reading
+at most one extra byte. It also exercises chunked input through a Linux
+FIFO and checks the unread tail after refusal. The API and client
 ship matching local copies of the archive parser, fixtures and review entry
 point so each package can be reviewed from its checkout or Cabal archive.
 Review changes to these files together and replay both package verifiers.
