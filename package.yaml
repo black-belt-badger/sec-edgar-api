@@ -36,6 +36,8 @@ extra-source-files:
   - .agents/HARNESS.md
   - .github/copilot-instructions.md
   - ci/*.hs
+  - ci/package-docs.py
+  - ci/doc_links.py
   - scripts/*.hs
   - package.yaml
   - stack.yaml
