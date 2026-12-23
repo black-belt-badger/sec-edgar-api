@@ -5,6 +5,13 @@
 
 packages:
 - completed:
+    hackage: unordered-containers-0.2.21.1@sha256:56ff0565dfa28c7ea51db427d1aa5bf7d171f5a596ae8d357b93891a9b1cdc0c,3860
+    pantry-tree:
+      sha256: 350aa2624cf6e12cb88e9cc7aef046c5c708334dd80b4f3f5c31289737a94178
+      size: 1848
+  original:
+    hackage: unordered-containers-0.2.21.1
+- completed:
     hackage: os-string-2.0.11@sha256:145faf9d57c4e3dc799708ffc5880f3592010e024209dc7aca78466c56487656,3768
     pantry-tree:
       sha256: e4f4ffb25eda37c4192ec636889a1ff72d1e55bb20caaa504791e8ead3a1a152

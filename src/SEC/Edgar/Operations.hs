@@ -11,9 +11,9 @@
 -- In the source archive, start at @manual/README.md@ and run the Submissions
 -- quickstart with @examples/EdgarData.hs@. The five recorded inputs are under
 -- @examples/responses/@ with their
--- <https://github.com/black-belt-badger/sec-edgar-api/blob/4904dc8c1c21a92f51cb18a9d3ae500de18754c8/examples/responses/README.md#capture-and-excerpt-boundaries SEC capture attribution>.
+-- <https://github.com/black-belt-badger/sec-edgar-api/blob/5fb540bb558b923f6df2f5a29f87457e69fd9c70/examples/responses/README.md#capture-and-excerpt-boundaries SEC capture attribution>.
 -- For live requests, use the
--- <https://github.com/black-belt-badger/sec-edgar-client/blob/4e6e58420dbc2ca001f841c39d373b07a5be5aeb/manual/live-setup.md Client HTTPS walkthrough>.
+-- <https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/live-setup.md Client HTTPS walkthrough>.
 module SEC.Edgar.Operations
   ( -- * Prepared requests and response handling
     Operation, operationRequest, interpretResponse, OperationError(..)
