@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show how CIKs compare as map or set keys and how to use `renderCik`
+  for numeric order.
 - Document installation from Hackage and add an offline example for
   same-day filings, amendments and misaligned columns.
 

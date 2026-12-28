@@ -17,6 +17,9 @@ Run `cabal update` and `cabal build`. Cabal fetches the library from the
 public Hackage index. You can use the API without a Git checkout or the
 Client package.
 
+Using `Cik` as a map or set key? The [CIK comparison example](https://github.com/black-belt-badger/sec-edgar-api/blob/865f98aa29a011ef1f07a359fc3a5115aecea6f9/manual/README.md#compare-ciks-as-keys)
+shows why `10` sorts before `2` and how to get numeric order with `renderCik`.
+
 ## Try a recorded Submissions response
 
 Build a [standalone Cabal application](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#run-as-a-downstream-cabal-application).

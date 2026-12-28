@@ -132,6 +132,40 @@ optional accession, filing date, form, fiscal year, fiscal period and frame
 code. To find the filing date for a frame row, look for its accession in that
 CIK's recent filings.
 
+## Compare CIKs as keys
+
+`parseCik` removes leading zeros. The `Eq` and `Ord` instances for `Cik`
+use the remaining digits, so `"2"` and `"0000000002"` give the same
+`Map` key or `Set` element. The order is lexicographic. `"10"` comes
+before `"2"` because the first digit `1` comes before `2`.
+
+Start GHCi in the [standalone application](#run-as-a-downstream-cabal-application)
+with `(cd "$app" && cabal repl --offline exe:edgar-data)`. These inputs
+are valid, so the example matches `Just` at the prompt.
+
+```haskell
+:set -XOverloadedStrings
+import SEC.Edgar (parseCik, renderCik)
+import qualified Data.Set as Set
+Just two <- pure (parseCik "2")
+Just padded <- pure (parseCik "0000000002")
+Just ten <- pure (parseCik "10")
+
+two == padded                 -- True
+compare two padded            -- EQ
+compare two ten               -- GT
+let keys = Set.fromList [two, padded, ten]
+map renderCik (Set.toAscList keys)  -- ["0000000010","0000000002"]
+```
+
+Rendering the keys after traversal preserves the set's order. To compare
+CIKs numerically, call `renderCik` **before** comparing. Its fixed width
+of ten digits aligns the digits by place value.
+
+```haskell
+compare (renderCik two) (renderCik ten)  -- LT
+```
+
 ## Identifiers and errors
 
 `Cik` and `Filing` are opaque. `parseCik` accepts one to ten ASCII digits

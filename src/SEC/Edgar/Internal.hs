@@ -14,8 +14,25 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time.Calendar (Day)
 
--- | A positive SEC Central Index Key. Equality and ordering use the
--- digit string with leading zeros removed.
+-- | A positive SEC Central Index Key. 'parseCik' removes leading zeros.
+-- 'Eq' compares the remaining digits for equality and 'Ord' compares them
+-- lexicographically. Thus @2@ and @0000000002@ share a map key or set
+-- element, and @10@ sorts before @2@. For numeric order, compare the
+-- ten-digit values returned by 'renderCik'.
+--
+-- >>> :set -XOverloadedStrings
+-- >>> import SEC.Edgar (parseCik, renderCik)
+-- >>> Just two <- pure (parseCik "2")
+-- >>> Just padded <- pure (parseCik "0000000002")
+-- >>> Just ten <- pure (parseCik "10")
+-- >>> two == padded
+-- True
+-- >>> compare two padded
+-- EQ
+-- >>> compare two ten
+-- GT
+-- >>> compare (renderCik two) (renderCik ten)
+-- LT
 newtype Cik = Cik Text deriving (Eq, Ord, Show)
 
 digit :: Char -> Bool
