@@ -125,8 +125,8 @@ identified by those records. The library, test, example and locked plan
 trees are identical to the two implementation bases. The current runs
 exercise the changed tooling and new artifacts.
 
-Client #21 stays open and the Client and coordinated verdict remain
-**HOLD**. Maintainer integration, hosted CI and candidate checks, upload
+At the 2026-12-23 review, Client #21 was open. The Client and coordinated
+release were on **HOLD**. Maintainer integration, hosted CI and candidate checks, upload
 consent, redownload/hash and signed-out rendering, separate publication
 approval and the index-only consumers remain due.
 

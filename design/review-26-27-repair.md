@@ -75,6 +75,8 @@ reader, fixtures, and dependency plans are identical to that candidate.
 
 ## Status
 
+This review took place on 2026-12-23, before [API publication](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
+
 The fresh 24-case paired wire replay still reproduces both known Client
 #21 failures. Client and coordinated status remain **HOLD**. Maintainer
 integration, hosted CI and candidate checks, upload consent, and
