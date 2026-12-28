@@ -27,6 +27,8 @@ extra-source-files:
     CLAUDE.md
     GEMINI.md
     .agents/HARNESS.md
+    .agents/workflow-v1.md
+    .agents/agents/haskell-reviewer.md
     .github/copilot-instructions.md
     ci/ReviewArchive.hs
     ci/SourceArchive.hs
@@ -56,6 +58,8 @@ extra-source-files:
     examples/responses/companyconcept.json
     examples/responses/companyfacts.json
     examples/responses/frames.json
+    examples/responses/submissions-misaligned.json
+    examples/responses/submissions-same-day.json
     examples/responses/submissions.json
 extra-doc-files:
     README.md

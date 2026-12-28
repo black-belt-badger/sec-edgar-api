@@ -63,6 +63,8 @@ private-copy leak. Archive and cancellation self-tests passed under umask
 
 ## Status
 
+This review took place on 2026-12-23, before [API publication](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
+
 The 24-case paired wire replay reproduced only the two known Client #21
 failures. Client and coordinated release status remain **HOLD**.
 Maintainer integration, hosted candidate checks, approval and publication

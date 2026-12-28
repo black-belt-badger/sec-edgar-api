@@ -87,6 +87,10 @@ and [Company Facts archive](https://www.sec.gov/Archives/edgar/daily-index/xbrl/
 
 ## Capture and excerpt boundaries
 
+The [same-day](submissions-same-day.json) and [misaligned](submissions-misaligned.json)
+examples for CIK 123 are synthetic. They test [filing order and column lengths](../../manual/README.md#check-filing-order)
+separately from the SEC recordings below.
+
 All four source requests returned HTTP 200 on **December 6, 2026 UTC**. The local files are valid JSON excerpts. Values, field names, types and selected row order come from the responses. Descriptive paragraphs and most rows are omitted. Counts below describe the four data API payloads at capture time. The live URLs can change as new reports arrive.
 
 | Source response | Original payload | Kept in this directory |

@@ -141,6 +141,13 @@ verifyConsumer dir source dbs _ = do
     (code, out, err) <- readProcessWithExitCode "ghc" (ghcArgs ++ enabled ++ ["-fno-code", "Hidden.hs"]) ""
     require (code /= ExitSuccess && all (`isInfixOf` err) ["hidden module", "SEC.Edgar.Internal"]) (out ++ err)
   withCurrentDirectory source $ do
-    let run = callProcess (consumer </> "consume")
+    let exe = consumer </> "consume"
+        run = callProcess exe
     run ["submissions", "examples/responses/submissions.json"]
+    run ["filings", "123", "examples/responses/submissions-same-day.json"]
+    (code, out, err) <- readProcessWithExitCode exe
+      ["filings", "123", "examples/responses/submissions-misaligned.json"] ""
+    require (code /= ExitSuccess && "InvalidPayload" `isPrefixOf` err &&
+             lines out == ["GET https://data.sec.gov/submissions/CIK0000000123.json"])
+      ("Expected InvalidPayload without partial filings, got " ++ show (code, out, err))
     run []

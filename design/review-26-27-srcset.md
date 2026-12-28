@@ -61,6 +61,8 @@ cancellation evidence.
 
 ## Status
 
+This review took place on 2026-12-23, before [API publication](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
+
 The current 24-case paired wire replay reproduces only the two known
 Client #21 failures. Client and coordinated release status remain
 **HOLD**. Maintainer integration, hosted candidate checks, approval and

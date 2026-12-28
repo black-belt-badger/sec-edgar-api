@@ -1,15 +1,44 @@
 # sec-edgar-api user manual
 
-## Interpret a recorded Submissions response
+## Run as a downstream Cabal application
 
-The [Submissions quickstart](../examples/EdgarData.hs) follows one request from
-preparation through interpretation. From the root of a public checkout or
-unpacked source archive, use GHC 9.10.3 and Stack 3.11.1 on `PATH`. The first
-build may download dependencies from the locked plan.
+Use GHC 9.10.3, cabal-install 3.16.1.0 and curl. The
+[application manifest](../examples/edgar-data.cabal) specifies
+[`sec-edgar-api == 0.1.0.0`](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0).
+Only the example application is local. Cabal resolves the library from
+Hackage. No checkout, Client package or SEC connection is required.
+
+Start in any directory. Download the [example](../examples/EdgarData.hs)
+and its inputs from the same revision, then fetch and build the dependencies.
+Keep `app` set for the offline commands below.
 
 ```sh
-stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-api:lib sec-edgar-api:test:spec \
-  --ghci-options='-e EdgarData.runSubmissions'
+app=$(mktemp -d)
+(
+  set -eu
+  cd "$app"
+  examples=https://raw.githubusercontent.com/black-belt-badger/sec-edgar-api/a2dba9e2ec7403d10743f1747eee3e7b97a76752/examples
+  for file in EdgarData.hs edgar-data.cabal responses/submissions.json \
+      responses/submissions-same-day.json responses/submissions-misaligned.json
+  do
+    curl -fsSLO "$examples/$file"
+  done
+  printf 'packages: .\n' > cabal.project
+  cabal update
+  cabal build exe:edgar-data
+)
+```
+
+See [check the indexed example](../CONTRIBUTING.md#check-the-indexed-example)
+to verify the selected package source or use files already on disk.
+
+## Interpret a recorded Submissions response
+
+Run the [standalone application](#run-as-a-downstream-cabal-application).
+It prints the prepared GET and reads the response from disk.
+
+```sh
+(cd "$app" && cabal run --offline exe:edgar-data -- submissions submissions.json)
 ```
 
 The example prints these three lines after the build output.
@@ -40,27 +69,36 @@ All imports and both response branches are in
 the same example. See the [fixture attribution](../examples/responses/README.md#capture-and-excerpt-boundaries)
 for the capture date, original routes and excerpt boundaries.
 
-## Run as a downstream Cabal application
+## Check filing order
 
-Use GHC 9.10.3 and cabal-install 3.16.1.0. Start at the root of either a
-Git checkout or an unpacked Stack or Cabal source archive. Copy the
-[application](../examples/EdgarData.hs) and its
-[Cabal manifest](../examples/edgar-data.cabal) into a fresh application
-directory. The manifest declares the library and every package that supplies
-its imports. Cabal builds against the selected local source. The first build
-may fetch dependencies.
+Use the same application to display every row of a
+[synthetic response](../examples/responses/submissions-same-day.json).
+All three filings share a date. The amendment precedes the original and
+the accessions are deliberately out of numerical order.
 
 ```sh
-api_source=$PWD
-app=$(mktemp -d)
-cp examples/EdgarData.hs examples/edgar-data.cabal "$app/"
-printf 'packages: . "%s"\n' "$api_source" > "$app/cabal.project"
-(cd "$app" && cabal run exe:edgar-data -- submissions "$api_source/examples/responses/submissions.json")
+(cd "$app" && cabal run --offline exe:edgar-data -- filings 123 submissions-same-day.json)
 ```
 
-The application prints the GET, filing and HTTP 429 shown above. Once
-`sec-edgar-api-0.1.0.0` is published on Hackage, use `packages: .` in the
-application's project. Keep the fixture path pointing to the unpacked recording.
+Compare the output with `filings.recent`. Each index describes one filing.
+`form` keeps the `/A` suffix and an empty document still occupies a row.
+
+```text
+GET https://data.sec.gov/submissions/CIK0000000123.json
+10-K/A  2024-11-20  0000000123-24-000002  https://www.sec.gov/Archives/edgar/data/123/000000012324000002/amended.htm
+10-K  2024-11-20  0000000123-24-000001  https://www.sec.gov/Archives/edgar/data/123/000000012324000001/annual.htm
+8-K  2024-11-20  0000000123-24-000003  (no primary document)
+```
+
+Now try the [same input with the last document cell removed](../examples/responses/submissions-misaligned.json).
+
+```sh
+(cd "$app" && cabal run --offline exe:edgar-data -- filings 123 submissions-misaligned.json)
+```
+
+Expect a nonzero exit with `InvalidPayload` and no filing rows. The decoder
+rejects the whole response when `accessionNumber`, `form`, `filingDate` and
+`primaryDocument` differ in length, even after two complete rows.
 
 ## Choose an operation
 

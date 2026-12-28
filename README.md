@@ -2,17 +2,32 @@
 
 Prepare HTTPS GETs for SEC EDGAR and interpret the supplied HTTP status and
 response bytes in pure Haskell. Resolve a ticker, read recent filings, or
-inspect a reported figure and its provenance. For live requests, use the
-[sec-edgar-client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k).
+inspect a reported figure and its provenance.
+
+## Install
+
+Add [sec-edgar-api 0.1.0.0](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0)
+to your application's Cabal dependencies.
+
+```cabal
+build-depends: sec-edgar-api == 0.1.0.0
+```
+
+Run `cabal update` and `cabal build`. Cabal fetches the library from the
+public Hackage index. You can use the API without a Git checkout or the
+Client package.
 
 ## Try a recorded Submissions response
 
-Start with the [offline quickstart](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/manual/README.md#interpret-a-recorded-submissions-response)
-to prepare a Starbucks request, decode the recorded annual filing and handle
-a simulated HTTP 429. Use the same source in a
-[separate Cabal application](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/manual/README.md#run-as-a-downstream-cabal-application).
-The source archive ships the manual, application and
-[attributed fixtures](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/examples/responses/README.md).
+Build a [standalone Cabal application](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#run-as-a-downstream-cabal-application).
+The [offline quickstart](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#interpret-a-recorded-submissions-response)
+prepares a GET, finds the 2024 Starbucks 10-K in a
+[recorded response](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/examples/responses/README.md#capture-and-excerpt-boundaries)
+and handles a simulated HTTP 429. Then
+[check filing order](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#check-filing-order)
+with a same-day amendment and see why a short column fails. None of these
+commands sends a request to the SEC. For live requests, use the
+[sec-edgar-client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k).
 
 ## Run the five examples offline
 
@@ -24,24 +39,16 @@ stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-ap
   --ghci-options='-e EdgarData.main'
 ```
 
-The [operation guide](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/manual/README.md#choose-an-operation) describes what each
+The [operation guide](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#choose-an-operation) describes what each
 example returns. The first run may download build dependencies. The examples
 read local files and supply recorded statuses and bodies.
 
-## Install
-
-Build from a [public Git checkout](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/CONTRIBUTING.md#reproduce-the-linux-matrix)
-or an unpacked candidate archive today. To use the library in a Cabal
-application, declare `sec-edgar-api == 0.1.0.0` and add the checkout or
-unpacked source to the project as shown in the
-[downstream example](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/manual/README.md#run-as-a-downstream-cabal-application).
-After the planned first release is indexed on Hackage, Cabal can resolve
-the same dependency from the public index.
-
 ## Contribute
 
-See the [contributor workflow](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/CONTRIBUTING.md) for toolchain setup,
-verification, archive review and the approval steps for the first release.
+See the [contributor workflow](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md) for toolchain setup,
+verification and release review. To test unpublished changes,
+[compare a Git checkout or candidate](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md#compare-a-git-checkout-or-candidate)
+with the indexed library.
 
-[Development changelog](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/CHANGELOG.md) · [Security reporting](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/SECURITY.md) ·
-[MIT licence](https://github.com/black-belt-badger/sec-edgar-api/blob/175c0dcaff648eaeb360ad418c8468b15ef1ae82/LICENSE)
+[Development changelog](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CHANGELOG.md) · [Security reporting](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/SECURITY.md) ·
+[MIT licence](https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/LICENSE)

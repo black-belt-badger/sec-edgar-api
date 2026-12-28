@@ -66,6 +66,23 @@ spec = do
       accession report `shouldBe` "0000829224-24-000057"
       documentUrl report `shouldBe` Just
         "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm"
+    it "keeps same-day rows in source order with the amendment and its document" $ do
+      Just cik <- pure (parseCik "123")
+      bytes <- fixture "submissions-same-day.json"
+      filings <- requireRight (snd (submissionsExample cik status200 bytes))
+      let day = fromGregorian 2024 11 20
+          row f = (accession f, form f, filedOn f, documentUrl f)
+      map row filings `shouldBe`
+        [ ("0000000123-24-000002", "10-K/A", day,
+           Just "https://www.sec.gov/Archives/edgar/data/123/000000012324000002/amended.htm")
+        , ("0000000123-24-000001", "10-K", day,
+           Just "https://www.sec.gov/Archives/edgar/data/123/000000012324000001/annual.htm")
+        , ("0000000123-24-000003", "8-K", day, Nothing)
+        ]
+    it "rejects a short document column even after two complete rows" $ do
+      Just cik <- pure (parseCik "123")
+      bytes <- fixture "submissions-misaligned.json"
+      snd (submissionsExample cik status200 bytes) `shouldSatisfy` isInvalidPayload
     it "retains a filing with an empty primary document" $ do
       cik <- starbucksCik
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]

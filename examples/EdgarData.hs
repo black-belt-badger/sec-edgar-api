@@ -61,13 +61,17 @@ frameSource cik filings row
 runSubmissions :: IO ()
 runSubmissions = submissionsWalkthrough "examples/responses/submissions.json"
 
-submissionsWalkthrough :: FilePath -> IO ()
-submissionsWalkthrough fixture = do
-  Just cik <- pure (parseCik "829224")
+readFilings :: Cik -> FilePath -> IO [Filing]
+readFilings cik fixture = do
   bytes <- Bytes.readFile fixture
   let (request, result) = submissionsExample cik status200 bytes
   printRequest request
-  filings <- either (die . show) pure result
+  either (die . show) pure result
+
+submissionsWalkthrough :: FilePath -> IO ()
+submissionsWalkthrough fixture = do
+  Just cik <- pure (parseCik "829224")
+  filings <- readFilings cik fixture
   report <- maybe (die "The fixture has no 10-K filed on 2024-11-20.") pure
     (annualReport2024 filings)
   printFiling report
@@ -83,7 +87,10 @@ main = do
   case args of
     [] -> runAll
     ["submissions", fixture] -> submissionsWalkthrough fixture
-    _ -> die "Usage: edgar-data [submissions FIXTURE]"
+    ["filings", number, fixture] -> do
+      cik <- maybe (die "Invalid CIK") pure (parseCik (T.pack number))
+      readFilings cik fixture >>= mapM_ printFiling
+    _ -> die "Usage: edgar-data [submissions FIXTURE | filings CIK FIXTURE]"
 
 runAll :: IO ()
 runAll = do

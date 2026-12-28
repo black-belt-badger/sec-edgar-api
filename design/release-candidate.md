@@ -1,9 +1,13 @@
 # EDGAR 0.1.0.0 paired release preparation
 
-The December 23 local replacements for issues #26 and #27 have a separate
+This is a historical record from 2026-12-23. The replacements for issues
+#26 and #27 have a separate
 [paired review receipt](review-26-27.md) and [manifest](review-26-27.json).
-The Client and coordinated release remain **HOLD** pending
+At that review the Client and coordinated release were on **HOLD** pending
 [Client #21](https://github.com/black-belt-badger/sec-edgar-client/issues/21).
+Later that day, [API #8](https://github.com/black-belt-badger/sec-edgar-api/issues/8)
+confirmed publication of [sec-edgar-api 0.1.0.0](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0).
+
 The original candidate preparation record follows.
 
 [API #20](https://github.com/black-belt-badger/sec-edgar-api/issues/20),
