@@ -82,7 +82,33 @@ spec = do
     it "rejects a short document column even after two complete rows" $ do
       Just cik <- pure (parseCik "123")
       bytes <- fixture "submissions-misaligned.json"
-      snd (submissionsExample cik status200 bytes) `shouldSatisfy` isInvalidPayload
+      snd (submissionsExample cik status200 bytes)
+        `shouldSatisfy` invalidPayloadContaining "recent filing columns have different lengths"
+    it "accepts four empty columns only for the requested issuer" $ do
+      cik <- starbucksCik
+      let empty = submissions (replicate 4 "[]")
+      decoded (prepareSubmissions cik) empty `shouldReturn` []
+      interpretResponse (prepareSubmissions chipotleCik) status200 empty
+        `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
+    describe "two complete rows" $ do
+      let decode cik numbers documents = interpretResponse (prepareSubmissions cik) status200 $
+            submissions [numbers, "[\"10-K/A\",\"10-K\"]", "[\"2024-11-20\",\"2024-11-19\"]", documents]
+          valid = "[\"0000000123-24-000002\",\"0000000123-24-000001\"]"
+      it "rejects the whole response when the second accession or document is invalid" $ do
+        cik <- starbucksCik
+        decode cik "[\"0000000123-24-000002\",\"invalid\"]" "[\"amended.htm\",\"\"]"
+          `shouldSatisfy` invalidPayloadContaining "invalid accession number"
+        decode cik valid "[\"amended.htm\",\"../elsewhere\"]"
+          `shouldSatisfy` invalidPayloadContaining "invalid archive document path"
+      it "uses the requested CIK for both URLs even when the accession prefix differs" $ do
+        cik <- starbucksCik
+        filings <- requireRight (decode cik valid "[\"amended.htm\",\"annual.htm\"]")
+        map (\f -> (filedOn f, documentUrl f)) filings `shouldBe`
+          [ (fromGregorian 2024 11 20,
+             Just "https://www.sec.gov/Archives/edgar/data/829224/000000012324000002/amended.htm")
+          , (fromGregorian 2024 11 19,
+             Just "https://www.sec.gov/Archives/edgar/data/829224/000000012324000001/annual.htm")
+          ]
     it "retains a filing with an empty primary document" $ do
       cik <- starbucksCik
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
