@@ -27,6 +27,8 @@ extra-source-files:
     CLAUDE.md
     GEMINI.md
     .agents/HARNESS.md
+    .agents/workflow-v1.md
+    .agents/agents/haskell-reviewer.md
     .github/copilot-instructions.md
     ci/ReviewArchive.hs
     ci/SourceArchive.hs

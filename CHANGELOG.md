@@ -1,8 +1,14 @@
 # Development changelog
 
-These entries describe development before the first Hackage publication.
+## Unreleased
+
+- Document installation from Hackage and add an offline example for
+  same-day filings, amendments and misaligned columns.
 
 ## 0.1.0.0
+
+[Published on Hackage](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0)
+on 2026-12-23. See the [release checks](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
 
 - Added typed prepared GETs and response interpretation for the SEC ticker
   table, Submissions, Company Concept, Company Facts and Frames.

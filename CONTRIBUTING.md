@@ -20,15 +20,17 @@ and the [security policy](SECURITY.md) for private reporting.
 | Looking for | Start here |
 | --- | --- |
 | Requirements and acceptance evidence | The [owning issue](https://github.com/black-belt-badger/sec-edgar-api/issues), [package boundaries](design/architecture.md), and the corresponding tests and review. |
-| Verified library usage | The [Submissions quickstart](manual/README.md#interpret-a-recorded-submissions-response) and [offline examples](README.md#run-the-five-examples-offline). |
+| Verified library usage | The [indexed application](manual/README.md#run-as-a-downstream-cabal-application), [filing order check](manual/README.md#check-filing-order) and [offline examples](README.md#run-the-five-examples-offline). |
 | Build and review commands | [Reproduce the Linux matrix](#reproduce-the-linux-matrix) and [review a source archive](#review-a-source-archive). |
 | Compare issue, source, and release evidence | [Preview project state](.agents/HARNESS.md#preview-project-state). |
 
 ## AI-assisted contributions
 
-The [shared guidance](.agents/HARNESS.md) applies to human and assisted
-contributions. Launch your assistant from the checkout root so it finds
-the repository instructions. All entry points lead to [AGENTS.md](AGENTS.md).
+The [working agreement](.agents/workflow-v1.md) and [project guidance](.agents/HARNESS.md)
+apply to human and assisted contributions. Before editing, check for existing
+work and verify the numbered branch in the issue's Development section
+against `git status --short --branch`. All entry points lead to
+[AGENTS.md](AGENTS.md) at the checkout root.
 
 | Assistant | Repository entry point |
 | --- | --- |
@@ -39,6 +41,51 @@ the repository instructions. All entry points lead to [AGENTS.md](AGENTS.md).
 
 The build and review steps below run directly in a shell without an
 assistant account or access to another organization repository.
+
+## Check the indexed example
+
+Follow the [standalone Cabal walkthrough](manual/README.md#run-as-a-downstream-cabal-application)
+through the [filing order check](manual/README.md#check-filing-order).
+To test the example files in this checkout or an unpacked source archive,
+replace the download and build block with these commands from its root.
+
+```sh
+app=$(mktemp -d)
+cp examples/EdgarData.hs examples/edgar-data.cabal examples/responses/submissions*.json "$app/"
+printf 'packages: .\n' > "$app/cabal.project"
+(cd "$app" && cabal update && cabal build exe:edgar-data)
+```
+
+Inspect the plan with `jq`. Record the index state from `cabal update`, the
+selected source, version, digest, commands and results with the review.
+
+```sh
+jq '.["install-plan"][] | select(.style == "local" or .["pkg-name"] == "sec-edgar-api")
+    | {name: .["pkg-name"], version: .["pkg-version"], source: .["pkg-src"].type,
+       repository: .["pkg-src"].repo, sha256: .["pkg-src-sha256"]}' "$app/dist-newstyle/cache/plan.json"
+```
+
+Only `edgar-data` should be local. For the
+[0.1.0.0 release](https://github.com/black-belt-badger/sec-edgar-api/issues/8),
+expect `sec-edgar-api` as `repo-tar` from the `secure-repo` at
+`hackage.haskell.org`, SHA-256
+`7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f`.
+
+### Compare a Git checkout or candidate
+
+Use a fresh application directory
+and replace the `printf` above with `printf 'packages: . "%s"\n' "$PWD" > "$app/cabal.project"`
+from the checkout or extracted candidate root. Repeat the build and offline
+commands. This time expect a local library and record its Git SHA or archive
+digest separately.
+
+To run just the recorded Submissions example against the local library
+with the locked Stack plan, use the toolchain below from the same root.
+
+```sh
+stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-api:lib sec-edgar-api:test:spec \
+  --ghci-options='-e EdgarData.runSubmissions'
+```
 
 ## Reproduce the Linux matrix
 
@@ -78,7 +125,9 @@ The verifier requires Python 3.12 or newer and a Linux C compiler (`cc`). It run
 and independently from the Stack and Cabal archives, using the same locked
 dependency plan throughout. It builds Haddock with source links and compiles
 the packaged Submissions quickstart and five-operation runner using the
-archive's installed library and dependency package databases. The printed
+archive's installed library and dependency package databases. It also runs
+the same-day example and checks that the short column produces
+`InvalidPayload` without printing a partial result. The printed
 `.stack-work/verification` subdirectory contains the archives, extracted
 builds, Haddocks and consumer binaries.
 
@@ -229,13 +278,17 @@ directory and compare the tarballs byte for byte before recording hashes.
 
 ## Review and maintenance
 
-Record the tested revision, commands and results, archive digests when
+Use the [public API review brief](.agents/agents/haskell-reviewer.md).
+Record the base and tested revisions, commands and results, archive digests when
 applicable, and any pending checks in the pull request. For documentation
 changes, follow the rendered links in the checkout and in the unpacked
 source archive. In particular, check that the README, contributor guide,
 manual, examples, and assistant entry points still reach their targets.
 The [library documentation review](https://github.com/black-belt-badger/sec-edgar-api/issues/19)
 uses the offline quickstart and the archive checks above.
+Before handoff, [compare intent, integration and publication](.agents/HARNESS.md#preview-project-state).
+Keep outstanding acceptance visible even if a closing reference would
+close the issue on merge.
 
 ## Release review
 

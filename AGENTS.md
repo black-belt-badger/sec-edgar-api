@@ -1,11 +1,14 @@
 # Working on sec-edgar-api
 
-Read the [shared AI4SE guidance](.agents/HARNESS.md) and the
-[contributor workflow](CONTRIBUTING.md) before editing. The contributor
-workflow owns the build, verification, and review commands.
+Before editing, read the [Haskell working agreement v1](.agents/workflow-v1.md),
+[project guidance](.agents/HARNESS.md) and [contributor workflow](CONTRIBUTING.md).
+Confirm the issue's outcome, counterexample, stopping point and numbered
+GitHub Development branch.
 
-Keep the public API small and preserve the
-[package boundaries](design/architecture.md) for request preparation,
-response interpretation, and filing URL validation. Use Hspec examples for
-observable behavior and QuickCheck for invariants. Exercise the public
-examples with checked-in response fixtures.
+Keep the public API small and preserve the [package boundaries](design/architecture.md).
+Exercise public examples with checked-in fixtures. Use Hspec for observable
+behavior and QuickCheck for invariants. Follow the
+[public API review brief](.agents/agents/haskell-reviewer.md) and the
+contributor guide for [setup, verification and CI](CONTRIBUTING.md#reproduce-the-linux-matrix),
+[example checks](CONTRIBUTING.md#check-the-indexed-example) and
+[review](CONTRIBUTING.md#review-and-maintenance).
