@@ -36,8 +36,8 @@ extra-source-files:
     ci/Verify.hs
     ci/package-docs.py
     ci/doc_links.py
-    ci/check-archive-reads.py
-    ci/archive-io-count.c
+    ci/archive-read/stack.yaml
+    ci/archive-read/stack.yaml.lock
     scripts/ReviewArchive.hs
     scripts/Verify.hs
     package.yaml
