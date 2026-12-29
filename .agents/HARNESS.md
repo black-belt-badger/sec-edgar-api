@@ -6,6 +6,35 @@ to check the public caller. Keep credentials, private request data and
 local session logs out of the checkout and review evidence.
 Keep v1 unchanged. Review any new version separately.
 
+## Human decisions and agent reviews
+
+Marek is the sole human maintainer of SEC/EDGAR API and currently holds all
+approval authority. Record his decision, scope and stopping point on the owning
+issue. Agents may investigate, implement and test within that scope. Return to
+Marek if the requirement, risk, scope or decision owner changes. Starting or
+resuming parked work, running hosted checks, merging and publishing to Hackage
+each require his authorization. If he asks for a green draft PR, hand him the
+draft once CI passes.
+
+Independent reviews give Marek technical evidence for his decision. Follow the
+[public API review brief](agents/haskell-reviewer.md). When a change calls for
+both contract and failure reviews, use distinct reviewers on the same candidate
+and dependency pins. Link the owning decision from the PR. Record the base and
+head SHAs, pins, each reviewer's identity and role, verdict, commands or other
+evidence, and open findings. Recheck affected evidence when the inputs change.
+
+For a decoder change, identify the offline fixture and observed result. Link
+CI for the head and proposed merge, and identify which source archives and
+standalone consumers were tested. After an authorized merge, record push CI
+on the landed SHA. Record downstream acceptance and indexed Hackage
+publication when each is verified. See [Preview project state](#preview-project-state).
+
+Marek has delegated no approvals. When a contributor joins, record their name
+and role here. Marek may delegate specific decisions in a dated issue entry
+naming the person, projects, permitted decisions, limits and decisions he
+reserves. Link that decision here and update both records if the delegation
+changes or ends.
+
 ## Preview project state
 
 Start with a read-only comparison. For each affected claim record the date,

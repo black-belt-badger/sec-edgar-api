@@ -26,7 +26,8 @@ and the [security policy](SECURITY.md) for private reporting.
 
 ## AI-assisted contributions
 
-The [working agreement](.agents/workflow-v1.md) and [project guidance](.agents/HARNESS.md)
+The [working agreement](.agents/workflow-v1.md) and the guidance on
+[human decisions and agent reviews](.agents/HARNESS.md#human-decisions-and-agent-reviews)
 apply to human and assisted contributions. Before editing, check for existing
 work and verify the numbered branch in the issue's Development section
 against `git status --short --branch`. All entry points lead to
