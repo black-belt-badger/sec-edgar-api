@@ -91,7 +91,7 @@ stack --system-ghc --no-install-ghc --lock-file error-on-write repl sec-edgar-ap
 ## Reproduce the Linux matrix
 
 Use Stack 3.11.1 (bundled Hpack 0.39.6), cabal-install 3.16.1.0, Git,
-GNU gzip, GNU coreutils and zlib development headers (`zlib1g-dev` on Debian
+GNU tar, GNU gzip, GNU coreutils and zlib development headers (`zlib1g-dev` on Debian
 and Ubuntu) on Linux. Put GHC 9.10.3, `runghc`, and Haddock first on `PATH`
 for the default check. Clone over HTTPS and verify from the repository root.
 
@@ -142,6 +142,59 @@ separate Quint and TLC job. See `design/submissions/README.md` for the
 toolchain, finite bounds and corresponding Hspec examples. The Haskell
 build and tests run independently of the model checker.
 
+### Check the Python inventory
+
+The GHC 9.10.3 verifier checks the Git index and the exact Cabal and Stack
+archives admitted by the source checker. Stage intended changes first,
+including hidden files. Unstaged edits can affect packaging but are outside
+the Git scan. From a Git checkout, run just the packaging and guard checks with
+
+```sh
+runghc ci/Verify.hs --python-guard
+```
+
+The separate `ci/python-guard` Stack project pins
+[the Haskell guard](https://github.com/black-belt-badger/haskell-verification-tools/tree/c1c7c9ee3c836aaab9975f8d2d08b8297e173105/python-guard)
+and its package tree. The verifier records `python-guard.jsonl` in the
+printed evidence directory. Review the staged `.python-guard.jsonl` against
+the observed inventory. Retire a row or lower its count in the same change
+that removes the corresponding file or call. Never refresh the policy to
+approve a new caller. Negative tests use a disposable Git repository.
+
+Local checks use HEAD. Set `PYTHON_GUARD_BASE` to a fetched full commit ID
+to replay CI. Both PR jobs use the PR base, main pushes use the previous
+tip and manual runs use the fetched main branch. Only the pre-adoption tip
+`ed8c7f4ec68168c7cd9a0de33a842e6f7511bcc3` permits initial validation
+against the reviewed policy blob pinned in `ci/PythonGuard.hs`.
+
+The API maintainer owns this inventory for
+[API #55](https://github.com/black-belt-badger/sec-edgar-api/issues/55)
+and [Arkalos #112](https://github.com/black-belt-badger/arkalos/issues/112).
+The following paths were traced on 29 December 2026.
+
+| Phase | Caller and artifact | Required Python launches |
+| --- | --- | ---: |
+| Checkout, archive admission and installed consumers | `ci/Verify.hs` builds the Haskell reviewer and runs the shared archive read harness with its C probe. Both source distributions run the offline examples. | 0 |
+| Submissions | `ci/check-submissions` runs the separate Stack verifier, Quint, Apalache and TLC. | 0 |
+| Documentation packaging | The [paired release procedure](#package-and-check-hackage-documentation) runs the packer from a source extract once per package. | 2 per pair |
+| Documentation verification | The same entry point checks the pair once in each locale. | 2 per pair |
+
+[PR #59](https://github.com/black-belt-badger/sec-edgar-api/pull/59) retired
+the archive reader subprocess present at
+[`396cb13`](https://github.com/black-belt-badger/sec-edgar-api/blob/396cb13f53a8564004392e9df41dc1b8e5785a07/ci/Verify.hs#L68).
+The two remaining files ship in both archives. `ci/package-docs.py` imports
+`ci/doc_links.py` in the same process. Their Hpack and Cabal declarations
+and the copied instructions count as static references. A historical
+review note is tracked separately. Python remains required for the paired
+documentation work until [API #58](https://github.com/black-belt-badger/sec-edgar-api/issues/58).
+
+Recheck changes to launchers, CI, tool pins, package versions, archive
+membership or documentation commands. Repeat the matrix verifier and
+Submissions without Python. Trace executable names only, then exercise the
+documentation commands from both extracts with Python enabled. The static
+scan cannot identify every computed command. Keep arguments and machine
+paths out of shared evidence.
+
 ## Review a source archive
 
 Use the reviewed checkout on Linux with GHC 9.10.3, Stack 3.11.1,
@@ -151,7 +204,7 @@ development headers (`zlib1g-dev` on Debian and Ubuntu).
 ```sh
 review_dir="$(mktemp -d)"
 cabal sdist --output-directory="$review_dir"
-sha256sum "$review_dir/sec-edgar-api-0.1.0.0.tar.gz"
+sha256sum "$review_dir/sec-edgar-api-0.1.1.0.tar.gz"
 ```
 
 Set `archive` to the artifact under review and `expected_sha256` to its
@@ -164,7 +217,7 @@ with room for the archive. From the same checkout, run this rehearsal.
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     exec --package zlib -- runghc -package=zlib -ici ci/ReviewArchive.hs \
     "$archive" "$expected_sha256" "$review_dir/source"
-  cd "$review_dir/source/sec-edgar-api-0.1.0.0"
+  cd "$review_dir/source/sec-edgar-api-0.1.1.0"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
     --test-arguments=--seed=9124 --haddock --no-haddock-deps
@@ -219,6 +272,13 @@ Existing `scripts/Verify.hs` and `scripts/ReviewArchive.hs` commands forward
 arguments to the corresponding entry points in `ci/`.
 
 ## Package and check Hackage documentation
+
+This paired rehearsal uses the published 0.1.0.0 source archives. Both
+scripts in the 0.1.1.0 checkout are byte-identical to the published pair.
+On the 0.1.1.0 API and Client inputs, packing succeeds but the current
+checker rejects a changelog link to the published 0.1.0.0 package as an
+unknown package. Keep that result separate from the passing rehearsal
+when reviewing [the documentation migration](https://github.com/black-belt-badger/sec-edgar-api/issues/58).
 
 Use Linux, Python 3.12 or newer, `cmark-gfm`, cabal-install 3.16.1.0,
 and GHC 9.10.3 with Haddock. Use the same candidate source tarballs
