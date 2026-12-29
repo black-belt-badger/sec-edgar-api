@@ -1,10 +1,12 @@
 # Development changelog
 
-## Unreleased
+## 0.1.1.0 (unreleased)
 
 - Add `prepareSubmissionsIndex` for recent rows and issuer-checked historical
   file references, and `prepareHistoricalFile` for one such file.
-  `prepareSubmissions` remains recent-only.
+  The [offline example](examples/SubmissionHistory.hs) reads the two files
+  advertised by the recorded issuer. The target accession occurs only in the
+  second file. `prepareSubmissions` continues to return recent filings.
 - Show how CIKs compare as map or set keys and how to use `renderCik`
   for numeric order.
 - Document installation from Hackage and add an offline example for

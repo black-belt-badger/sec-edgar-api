@@ -1,5 +1,5 @@
 name: sec-edgar-api
-version: 0.1.0.0
+version: 0.1.1.0
 synopsis: Read SEC EDGAR filings and public data
 description: |
   Prepare requests and decode typed SEC EDGAR ticker, submissions,
