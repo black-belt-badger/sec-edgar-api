@@ -54,10 +54,14 @@ extra-source-files:
     ci/stack/9.6.7.yaml.lock
     ci/stack/9.8.4.yaml.lock
     examples/edgar-data.cabal
+    examples/responses/CIK0000829224-submissions-001.json
+    examples/responses/CIK0000829224-submissions-002.json
     examples/responses/company_tickers.json
     examples/responses/companyconcept.json
     examples/responses/companyfacts.json
     examples/responses/frames.json
+    examples/responses/submissions-history-short.json
+    examples/responses/submissions-history.json
     examples/responses/submissions-misaligned.json
     examples/responses/submissions-same-day.json
     examples/responses/submissions.json
@@ -106,6 +110,7 @@ test-suite spec
       FilingsSpec
       OperationsSpec
       EdgarData
+      SubmissionHistory
       Paths_sec_edgar_api
   hs-source-dirs:
       test

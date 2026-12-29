@@ -9,6 +9,8 @@ import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Map.Strict as Map
 import Data.Scientific (scientific)
 import Data.Text (Text)
+import qualified Data.Text as T
+import Data.Text.Encoding (encodeUtf8)
 import Data.Time.Calendar (Day, fromGregorian)
 import EdgarData
   ( annualReport2024, conceptExample, factsExample, frameSource, framesExample
@@ -18,8 +20,9 @@ import Network.HTTP.Client (Request, host, method, path, port, queryString, secu
 import Network.HTTP.Types.Status (status200, status404, status429)
 import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
+import qualified SubmissionHistory as History
 import Test.Hspec
-import Test.QuickCheck (forAll, property, shuffle)
+import Test.QuickCheck (forAll, ioProperty, property, shuffle)
 
 spec :: Spec
 spec = do
@@ -139,6 +142,88 @@ spec = do
       cik <- starbucksCik
       snd (submissionsExample cik status429 "Too many requests")
         `shouldBe` Left (UnsuccessfulStatus status429)
+
+  describe "submissions history" $ do
+    it "finds the missing accession only in the second advertised file" $ do
+      cik <- starbucksCik
+      root <- fixture "submissions-history.json"
+      recent <- decoded (prepareSubmissions cik) root
+      map accession recent `shouldBe` ["0000829224-25-000114", "0000829224-24-000057"]
+      expectGet "data.sec.gov" "/submissions/CIK0000829224.json"
+        (operationRequest (prepareSubmissionsIndex cik))
+      index <- History.indexExample cik
+      indexRecent index `shouldBe` recent
+      [first, second] <- pure (indexFiles index)
+      expectGet "data.sec.gov" "/submissions/CIK0000829224-submissions-001.json"
+        (operationRequest (prepareHistoricalFile first))
+      expectGet "data.sec.gov" "/submissions/CIK0000829224-submissions-002.json"
+        (operationRequest (prepareHistoricalFile second))
+      earlier <- History.fileExample first
+      map accession earlier `shouldBe` ["0000829224-23-000001"]
+      oldest <- History.fileExample second
+      map accession oldest `shouldBe` ["0000000123-20-000002", "0000829224-20-000001"]
+      map form oldest `shouldBe` ["10-K/A", "10-K"]
+      map documentUrl oldest `shouldBe`
+        [Just "https://www.sec.gov/Archives/edgar/data/829224/000000012320000002/amended.htm", Nothing]
+      columns <- fixture "CIK0000829224-submissions-002.json"
+      interpretResponse (prepareSubmissions cik) status200 columns
+        `shouldSatisfy` invalidPayloadContaining "cik"
+    it "returns the recent rows with no advertised files" $ do
+      cik <- starbucksCik
+      index <- decoded (prepareSubmissionsIndex cik) (historyRoot [])
+      indexFiles index `shouldBe` []
+      map accession (indexRecent index) `shouldBe` ["0000829224-24-000057"]
+    let valid = "CIK0000829224-submissions-001.json"
+        names = [valid, "CIK0000829224-submissions-002.json", valid]
+    it "preserves descriptor order and repetitions" $ property $
+      forAll (shuffle names) $ \order -> ioProperty $ do
+        cik <- starbucksCik
+        index <- decoded (prepareSubmissionsIndex cik) (historyRoot order)
+        pure (map historicalFileName (indexFiles index) == order)
+    it "requires the root issuer and an explicit file list" $ do
+      cik <- starbucksCik
+      bytes <- fixture "submissions.json"
+      index <- decoded (prepareSubmissionsIndex cik) bytes
+      map historicalFileName (indexFiles index) `shouldBe` [valid]
+      interpretResponse (prepareSubmissionsIndex chipotleCik) status200 bytes
+        `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
+      interpretResponse (prepareSubmissionsIndex cik) status200 (submissions (replicate 4 "[]"))
+        `shouldSatisfy` isInvalidPayload
+    it "rejects the entire index on a bad later name without changing recent-only decoding" $ do
+      cik <- starbucksCik
+      mapM_ (\name -> do
+        let root = historyRoot [valid, name]
+        interpretResponse (prepareSubmissionsIndex cik) status200 root
+          `shouldSatisfy` invalidPayloadContaining "filename"
+        rows <- decoded (prepareSubmissions cik) root
+        map accession rows `shouldBe` ["0000829224-24-000057"])
+        ["CIK0001058090-submissions-001.json", "CIK829224-submissions-001.json", "",
+         "../" <> valid, "https://other.invalid/" <> valid, valid <> "?x", valid <> "#x",
+         "CIK0000829224-submissions-1.json", "CIK0000829224-submissions-００１.json",
+         "CIK0000829224-submissions-%2f.json", "CIK0000829224-submissions-../.json"]
+    it "rejects a missing, malformed, misaligned or contradictory second response" $ do
+      cik <- starbucksCik
+      index <- History.indexExample cik
+      [_, second] <- pure (indexFiles index)
+      let respond = interpretResponse (prepareHistoricalFile second)
+      respond status404 "not found" `shouldBe` Left (UnsuccessfulStatus status404)
+      respond status200 "{" `shouldSatisfy` isInvalidJson
+      short <- fixture "submissions-history-short.json"
+      respond status200 short `shouldSatisfy` invalidPayloadContaining "different lengths"
+      columns <- fixture "CIK0000829224-submissions-002.json"
+      respond status200 ("{\"cik\":123," <> Bytes.tail columns)
+        `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
+    it "checks historical accessions and paths even after a valid row" $ do
+      cik <- starbucksCik
+      index <- decoded (prepareSubmissionsIndex cik) (historyRoot [valid])
+      [file] <- pure (indexFiles index)
+      let decode number document = interpretResponse (prepareHistoricalFile file) status200 $
+            "{\"accessionNumber\":[\"0000829224-21-000001\",\"" <> number <> "\"]," <>
+            "\"form\":[\"10-K\",\"10-K\"],\"filingDate\":[\"2021-11-20\",\"2020-11-20\"]," <>
+            "\"primaryDocument\":[\"annual.htm\",\"" <> document <> "\"]}"
+      decode "invalid" "" `shouldSatisfy` invalidPayloadContaining "invalid accession number"
+      decode "0000829224-20-000001" "../unsafe" `shouldSatisfy`
+        invalidPayloadContaining "invalid archive document path"
 
   describe "company concept" $ do
     it "runs the documented Assets example and keeps all five comparative filings" $ do
@@ -323,6 +408,12 @@ isCollision _ = False
 isUnique :: TickerMatch -> Bool
 isUnique (UniqueMatch _) = True
 isUnique _ = False
+
+historyRoot :: [Text] -> Bytes.ByteString
+historyRoot names = Bytes.fromStrict . encodeUtf8 $
+  "{\"cik\":829224,\"filings\":{\"recent\":{\"accessionNumber\":[\"0000829224-24-000057\"]," <>
+  "\"form\":[\"10-K\"],\"filingDate\":[\"2024-11-20\"],\"primaryDocument\":[\"\"]}," <>
+  "\"files\":[" <> T.intercalate "," ["{\"name\":\"" <> name <> "\"}" | name <- names] <> "]}}"
 
 submissions :: [Bytes.ByteString] -> Bytes.ByteString
 submissions columns =

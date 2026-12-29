@@ -17,9 +17,11 @@
 module SEC.Edgar.Operations
   ( -- * Prepared requests and response handling
     Operation, operationRequest, interpretResponse, OperationError(..)
-    -- * Ticker table and recent filings
+    -- * Ticker table and submissions
   , prepareTickerTable, TickerTable, lookupTicker, TickerMatch(..), Issuer(..)
   , prepareSubmissions
+  , prepareSubmissionsIndex, SubmissionsIndex, indexRecent, indexFiles
+  , HistoricalFile, historicalFileName, prepareHistoricalFile
     -- * Company Concept and Company Facts
   , prepareCompanyConcept, prepareCompanyFacts, Concept(..)
   , UnitObservations, CompanyFacts, Observation(..), Measurement(..), Period(..)
@@ -46,7 +48,7 @@ import Network.HTTP.Client (Request, defaultRequest, host, method, path, port, s
 import Network.HTTP.Types.Status (Status, statusIsSuccessful)
 import Network.HTTP.Types.URI (urlEncode)
 import SEC.Edgar (Cik, Filing, renderCik)
-import SEC.Edgar.Internal (checkFiler, parseNumericCik, parseSubmissions)
+import SEC.Edgar.Internal (checkFiler, parseFilingRows, parseNumericCik, parseSubmissions)
 
 -- | A request paired with its response decoder. The result type is tied to
 -- the operation that prepared the request.
@@ -128,10 +130,55 @@ foldTicker = T.map (\c -> if isAsciiUpper c then toLower c else c)
 
 -- | Require the requested CIK and aligned recent accession, form, filing date
 -- and primary document columns. Preserve the row order in @filings.recent@.
--- The older history references in @filings.files@ are outside this result.
+-- Ignore @filings.files@. Use 'prepareSubmissionsIndex' to read it too.
 prepareSubmissions :: Cik -> Operation [Filing]
-prepareSubmissions cik =
-  dataApi ("/submissions/" <> cikPath cik <> ".json") (parseSubmissions cik)
+prepareSubmissions cik = submissionsRoot cik (fmap fst . parseSubmissions cik)
+
+submissionsRoot :: Cik -> (Value -> Parser a) -> Operation a
+submissionsRoot cik = dataApi ("/submissions/" <> cikPath cik <> ".json")
+
+-- | Recent rows and references to older files, each in response order.
+data SubmissionsIndex = SubmissionsIndex
+  { indexRecent :: [Filing] -- ^ The same rows as 'prepareSubmissions'.
+  , indexFiles :: [HistoricalFile] -- ^ Empty when the issuer advertises no files.
+  } deriving (Eq, Show)
+
+-- | A filename validated against the issuer of a Submissions index.
+data HistoricalFile = HistoricalFile Cik Text deriving (Eq, Show)
+
+-- | Identify the file, for example when reporting a failed request.
+historicalFileName :: HistoricalFile -> Text
+historicalFileName (HistoricalFile _ name) = name
+
+-- | Read the same root as 'prepareSubmissions', requiring a @filings.files@
+-- array. Each name must match @CIK{padded CIK}-submissions-NNN.json@
+-- with three ASCII digits. A bad entry rejects the whole index.
+prepareSubmissionsIndex :: Cik -> Operation SubmissionsIndex
+prepareSubmissionsIndex cik = submissionsRoot cik $ \root -> do
+  (recent, filings) <- parseSubmissions cik root
+  files <- filings .: "files"
+  SubmissionsIndex recent <$> traverse parseFile files
+  where
+    prefix = "CIK" <> renderCik cik <> "-submissions-"
+    parseFile = withObject "historical file" $ \entry -> do
+      name <- entry .: "name"
+      case T.stripPrefix prefix name >>= T.stripSuffix ".json" of
+        Just digits | T.length digits == 3 && T.all asciiDigit digits ->
+          pure (HistoricalFile cik name)
+        _ -> fail "invalid historical submissions filename for requested CIK"
+
+-- | Prepare one advertised GET under @https://data.sec.gov/submissions/@.
+-- Decode the top-level columns in source order using the index issuer for
+-- archive URLs. A historical file need not echo @cik@. If present it must match.
+prepareHistoricalFile :: HistoricalFile -> Operation [Filing]
+prepareHistoricalFile (HistoricalFile cik name) =
+  dataApi ("/submissions/" <> encodeUtf8 name) $
+    withObject "historical submissions" $ \columns -> do
+      mapM_ (checkFiler cik) (KeyMap.lookup "cik" columns)
+      parseFilingRows cik "historical" columns
+
+asciiDigit :: Char -> Bool
+asciiDigit c = c >= '0' && c <= '9'
 
 -- | A taxonomy and tag, in that order. Both names are case-sensitive.
 data Concept = Concept Text Text
@@ -221,7 +268,6 @@ parseFramePeriod input = do
     then Just (FramePeriod input)
     else Nothing
   where
-    asciiDigit c = c >= '0' && c <= '9'
     validQuarter "" = True
     validQuarter suffix = case T.unpack suffix of
       ['Q', q] -> q `elem` ("1234" :: String)

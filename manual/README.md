@@ -100,6 +100,59 @@ Expect a nonzero exit with `InvalidPayload` and no filing rows. The decoder
 rejects the whole response when `accessionNumber`, `form`, `filingDate` and
 `primaryDocument` differ in length, even after two complete rows.
 
+## Read advertised Submissions files
+
+This example needs the **unreleased** API in this checkout or its source
+archive. The indexed 0.1.0.0 supports the recent-only example above.
+From the candidate root, use GHC 9.10.3 and Stack 3.11.1 to build the
+[standalone consumer](../examples/SubmissionHistory.hs) against the local library.
+
+```sh
+stack --system-ghc --no-install-ghc --lock-file error-on-write build sec-edgar-api:lib
+stack --system-ghc --no-install-ghc --lock-file error-on-write exec -- \
+  ghc --make -i -hide-all-packages -Wall -Werror -package base -package bytestring \
+    -package text -package http-client -package http-types -package sec-edgar-api \
+    -main-is SubmissionHistory -outputdir .stack-work/history-objects \
+    -o .stack-work/history examples/SubmissionHistory.hs
+.stack-work/history
+```
+
+The [offline root](../examples/responses/submissions-history.json) has two
+recent rows. The target `0000829224-20-000001` occurs only in the second
+historical file. The consumer prints each prepared GET followed by the
+accessions decoded from its local fixture.
+
+```text
+GET https://data.sec.gov/submissions/CIK0000829224.json
+0000829224-25-000114
+0000829224-24-000057
+GET https://data.sec.gov/submissions/CIK0000829224-submissions-001.json
+0000829224-23-000001
+GET https://data.sec.gov/submissions/CIK0000829224-submissions-002.json
+0000000123-20-000002
+0000829224-20-000001
+```
+
+Use `prepareSubmissionsIndex cik` for the root. `indexRecent` returns the
+same rows as `prepareSubmissions`. `indexFiles` preserves the order of
+`filings.files`, including repeats. An empty array means no historical
+requests. A missing array or invalid entry fails the index. The recent-only
+operation continues to ignore this field.
+
+Pass each opaque `HistoricalFile` to `prepareHistoricalFile`. Only names
+matching `CIK` plus the ten-digit issuer CIK and `-submissions-NNN.json`
+with three ASCII digits are accepted. Counts and date ranges are ignored.
+The file contains top-level columns and usually omits `cik`. The operation
+uses the root issuer for document URLs and checks any supplied `cik`.
+Match each response to its request since the columns alone cannot prove
+which file supplied them.
+
+Use `historicalFileName` to identify a failed request. A 404 returns
+`UnsuccessfulStatus` and a [short column](../examples/responses/submissions-history-short.json)
+returns `InvalidPayload` for the entire file. Each operation handles one
+response. The Client controls traversal, pacing, overlap and how to report
+incomplete retrieval.
+
 ## Choose an operation
 
 [`SEC.Edgar.Operations`](../src/SEC/Edgar/Operations.hs) pairs each request
@@ -111,6 +164,8 @@ uses only these public library modules.
 | --- | --- |
 | `prepareTickerTable` | `TickerTable` supports exact, ASCII case-insensitive `lookupTicker` calls. `TickerMatch` gives zero matches, one issuer or candidates across distinct CIKs. `Issuer` carries the CIK, ticker and issuer title. The example resolves SBUX to STARBUCKS CORP, CIK 829224. |
 | `prepareSubmissions cik` | `[Filing]` reconstructs `filings.recent` in source order. The example uses the ticker's CIK and finds the 10-K filed on 2024-11-20. |
+| `prepareSubmissionsIndex cik` | `SubmissionsIndex` includes recent rows and [advertised files](#read-advertised-submissions-files). |
+| `prepareHistoricalFile file` | `[Filing]` decodes one advertised file in source order. |
 | `prepareCompanyConcept cik concept` | `UnitObservations` maps each reported unit to observations in source order. `Concept` pairs a case-sensitive taxonomy and tag. The example finds five filings reporting the 2024-09-29 assets balance of 31,339,300,000 USD. |
 | `prepareCompanyFacts cik` | `CompanyFacts` indexes unit groups by `Concept` for one company. The example discovers tags and units, then reads an income duration and a share count. |
 | `prepareFrame concept unit period` | `Frame` provides the verified unit and issuer rows with their own periods and accessions. The example reads Starbucks and Chipotle rows in one instant frame and joins the Starbucks row to the 2025 10-K by filer CIK and accession. |
@@ -175,8 +230,6 @@ lengths, the dates, the accession format and primary document paths. A
 `Filing` preserves the accession, form and filing date. An empty primary
 document yields `documentUrl filing == Nothing`. Otherwise the archive URL
 uses the unpadded filer CIK, dashless accession and validated document path.
-The older history files referenced by `filings.files` are outside the
-Submissions result.
 
 | Outcome from `interpretResponse` | What it means |
 | --- | --- |
