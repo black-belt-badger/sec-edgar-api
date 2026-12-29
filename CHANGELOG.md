@@ -4,7 +4,7 @@
 
 - Add `prepareSubmissionsIndex` for recent rows and issuer-checked historical
   file references, and `prepareHistoricalFile` for one such file.
-  The [offline example](examples/SubmissionHistory.hs) reads the two files
+  The [offline example](https://github.com/black-belt-badger/sec-edgar-api/blob/2ee4510682e6856e05dd196f833f462659ada593/examples/SubmissionHistory.hs) reads the two files
   advertised by the recorded issuer. The target accession occurs only in the
   second file. `prepareSubmissions` continues to return recent filings.
 - Show how CIKs compare as map or set keys and how to use `renderCik`
