@@ -1,7 +1,8 @@
 # Working on sec-edgar-api
 
 Before editing, read the [Haskell working agreement v1](.agents/workflow-v1.md),
-[project guidance](.agents/HARNESS.md) and [contributor workflow](CONTRIBUTING.md).
+[human decisions and agent reviews](.agents/HARNESS.md#human-decisions-and-agent-reviews)
+and [contributor workflow](CONTRIBUTING.md).
 Confirm the issue's outcome, counterexample, stopping point and numbered
 GitHub Development branch.
 
