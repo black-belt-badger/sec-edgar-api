@@ -176,23 +176,20 @@ The following paths were traced on 29 December 2026.
 | --- | --- | ---: |
 | Checkout, archive admission and installed consumers | `ci/Verify.hs` builds the Haskell reviewer and runs the shared archive read harness with its C probe. Both source distributions run the offline examples. | 0 |
 | Submissions | `ci/check-submissions` runs the separate Stack verifier, Quint, Apalache and TLC. | 0 |
-| Documentation packaging | The [paired release procedure](#package-and-check-hackage-documentation) runs the packer from a source extract once per package. | 2 per pair |
-| Documentation verification | The same entry point checks the pair once in each locale. | 2 per pair |
+| Documentation packaging | The [paired release procedure](#package-and-check-hackage-documentation) runs the pinned Haskell packer from a source extract. | 0 |
+| Documentation verification | The same entry point checks the pair in each locale. | 0 |
 
 [PR #59](https://github.com/black-belt-badger/sec-edgar-api/pull/59) retired
 the archive reader subprocess present at
 [`396cb13`](https://github.com/black-belt-badger/sec-edgar-api/blob/396cb13f53a8564004392e9df41dc1b8e5785a07/ci/Verify.hs#L68).
-The two remaining files ship in both archives. `ci/package-docs.py` imports
-`ci/doc_links.py` in the same process. Their Hpack and Cabal declarations
-and the copied instructions count as static references. A historical
-review note is tracked separately. Python remains required for the paired
-documentation work until [API #58](https://github.com/black-belt-badger/sec-edgar-api/issues/58).
+[API #58](https://github.com/black-belt-badger/sec-edgar-api/issues/58) retires
+the documentation packer and its parser. The Python inventory now expects
+zero entries in the Git index and both source distributions.
 
 Recheck changes to launchers, CI, tool pins, package versions, archive
-membership or documentation commands. Repeat the matrix verifier and
-Submissions without Python. Trace executable names only, then exercise the
-documentation commands from both extracts with Python enabled. The static
-scan cannot identify every computed command. Keep arguments and machine
+membership or documentation commands. Repeat the matrix verifier and the
+Submissions check without Python. Exercise the documentation commands from
+both API extracts. Trace executable names only. The static scan cannot identify every computed command. Keep arguments and machine
 paths out of shared evidence.
 
 ## Review a source archive
@@ -273,14 +270,16 @@ arguments to the corresponding entry points in `ci/`.
 
 ## Package and check Hackage documentation
 
-This paired rehearsal uses the published 0.1.0.0 source archives. Both
-scripts in the 0.1.1.0 checkout are byte-identical to the published pair.
-On the 0.1.1.0 API and Client inputs, packing succeeds but the current
-checker rejects a changelog link to the published 0.1.0.0 package as an
-unknown package. Keep that result separate from the passing rehearsal
-when reviewing [the documentation migration](https://github.com/black-belt-badger/sec-edgar-api/issues/58).
+This rehearsal uses the paired 0.1.0.0 sources. The
+[pinned fixture recipe](https://github.com/black-belt-badger/haskell-verification-tools/blob/3343d41ea514df9a37af570ab24595cf23b74a38/checks/haddock/replay.sh)
+records the public API and Client revisions and generates their Cabal
+source and Haddock archives. With the API 0.1.1.0 candidate and Client
+0.1.0.0, packing succeeds. Paired verification refuses the historical API
+0.1.0.0 link in the candidate changelog because that bundle is absent.
+The [documentation migration](https://github.com/black-belt-badger/sec-edgar-api/issues/58)
+preserves that release-gate result.
 
-Use Linux, Python 3.12 or newer, `cmark-gfm`, cabal-install 3.16.1.0,
+Use Linux, Stack 3.11.1, `cmark-gfm`, cabal-install 3.16.1.0,
 and GHC 9.10.3 with Haddock. Use the same candidate source tarballs
 for the documentation build and the packaging step. In a fresh scratch
 directory, unpack both Cabal source archives and set `packages:` in
@@ -304,26 +303,29 @@ ln -s sec-edgar-client-0.1.0.0-docs/client-internal "$client_internal_html/sec-e
 cabal haddock --offline -j2 --haddock-for-hackage --haddock-option=--pretty-html all
 ```
 
-Both source archives ship identical packaging and checking commands.
-Set `tool` to the path to `ci/package-docs.py` in either checkout or source
-extract, `source_dir` to the directory containing the Cabal source tarballs,
-and `output` to a separate, existing output directory.
+The API ships `ci/package-docs` in both its Cabal and Stack source
+distributions. Set `tool` to its absolute path in the API checkout or an
+API source extract, `source_dir` to the directory containing the Cabal
+source tarballs, and `output` to a separate, existing output directory.
+The launcher uses the tools-only lock under `ci/haddock` and the SEC/EDGAR
+policy alongside it. First use can download and build the pinned tool.
+After setup, packing and link checking use local files.
 
 ```sh
-for package in sec-edgar-api sec-edgar-client; do
-  name="$package-0.1.0.0"
-  set --
-  if [ "$package" = sec-edgar-client ]; then
-    set -- --private-source "$client_internal_html/$name-docs/client-internal/src/SEC.Edgar.Client.Internal.html"
-  fi
-  python3 -B "$tool" pack "$source_dir/$name.tar.gz" \
-    "dist-newstyle/$name-docs.tar.gz" "$output/$name-docs.tar.gz" "$@"
-done
-
 for locale in C C.utf8; do
-  LC_ALL="$locale" PYTHONUTF8=0 PYTHONCOERCECLOCALE=0 python3 -B "$tool" check \
-    "$output/sec-edgar-api-0.1.0.0-docs.tar.gz" \
-    "$output/sec-edgar-client-0.1.0.0-docs.tar.gz" --regression
+  mkdir -p "$output/$locale"
+  for package in sec-edgar-api sec-edgar-client; do
+    name="$package-0.1.0.0"
+    set -- --base-version 4.20.2.0
+    if [ "$package" = sec-edgar-client ]; then
+      set -- "$@" --private-source "$client_internal_html/$name-docs/client-internal/src/SEC.Edgar.Client.Internal.html"
+    fi
+    LC_ALL="$locale" bash "$tool" pack "$source_dir/$name.tar.gz" \
+      "dist-newstyle/$name-docs.tar.gz" "$output/$locale/$name-docs.tar.gz" "$@"
+  done
+  LC_ALL="$locale" bash "$tool" check \
+    "$output/$locale/sec-edgar-api-0.1.0.0-docs.tar.gz" \
+    "$output/$locale/sec-edgar-client-0.1.0.0-docs.tar.gz" --regression
 done
 ```
 
