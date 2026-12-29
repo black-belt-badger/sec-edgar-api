@@ -123,6 +123,27 @@ exercise the public decoder using local bytes. Run them with the
 | `sourceOrder` | The same-day example preserves the positions, accessions, forms including `/A`, and dates. The two-row example also distinguishes the dates. |
 | `ownDocument` | An empty name retains a filing with `Nothing`. Each URL uses its own accession and document and the requested CIK, even when the accession starts with a different number. |
 
+## Diagnosing a malformed middle row
+
+The [offline Hspec experiment](../../test/FilingAlignmentSpec.hs) uses the
+same-day and short-column fixtures above. In the three-row input it sets
+the middle filing date to JSON null and gives the last filing a distinct
+date. The public decoder returns `InvalidPayload` for the whole response.
+
+A test-only diagnostic view keeps one slot per original row. It checks the
+echoed CIK, requires all four columns and advances them together. In this
+example it reports a null filing date at zero-based index 1. Index 2 still
+contains accession `0000000123-24-000003`, form `8-K`, its own date and
+an empty document. A short column, missing required field or unverifiable
+issuer makes the entire diagnostic result unavailable.
+
+**Decision for #45.** A separate diagnostic view is justified for inspecting
+this kind of incomplete payload: a caller can distinguish a rejected row
+from a filing that legitimately has no primary document. The experiment
+only classifies null filing dates in recent filings. It does not establish
+a general recovery rule or a need to ship a new operation. Callers that
+require a complete filing list should keep using the strict decoder.
+
 ## Required traces
 
 Both examples also run in the full safety check. The runner prints the
