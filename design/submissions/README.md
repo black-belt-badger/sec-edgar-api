@@ -20,11 +20,10 @@ Apalache server. The pinned bundle supplies the TLC explicit-state checker.
 The [workflow](../../.github/workflows/ci.yml) runs this separately from
 the Haskell build and tests.
 
-The [tools-only Stack project](../../ci/submissions/stack.yaml) fetches the public
-runner archive from the Ollama API adoption. Its URL pins the hosting commit,
-and Stack checks the archive digest and package tree for Arkalos revision
-`356958c34b7ed3a9fb938da327cd275a0cf49302`. A clean checkout needs no
-Arkalos credentials.
+The [tools-only Stack project](../../ci/submissions/stack.yaml) pins `arkalos-quint` by full Git commit
+from the [public verification tools repository](https://github.com/black-belt-badger/haskell-verification-tools).
+The lock records the package tree. The verifier uses the threaded runtime for
+the runner's bounded subprocess waits.
 
 ## Inputs and bounds
 
