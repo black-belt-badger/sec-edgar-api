@@ -3,22 +3,28 @@
 To check the Haskell implementation directly, [replay the public decoder offline](#replay-the-public-decoder-offline).
 The model check below runs separately.
 
-Run the [CI check](../../ci/check-submissions.py) from a Git checkout on Linux
-x86-64 with Python 3.12+, Java 21, curl and tar.
+Run the [CI check](../../ci/check-submissions) from a Git checkout on Linux
+x86-64 with Stack 3.11.1, GHC 9.10.3, Java 21, curl and tar.
 
 ```sh
-python3 ci/check-submissions.py
+./ci/check-submissions
 ```
 
 The first run downloads [Quint 0.35.1](https://github.com/quint-co/quint/releases/tag/v0.35.1)
 and [Apalache 0.62.4](https://github.com/apalache-mc/apalache/releases/tag/v0.62.4)
-into `.stack-work/submissions-tools`. For offline use, set `QUINT_TOOLS_DIR`
+into the XDG cache (normally `~/.cache/arkalos-quint`). For offline use, set `QUINT_TOOLS_DIR`
 to a directory containing `quint-linux-amd64` and `apalache.tgz`. The runner
 checks both SHA-256 digests on every invocation. Quint translates
 [Submissions.qnt](Submissions.qnt) to temporary TLA+ through a local
 Apalache server. The pinned bundle supplies the TLC explicit-state checker.
 The [workflow](../../.github/workflows/ci.yml) runs this separately from
 the Haskell build and tests.
+
+The [tools-only Stack project](../../ci/submissions/stack.yaml) fetches the public
+runner archive from the Ollama API adoption. Its URL pins the hosting commit,
+and Stack checks the archive digest and package tree for Arkalos revision
+`356958c34b7ed3a9fb938da327cd275a0cf49302`. A clean checkout needs no
+Arkalos credentials.
 
 ## Inputs and bounds
 
@@ -147,7 +153,7 @@ require a complete filing list should keep using the strict decoder.
 ## Required traces
 
 Both examples also run in the full safety check. The runner prints the
-revision, tool versions, coverage, traces and elapsed time. It compares
+revision, coverage, matched state counts and accepted rows. It compares
 every trace state with the corresponding fixture, including the row values.
 
 - [Same-day rows](../../examples/responses/submissions-same-day.json)

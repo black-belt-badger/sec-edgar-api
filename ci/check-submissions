@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+revision=$(git rev-parse HEAD)
+changes=$(git status --porcelain)
+printf 'Revision %s%s\n' "$revision" "${changes:+ (modified)}"
+exec stack --stack-yaml ci/submissions/stack.yaml --lock-file error-on-write run check-submissions

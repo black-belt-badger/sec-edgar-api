@@ -134,7 +134,7 @@ the same-day example and checks that the short column produces
 `.stack-work/verification` subdirectory contains the archives, extracted
 builds, Haddocks and consumer binaries.
 
-In a Git checkout, run `python3 ci/check-submissions.py` to reproduce the
+In a Git checkout, run `./ci/check-submissions` to reproduce the
 separate Quint and TLC job. See `design/submissions/README.md` for the
 toolchain, finite bounds and corresponding Hspec examples. The Haskell
 build and tests run independently of the model checker.
