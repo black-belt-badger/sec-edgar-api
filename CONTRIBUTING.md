@@ -122,7 +122,10 @@ the older compilers' dependency overrides. Edit `package.yaml` and regenerate
 the Cabal manifest with `hpack --force` using Hpack 0.39.6 when changing
 package metadata.
 
-The verifier requires Python 3.12 or newer and a Linux C compiler (`cc`). It runs the seeded, warnings-as-errors tests in the checkout
+The verifier requires a Linux C compiler (`cc`). The archive read tool uses
+GHC 9.10.3 independently of the matrix compiler. When another GHC leads
+`PATH`, set `SEC_EDGAR_VERIFY_TOOLS_GHC_BIN` to the directory containing
+the GHC 9.10.3 executable. The verifier runs the seeded, warnings-as-errors tests in the checkout
 and independently from the Stack and Cabal archives, using the same locked
 dependency plan throughout. It builds Haddock with source links and compiles
 the packaged Submissions quickstart and five-operation runner using the
@@ -197,8 +200,11 @@ and [operation guide](manual/README.md#choose-an-operation).
 Pass `--self-test` in place of the three archive arguments to run the archive
 fixtures. Normal verification also runs these fixtures. They use GNU gzip
 to produce gzip inputs and GNU coreutils for the digest check.
-The full verifier also runs `ci/check-archive-reads.py` against its compiled
-review command and Cabal archive. For both entry points, the test counts
+The full verifier also runs the shared Haskell `check-archive-reads` tool
+against its compiled review command and Cabal archive. The tools-only
+`ci/archive-read/stack.yaml` and lock pin the executable and C probe. Both
+plans ship in the source archive, and Stack resolves the tool from its
+public Git revision. For both entry points, the test counts
 regular-file reads and checks the source descriptor offset at close.
 It checks exact-limit staging and refuses a 127-byte tail after reading
 at most one extra byte. It also exercises chunked input through a Linux
