@@ -33,10 +33,12 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
-            ~/.cache/arkalos-quint
+            ~/.cache/quint-tlc
             ~/.stack/snapshots
-          key: submissions-linux-amd64-ghc-9.10.3-stack-3.11.1-${{ hashFiles('ci/submissions/stack.yaml.lock', 'ci/submissions/package.yaml') }}
+          key: submissions-quint-tlc-linux-amd64-ghc-9.10.3-stack-3.11.1-${{ hashFiles('ci/submissions/stack.yaml.lock', 'ci/submissions/package.yaml') }}
       - name: Check Submissions and replay both fixtures
+        env:
+          EXPECTED_SHA: ${{ matrix.revision == 'head' && github.event.pull_request.head.sha || github.sha }}
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
