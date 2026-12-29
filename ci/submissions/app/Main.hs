@@ -2,7 +2,6 @@
 
 module Main (main) where
 
-import Arkalos.Quint
 import Control.Monad (unless)
 import Data.Aeson (Value(Object), eitherDecodeStrict', encode, object, withObject, (.:), (.=))
 import qualified Data.Aeson.KeyMap as KeyMap
@@ -13,6 +12,7 @@ import Data.List (inits, zipWith4)
 import Data.Text (Text)
 import qualified Data.Text as Text
 import System.Exit (ExitCode(..), die)
+import Verification.Quint
 
 -- Use the entire recent object for the payload comparison, including any
 -- unexpected columns. Rows must come from the same original column position.
