@@ -87,6 +87,13 @@ and [Company Facts archive](https://www.sec.gov/Archives/edgar/daily-index/xbrl/
 
 ## Capture and excerpt boundaries
 
+The [history root](submissions-history.json) reuses the four consumed
+columns of the two recorded recent rows below. Its file list and both
+historical responses ([first](CIK0000829224-submissions-001.json),
+[second](CIK0000829224-submissions-002.json)) are synthetic. The
+[short variant](submissions-history-short.json) omits the second document
+cell. See the [history example](../../manual/README.md#read-advertised-submissions-files).
+
 The [same-day](submissions-same-day.json) and [misaligned](submissions-misaligned.json)
 examples for CIK 123 are synthetic. They test [filing order and column lengths](../../manual/README.md#check-filing-order)
 separately from the SEC recordings below.
@@ -102,7 +109,7 @@ All four source requests returned HTTP 200 on **December 6, 2026 UTC**. The loca
 
 The ticker excerpt preserves four unmodified rows from the December 6, 2026 capture. Its numbered object keys come from the source table.
 
-The Haskell decoder follows the SEC’s columnar recent-filings layout and unit-grouped XBRL layout. It reads a measurement’s `end` and `val`, plus `start` for durations. Company Concept and Company Facts retain filing metadata when present. Frames require the row’s CIK and accession for source identification. Descriptions, labels, frame location metadata, and the submissions history-file references are outside the response types.
+The Haskell decoder follows the SEC’s columnar filings layout and unit-grouped XBRL layout. It reads a measurement’s `end` and `val`, plus `start` for durations. Company Concept and Company Facts retain filing metadata when present. Frames require the row’s CIK and accession for source identification. Descriptions, labels and frame location metadata are outside the response types.
 
 Run the [five offline examples](../../README.md#run-the-five-examples-offline)
 with these fixtures.

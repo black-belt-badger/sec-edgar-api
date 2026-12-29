@@ -1,8 +1,8 @@
 -- | Identifiers and filing metadata for SEC EDGAR.
 --
 -- Use 'parseCik' before preparing an operation in "SEC.Edgar.Operations".
--- The Submissions decoder constructs opaque 'Filing' values from the recent
--- rows. Use the accessors here to select a filing and read its archive URL.
+-- The Submissions decoders construct opaque 'Filing' values from recent or
+-- historical rows. Use these accessors to select a filing and read its archive URL.
 -- For HTTPS execution and document retrieval, follow the
 -- <https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k Client filing walkthrough>.
 module SEC.Edgar
@@ -31,6 +31,6 @@ filedOn :: Filing -> Day
 filedOn = Internal.filedOn
 
 -- | Validated HTTPS URL for the primary document. An empty primary document
--- in the recent row yields 'Nothing'.
+-- in the row yields 'Nothing'.
 documentUrl :: Filing -> Maybe Text
 documentUrl = Internal.documentUrl

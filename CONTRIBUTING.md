@@ -125,7 +125,9 @@ The verifier requires Python 3.12 or newer and a Linux C compiler (`cc`). It run
 and independently from the Stack and Cabal archives, using the same locked
 dependency plan throughout. It builds Haddock with source links and compiles
 the packaged Submissions quickstart and five-operation runner using the
-archive's installed library and dependency package databases. It also runs
+archive's installed library and dependency package databases. It also
+builds the [history consumer](manual/README.md#read-advertised-submissions-files)
+and checks its prepared GETs and accessions from both archives. It runs
 the same-day example and checks that the short column produces
 `InvalidPayload` without printing a partial result. The printed
 `.stack-work/verification` subdirectory contains the archives, extracted

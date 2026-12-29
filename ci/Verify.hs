@@ -133,10 +133,12 @@ verifyConsumer dir source dbs _ = do
       enabled = concatMap (\name -> ["-package", name])
         ["base", package, "bytestring", "containers", "http-client", "http-types", "scientific", "text", "time"]
   createDirectory consumer
-  copyFile (source </> "examples/EdgarData.hs") (consumer </> "EdgarData.hs")
   withCurrentDirectory consumer $ do
-    callProcess "ghc" (ghcArgs ++ enabled ++ ["-Wall", "-Wcompat", "-Werror",
-      "--make", "-main-is", "EdgarData", "EdgarData.hs", "-outputdir", "objects", "-o", "consume"])
+    forM_ [("EdgarData", "consume"), ("SubmissionHistory", "history")] $ \(example, binary) -> do
+      let file = example <.> "hs"
+      copyFile (source </> "examples" </> file) file
+      callProcess "ghc" (ghcArgs ++ enabled ++ ["-Wall", "-Wcompat", "-Werror",
+        "--make", "-main-is", example, file, "-outputdir", "objects", "-o", binary])
     writeFile "Hidden.hs" "module Hidden where\nimport SEC.Edgar.Internal ()\n"
     (code, out, err) <- readProcessWithExitCode "ghc" (ghcArgs ++ enabled ++ ["-fno-code", "Hidden.hs"]) ""
     require (code /= ExitSuccess && all (`isInfixOf` err) ["hidden module", "SEC.Edgar.Internal"]) (out ++ err)
@@ -151,3 +153,13 @@ verifyConsumer dir source dbs _ = do
              lines out == ["GET https://data.sec.gov/submissions/CIK0000000123.json"])
       ("Expected InvalidPayload without partial filings, got " ++ show (code, out, err))
     run []
+    runHistory <- output (consumer </> "history") []
+    putStrLn runHistory
+    require (lines runHistory ==
+      [ "GET https://data.sec.gov/submissions/CIK0000829224.json"
+      , "0000829224-25-000114", "0000829224-24-000057"
+      , "GET https://data.sec.gov/submissions/CIK0000829224-submissions-001.json"
+      , "0000829224-23-000001"
+      , "GET https://data.sec.gov/submissions/CIK0000829224-submissions-002.json"
+      , "0000000123-20-000002", "0000829224-20-000001"
+      ]) "Unexpected Submissions history requests or accessions"

@@ -3,12 +3,12 @@
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
   , Filing, accession, form, filedOn, documentUrl
-  , parseSubmissions, parseNumericCik, checkFiler
+  , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
 
 import Control.Applicative ((<|>))
 import Data.Aeson (parseJSON, withObject, (.:))
-import Data.Aeson.Types (Parser, Value)
+import Data.Aeson.Types (Object, Parser, Value)
 import Data.Char (isAsciiLower, isAsciiUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -50,7 +50,7 @@ parseCik input
 renderCik :: Cik -> Text
 renderCik (Cik number) = T.justifyRight 10 '0' number
 
--- | A validated recent filing from Submissions. Use the accessors in
+-- | A validated filing from Submissions. Use the accessors in
 -- "SEC.Edgar" to inspect the row.
 data Filing = Filing
   { accession :: Text
@@ -69,20 +69,25 @@ checkFiler cik reported = do
   company <- parseJSON reported <|> (T.pack . show <$> (parseJSON reported :: Parser Integer))
   if parseCik company == Just cik then pure () else fail "unexpected filer CIK"
 
-parseSubmissions :: Cik -> Value -> Parser [Filing]
+-- Leave filings.files untouched for the recent-only operation.
+parseSubmissions :: Cik -> Value -> Parser ([Filing], Object)
 parseSubmissions cik = withObject "submissions" $ \root -> do
   checkFiler cik =<< root .: "cik"
   filings <- root .: "filings"
-  recent <- filings .: "recent"
-  numbers <- recent .: "accessionNumber"
-  forms <- recent .: "form"
-  dates <- recent .: "filingDate"
-  documents <- recent .: "primaryDocument"
+  recent <- parseFilingRows cik "recent" =<< filings .: "recent"
+  pure (recent, filings)
+
+parseFilingRows :: Cik -> String -> Object -> Parser [Filing]
+parseFilingRows cik source columns = do
+  numbers <- columns .: "accessionNumber"
+  forms <- columns .: "form"
+  dates <- columns .: "filingDate"
+  documents <- columns .: "primaryDocument"
   let rows [] [] [] [] = pure []
       rows (n:ns) (f:fs) (d:ds) (p:ps) = do
         url <- archiveUrl cik n p
         (Filing n f d url :) <$> rows ns fs ds ps
-      rows _ _ _ _ = fail "recent filing columns have different lengths"
+      rows _ _ _ _ = fail (source <> " filing columns have different lengths")
   rows numbers forms dates documents
 
 archiveUrl :: Cik -> Text -> Text -> Parser (Maybe Text)
