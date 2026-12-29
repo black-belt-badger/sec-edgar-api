@@ -13,3 +13,8 @@ behavior and QuickCheck for invariants. Follow the
 contributor guide for [setup, verification and CI](CONTRIBUTING.md#reproduce-the-linux-matrix),
 [example checks](CONTRIBUTING.md#check-the-indexed-example) and
 [review](CONTRIBUTING.md#review-and-maintenance).
+
+For CI, release tooling or package membership changes, check the
+[Python inventory](CONTRIBUTING.md#check-the-python-inventory) against
+the Git index and both source distributions. Reduce the policy with each
+removal. Preserve the separate Submissions and archive read checks.

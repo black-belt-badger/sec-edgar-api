@@ -42,6 +42,8 @@ extra-source-files:
   - ci/doc_links.py
   - ci/archive-read/stack.yaml
   - ci/archive-read/stack.yaml.lock
+  - ci/python-guard/stack.yaml
+  - ci/python-guard/stack.yaml.lock
   - scripts/*.hs
   - package.yaml
   - stack.yaml
