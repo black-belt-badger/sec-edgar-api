@@ -1,5 +1,8 @@
 # Submissions row alignment and source order
 
+To check the Haskell implementation directly, [replay the public decoder offline](#replay-the-public-decoder-offline).
+The model check below runs separately.
+
 Run the [CI check](../../ci/check-submissions.py) from a Git checkout on Linux
 x86-64 with Python 3.12+, Java 21, curl and tar.
 
@@ -38,6 +41,71 @@ accepts the buffer at a simultaneous end, or rejects and clears it. A
 terminal state repeats unchanged. TLC checks for deadlocks and must
 exhaust 55,375 generated states, 37,537 distinct states and an empty queue.
 Review changes in coverage before updating these counts.
+
+## Replay the public decoder offline
+
+The [replay](Replay.hs) reproduces the local experiment in
+[PR #34](https://github.com/black-belt-badger/sec-edgar-api/pull/34).
+Use a Git checkout on Linux with GHC 9.10.3 and Stack 3.11.1 on `PATH`
+and the [build prerequisites](../../CONTRIBUTING.md#reproduce-the-linux-matrix).
+From the root, build the local library and replay once per revision.
+Stack may need network access to fill its cache from the locked plan.
+
+```sh
+stack --system-ghc --no-install-ghc --lock-file error-on-write build sec-edgar-api:lib
+mkdir -p .stack-work/replay
+stack --system-ghc --no-install-ghc --lock-file error-on-write exec -- \
+  ghc --make -fforce-recomp -i -hide-all-packages -Wall -Wcompat -Werror \
+    -package base -package aeson -package bytestring -package containers \
+    -package text -package http-types -package sec-edgar-api \
+    -outputdir .stack-work/replay -o .stack-work/replay/replay design/submissions/Replay.hs
+```
+
+Run this command from the same root, offline. It needs only the built
+executable and the two [fixture files](#required-traces).
+
+```sh
+time .stack-work/replay/replay
+```
+
+Expect exit 0 and this summary.
+
+```text
+inputs=17838 accepted=147 InvalidPayload=17691 unexpected=0 mismatches=0
+```
+
+For each [bounded input](#inputs-and-bounds) and both original fixture
+bodies, the replay calls `interpretResponse (prepareSubmissions cik)` with
+HTTP 200. Independently, it checks the issuer, all four lengths and every
+accession and document against the bounded choices before pairing cells
+by position. It compares the ordered list of accessions, forms, dates and
+optional URLs. Each nonempty document uses the unpadded requested CIK,
+dashless accession and filename from that row.
+
+For each matching issuer there is one empty success, 2 × 2 × 2 = 8
+one-row successes (form, date, safe or empty document) and 8² = 64
+two-row successes. The same-day fixture adds one, giving
+2 × (1 + 8 + 64) + 1 = 147. The other 17,691 inputs, including the short
+fixture, must each return `InvalidPayload`.
+
+For the negative control, swap only the first two decoded filings of
+the same-day fixture before the same comparison.
+
+```sh
+time .stack-work/replay/replay --swap-rows
+```
+
+Expect exit 1, `submissions-same-day.json: row order mismatch` with
+the expected and observed rows, and the same summary except for
+`mismatches=1`. The order diagnostic requires identical row values with
+different positions.
+
+On Linux with GHC 9.10.3 the positive run took 0.42 s elapsed and the
+control 0.49 s, excluding setup and compilation. At that cost, a single
+routine run alongside the default GHC build would be worthwhile for
+catching decoder changes that leave the model untouched. This check stays
+local for now. It exercises only the listed values and lengths after a
+successful status, and cannot establish general decoder correctness.
 
 ## Properties and public decoder tests
 
