@@ -2,32 +2,21 @@
 
 ## Run as a downstream Cabal application
 
-Use GHC 9.10.3, cabal-install 3.16.1.0 and curl. The
-[application manifest](../examples/edgar-data.cabal) specifies
-[`sec-edgar-api == 0.1.0.0`](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0).
-Only the example application is local. Cabal resolves the library from
-Hackage. No checkout, Client package or SEC connection is required.
-
-Start in any directory. Download the [example](../examples/EdgarData.hs)
-and its inputs from the same revision, then fetch and build the dependencies.
-Keep `app` set for the offline commands below.
+Use GHC 9.10.3 and cabal-install 3.16.1.0. Start in the unpacked
+`sec-edgar-api-0.1.2.0` source directory. The [example
+manifest](../examples/edgar-data.cabal) selects this exact API version.
+Copy the application and its recorded inputs to a fresh directory:
 
 ```sh
+api=$(pwd)
 app=$(mktemp -d)
-(
-  set -eu
-  cd "$app"
-  examples=https://raw.githubusercontent.com/black-belt-badger/sec-edgar-api/a2dba9e2ec7403d10743f1747eee3e7b97a76752/examples
-  for file in EdgarData.hs edgar-data.cabal responses/submissions.json \
-      responses/submissions-same-day.json responses/submissions-misaligned.json
-  do
-    curl -fsSLO "$examples/$file"
-  done
-  printf 'packages: .\n' > cabal.project
-  cabal update
-  cabal build exe:edgar-data
-)
+cp examples/EdgarData.hs examples/edgar-data.cabal examples/responses/submissions*.json "$app/"
+printf 'packages: . "%s"\n' "$api" > "$app/cabal.project"
+(cd "$app" && cabal build exe:edgar-data)
 ```
+
+After publication, use `packages: .` to resolve the library from Hackage.
+Keep `app` set for the offline commands below.
 
 See [check the indexed example](../CONTRIBUTING.md#check-the-indexed-example)
 to verify the selected package source or use files already on disk.
@@ -102,9 +91,8 @@ rejects the whole response when `accessionNumber`, `form`, `filingDate` and
 
 ## Read advertised Submissions files
 
-This example needs the **unreleased** API in this checkout or its source
-archive. The indexed 0.1.0.0 supports the recent-only example above.
-From the candidate root, use GHC 9.10.3 and Stack 3.11.1 to build the
+The historical-file operations were introduced in 0.1.1.0.
+From the source archive root, use GHC 9.10.3 and Stack 3.11.1 to build the
 [standalone consumer](../examples/SubmissionHistory.hs) against the local library.
 
 ```sh

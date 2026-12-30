@@ -1,6 +1,6 @@
 # Development changelog
 
-## 0.1.2.0 (release candidate)
+## 0.1.2.0
 
 - Correct five verified legacy primary document links and add an explicit
   filing-index lookup for rows displaying `0001.txt`.
@@ -22,8 +22,7 @@
 
 ## 0.1.0.0
 
-[Published on Hackage](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0)
-on 2026-12-23. See the [release checks](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
+Published on Hackage on 2026-12-23. See the [release checks](https://github.com/black-belt-badger/sec-edgar-api/issues/8).
 
 - Added typed prepared GETs and response interpretation for the SEC ticker
   table, Submissions, Company Concept, Company Facts and Frames.

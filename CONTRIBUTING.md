@@ -66,11 +66,10 @@ jq '.["install-plan"][] | select(.style == "local" or .["pkg-name"] == "sec-edga
        repository: .["pkg-src"].repo, sha256: .["pkg-src-sha256"]}' "$app/dist-newstyle/cache/plan.json"
 ```
 
-Only `edgar-data` should be local. For the
-[0.1.0.0 release](https://github.com/black-belt-badger/sec-edgar-api/issues/8),
-expect `sec-edgar-api` as `repo-tar` from the `secure-repo` at
-`hackage.haskell.org`, SHA-256
-`7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f`.
+After publication, only `edgar-data` should be local. Confirm the plan selects
+`sec-edgar-api-0.1.2.0` as a Hackage `repo-tar` and compare the tarball digest
+with the reviewed release archive. Before publication use the local candidate
+as described below.
 
 ### Compare a Git checkout or candidate
 
