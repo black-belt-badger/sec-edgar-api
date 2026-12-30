@@ -8,15 +8,14 @@ manifest](../examples/edgar-data.cabal) selects this exact API version.
 Copy the application and its recorded inputs to a fresh directory:
 
 ```sh
-api=$(pwd)
 app=$(mktemp -d)
 cp examples/EdgarData.hs examples/edgar-data.cabal examples/responses/submissions*.json "$app/"
-printf 'packages: . "%s"\n' "$api" > "$app/cabal.project"
+printf 'packages: .\n' > "$app/cabal.project"
 (cd "$app" && cabal build exe:edgar-data)
 ```
 
-After publication, use `packages: .` to resolve the library from Hackage.
-Keep `app` set for the offline commands below.
+This resolves the library from Hackage. With a populated cache, add
+`--offline` to the build. Keep `app` set for the offline commands below.
 
 See [check the indexed example](../CONTRIBUTING.md#check-the-indexed-example)
 to verify the selected package source or use files already on disk.

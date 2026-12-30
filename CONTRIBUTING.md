@@ -48,7 +48,7 @@ assistant account or access to another organization repository.
 Follow the [standalone Cabal walkthrough](manual/README.md#run-as-a-downstream-cabal-application)
 through the [filing order check](manual/README.md#check-filing-order).
 To test the example files in this checkout or an unpacked source archive,
-replace the download and build block with these commands from its root.
+replace the application setup block with these commands from its root.
 
 ```sh
 app=$(mktemp -d)
@@ -66,9 +66,9 @@ jq '.["install-plan"][] | select(.style == "local" or .["pkg-name"] == "sec-edga
        repository: .["pkg-src"].repo, sha256: .["pkg-src-sha256"]}' "$app/dist-newstyle/cache/plan.json"
 ```
 
-After publication, only `edgar-data` should be local. Confirm the plan selects
-`sec-edgar-api-0.1.2.0` as a Hackage `repo-tar` and compare the tarball digest
-with the reviewed release archive. Before publication use the local candidate
+Only `edgar-data` should be local. Confirm the plan selects
+`sec-edgar-api-0.1.3.0` as a Hackage `repo-tar` and compare the tarball digest
+with the reviewed release archive. For unpublished changes use the local candidate
 as described below.
 
 ### Compare a Git checkout or candidate
@@ -242,7 +242,7 @@ a larger input. It uses the Stack snapshot's zlib package to validate gzip
 framing and every member's trailer through end of input. It checks tar
 checksums, both tar end blocks and zero padding, and compares exact paths,
 types and regular file bytes. Each archive is limited to 33 MiB compressed,
-32 MiB expanded (including TAR padding), 128 TAR headers for files and
+32 MiB expanded (including TAR padding), 256 TAR headers for files and
 directories combined, and 16 MiB per file. Use ordinary octal modes with
 owner read permission on files and owner read and search permissions on
 directories. Files must have no execute bits, and both kinds must have no
@@ -274,17 +274,16 @@ arguments to the corresponding entry points in `ci/`.
 
 ## Package and check Hackage documentation
 
-This rehearsal uses the paired 0.1.0.0 sources. The
-[pinned fixture recipe](https://github.com/black-belt-badger/haskell-verification-tools/blob/3343d41ea514df9a37af570ab24595cf23b74a38/checks/haddock/replay.sh)
-records the public API and Client revisions and generates their Cabal
-source and Haddock archives. With the API 0.1.1.0 candidate and Client
-0.1.0.0, packing succeeds. Paired verification refuses the historical API
-0.1.0.0 link in the candidate changelog because that bundle is absent.
-The [documentation migration](https://github.com/black-belt-badger/sec-edgar-api/issues/58)
-preserves that release-gate result.
+Rehearse with the published [API 0.1.3.0](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0)
+and [Client 0.1.3.0](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.0)
+source archives. Use the launcher and policy from this checkout for both
+packages. The policy covers all three public API modules, including
+`SEC.Edgar.Submission`, and `SEC.Edgar.Client`. The original
+[0.1.0.0 fixture](https://github.com/black-belt-badger/haskell-verification-tools/blob/3343d41ea514df9a37af570ab24595cf23b74a38/checks/haddock/replay.sh)
+predates the submission module and requires its historical policy.
 
 Use Linux, Stack 3.11.1, `cmark-gfm`, cabal-install 3.16.1.0,
-and GHC 9.10.3 with Haddock. Use the same candidate source tarballs
+and GHC 9.10.3 with Haddock. Use the same source tarballs
 for the documentation build and the packaging step. In a fresh scratch
 directory, unpack both Cabal source archives and set `packages:` in
 `cabal.project` to the two unpacked package directories. Build both packages
@@ -302,13 +301,13 @@ create these relative symlinks so Cabal can find the generated interfaces
 on the second pass.
 
 ```sh
-ln -s sec-edgar-api-0.1.0.0-docs "$api_html/sec-edgar-api"
-ln -s sec-edgar-client-0.1.0.0-docs/client-internal "$client_internal_html/sec-edgar-client"
+ln -s sec-edgar-api-0.1.3.0-docs "$api_html/sec-edgar-api"
+ln -s sec-edgar-client-0.1.3.0-docs/client-internal "$client_internal_html/sec-edgar-client"
 cabal haddock --offline -j2 --haddock-for-hackage --haddock-option=--pretty-html all
 ```
 
 The API ships `ci/package-docs` in both its Cabal and Stack source
-distributions. Set `tool` to its absolute path in the API checkout or an
+distributions. Set `tool` to its absolute path in the API checkout or a matching
 API source extract, `source_dir` to the directory containing the Cabal
 source tarballs, and `output` to a separate, existing output directory.
 The launcher uses the tools-only lock under `ci/haddock` and the SEC/EDGAR
@@ -316,10 +315,11 @@ policy alongside it. First use can download and build the pinned tool.
 After setup, packing and link checking use local files.
 
 ```sh
+set -eu
 for locale in C C.utf8; do
   mkdir -p "$output/$locale"
   for package in sec-edgar-api sec-edgar-client; do
-    name="$package-0.1.0.0"
+    name="$package-0.1.3.0"
     set -- --base-version 4.20.2.0
     if [ "$package" = sec-edgar-client ]; then
       set -- "$@" --private-source "$client_internal_html/$name-docs/client-internal/src/SEC.Edgar.Client.Internal.html"
@@ -328,8 +328,8 @@ for locale in C C.utf8; do
       "dist-newstyle/$name-docs.tar.gz" "$output/$locale/$name-docs.tar.gz" "$@"
   done
   LC_ALL="$locale" bash "$tool" check \
-    "$output/$locale/sec-edgar-api-0.1.0.0-docs.tar.gz" \
-    "$output/$locale/sec-edgar-client-0.1.0.0-docs.tar.gz" --regression
+    "$output/$locale/sec-edgar-api-0.1.3.0-docs.tar.gz" \
+    "$output/$locale/sec-edgar-client-0.1.3.0-docs.tar.gz" --regression
 done
 ```
 
