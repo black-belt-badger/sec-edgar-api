@@ -1,9 +1,12 @@
 # Development changelog
 
-## Next release
+## 0.1.2.0 (release candidate)
 
 - Correct five verified legacy primary document links and add an explicit
   filing-index lookup for rows displaying `0001.txt`.
+
+- Carry forward the published 0.1.1.0 revision 1 bounds for base, containers,
+  time and the test suite’s QuickCheck dependency. LTS 24.67 remains the default.
 
 ## 0.1.1.0
 

@@ -1,5 +1,5 @@
 name: sec-edgar-api
-version: 0.1.1.0
+version: 0.1.2.0
 synopsis: Read SEC EDGAR filings and public data
 description: |
   Prepare requests and decode typed SEC EDGAR ticker, submissions,
@@ -19,7 +19,7 @@ tested-with: >-
 language: Haskell2010
 ghc-options: -Wall
 dependencies:
-  - base >= 4.16 && < 4.22
+  - base >= 4.16 && < 4.23
 extra-doc-files:
   - README.md
   - CHANGELOG.md
@@ -68,12 +68,12 @@ library:
     - text-iso8601 >= 0.1.1.2 && < 0.3
     - unordered-containers >= 0.2.21.1 && < 0.3
     - bytestring >= 0.12 && < 0.13
-    - containers >= 0.6.4.1 && < 0.8
+    - containers >= 0.6.4.1 && < 0.9
     - http-client >= 0.7.19 && < 0.8
     - http-types >= 0.12 && < 0.13
     - scientific >= 0.3.10.0 && < 0.4
     - text >= 2.1 && < 2.2
-    - time >= 1.12 && < 1.15
+    - time >= 1.12 && < 1.16
 
 tests:
   spec:
@@ -88,10 +88,10 @@ tests:
       - hspec ^>= 2.11.18
       - sec-edgar-api
       - bytestring >= 0.12 && < 0.13
-      - containers >= 0.6.4.1 && < 0.8
+      - containers >= 0.6.4.1 && < 0.9
       - http-client >= 0.7.19 && < 0.8
       - http-types >= 0.12 && < 0.13
-      - QuickCheck >= 2.15.0.1 && < 2.18
+      - QuickCheck >= 2.15.0.1 && < 2.20
       - scientific >= 0.3.10.0 && < 0.4
       - text >= 2.1 && < 2.2
-      - time >= 1.12 && < 1.15
+      - time >= 1.12 && < 1.16
