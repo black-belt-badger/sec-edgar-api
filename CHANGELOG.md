@@ -1,5 +1,10 @@
 # Development changelog
 
+## 0.1.3.0 (in development)
+
+- Resolve complete submission text from its filing index and extract original
+  document bytes offline by accession and sequence.
+
 ## 0.1.2.0
 
 - Correct five verified legacy primary document links and add an explicit

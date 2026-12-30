@@ -20,6 +20,7 @@ module SEC.Edgar.Operations
     -- * Ticker table and submissions
   , prepareTickerTable, TickerTable, lookupTicker, TickerMatch(..), Issuer(..)
   , prepareSubmissions, preparePrimaryDocumentIndex
+  , prepareCompleteSubmissionIndex, CompleteSubmissionLink, completeSubmissionUrl, prepareCompleteSubmission
   , prepareSubmissionsIndex, SubmissionsIndex, indexRecent, indexFiles
   , HistoricalFile, historicalFileName, prepareHistoricalFile
     -- * Company Concept and Company Facts
@@ -45,16 +46,17 @@ import qualified Data.Text as T
 import Data.Text.Encoding (encodeUtf8)
 import Data.Time.Calendar (Day)
 import Network.HTTP.Client (Request, defaultRequest, host, method, path, port, secure)
-import Network.HTTP.Types.Status (Status, statusIsSuccessful)
+import Network.HTTP.Types.Status (Status, status200, statusIsSuccessful)
 import Network.HTTP.Types.URI (urlEncode)
-import SEC.Edgar (Cik, Filing, renderCik)
-import SEC.Edgar.DocumentIndex (resolveIndex)
-import SEC.Edgar.Internal (legacyIndexPath, checkFiler, parseFilingRows, parseNumericCik, parseSubmissions)
+import SEC.Edgar (Cik, Filing, accession, renderCik)
+import SEC.Edgar.Submission.Header (checkSubmissionHeader)
+import SEC.Edgar.DocumentIndex (resolveIndex, completeLink)
+import SEC.Edgar.Internal (filingIssuer, archiveDirectory, legacyIndexPath, checkFiler, parseFilingRows, parseNumericCik, parseSubmissions)
 
 -- | A request paired with its response decoder. The result type is tied to
 -- the operation that prepared the request.
 type role Operation nominal
-data Operation a = Operation Request (Lazy.ByteString -> Either OperationError a)
+data Operation a = Operation Request (Status -> Lazy.ByteString -> Either OperationError a)
 
 -- | Failure interpreting an HTTP response supplied by the caller.
 data OperationError
@@ -72,10 +74,10 @@ operationRequest (Operation request _) = request
 interpretResponse :: Operation a -> Status -> Lazy.ByteString -> Either OperationError a
 interpretResponse (Operation _ parser) status bytes
   | not (statusIsSuccessful status) = Left (UnsuccessfulStatus status)
-  | otherwise = parser bytes
+  | otherwise = parser status bytes
 
 get :: ByteString -> ByteString -> (Value -> Parser a) -> Operation a
-get destination route parser = Operation (requestTo destination route) $ \bytes -> do
+get destination route parser = Operation (requestTo destination route) $ \_ bytes -> do
   value <- either (Left . InvalidJson) Right (eitherDecode bytes)
   either (Left . InvalidPayload) Right (parseEither parser value)
 
@@ -145,8 +147,38 @@ prepareSubmissions cik = submissionsRoot cik (fmap fst . parseSubmissions cik)
 preparePrimaryDocumentIndex :: Filing -> Maybe (Operation Filing)
 preparePrimaryDocumentIndex filing = do
   (issuer, route) <- legacyIndexPath filing
-  pure $ Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $
+  pure $ Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $ \_ ->
     either (Left . InvalidPayload) Right . resolveIndex issuer filing
+
+-- | An index-validated archive path, accession and expected complete byte count.
+data CompleteSubmissionLink = CompleteSubmissionLink Text Text Integer deriving (Eq, Show)
+
+-- | Canonical HTTPS URL actually advertised by the index.
+completeSubmissionUrl :: CompleteSubmissionLink -> Text
+completeSubmissionUrl (CompleteSubmissionLink _ route _) = "https://www.sec.gov" <> route
+
+-- | Request the index even when the primary filename is empty. Bind the
+-- complete-text row to the accession and a participant named by the index.
+prepareCompleteSubmissionIndex :: Filing -> Operation CompleteSubmissionLink
+prepareCompleteSubmissionIndex filing = Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $ \status bytes -> do
+  if status /= status200 then Left (InvalidPayload "incomplete filing index") else Right ()
+  (target, size) <- either (Left . InvalidPayload) Right (completeLink issuer filing bytes)
+  pure (CompleteSubmissionLink acc target size)
+  where
+    issuer = filingIssuer filing
+    acc = accession filing
+    route = archiveDirectory issuer acc <> acc <> "-index.htm"
+
+-- | Accept a full HTTP 200 response with the indexed decoded byte length and
+-- the requested accession in the SEC header. Preserve all original bytes.
+prepareCompleteSubmission :: CompleteSubmissionLink -> Operation Lazy.ByteString
+prepareCompleteSubmission (CompleteSubmissionLink acc route size) =
+  Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $ \status bytes ->
+    if status /= status200 || toInteger (Lazy.length bytes) /= size
+      then Left (InvalidPayload "incomplete submission response")
+      else case checkSubmissionHeader acc bytes of
+        Left err -> Left (InvalidPayload err)
+        Right () -> Right bytes
 
 submissionsRoot :: Cik -> (Value -> Parser a) -> Operation a
 submissionsRoot cik = dataApi ("/submissions/" <> cikPath cik <> ".json")
