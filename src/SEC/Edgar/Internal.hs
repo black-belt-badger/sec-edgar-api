@@ -2,7 +2,7 @@
 
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
-  , Filing, accession, form, filedOn, documentUrl
+  , Filing, accession, form, filedOn, documentUrl, legacyIndexPath, withDocumentUrl
   , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
 
@@ -56,6 +56,7 @@ data Filing = Filing
   { accession :: Text
   , form :: Text
   , filedOn :: Day
+  , legacyIndexPath :: Maybe (Cik, Text)
   , documentUrl :: Maybe Text
   } deriving (Eq, Show)
 
@@ -86,21 +87,46 @@ parseFilingRows cik source columns = do
   let rows [] [] [] [] = pure []
       rows (n:ns) (f:fs) (d:ds) (p:ps) = do
         url <- archiveUrl cik n p
-        (Filing n f d url :) <$> rows ns fs ds ps
+        let index = if p == "0001.txt" then Just (cik, archiveDirectory cik n <> n <> "-index.htm") else Nothing
+            corrected = verifiedDocumentUrl cik n f p <|> url
+        (Filing n f d index corrected :) <$> rows ns fs ds ps
       rows _ _ _ _ = fail (source <> " filing columns have different lengths")
   rows numbers forms dates documents
 
 archiveUrl :: Cik -> Text -> Text -> Parser (Maybe Text)
-archiveUrl (Cik number) acc document
+archiveUrl cik acc document
   | map T.length pieces /= [10, 2, 6] || not (all (T.all digit) pieces) =
       fail "invalid accession number"
   | T.null document = pure Nothing
   | all safePart (T.splitOn "/" document) =
-      pure (Just ("https://www.sec.gov/Archives/edgar/data/" <> number <> "/" <>
-                  T.concat pieces <> "/" <> document))
+      pure (Just ("https://www.sec.gov" <> archiveDirectory cik acc <> document))
   | otherwise = fail "invalid archive document path"
   where
     pieces = T.splitOn "-" acc
     safePart part = not (T.null part) && part /= "." && part /= ".." &&
                     T.all (\c -> isAsciiLower c || isAsciiUpper c || digit c ||
                                 c `elem` ("._-" :: String)) part
+
+archiveDirectory :: Cik -> Text -> Text
+archiveDirectory (Cik number) acc =
+  "/Archives/edgar/data/" <> number <> "/" <> T.filter (/= '-') acc <> "/"
+
+withDocumentUrl :: Filing -> Text -> Filing
+withDocumentUrl filing url = filing { documentUrl = Just url }
+
+-- Recorded sequence-1 index links. The owner is the directory in the actual
+-- href, which can differ from both the subject and the accession prefix.
+verifiedDocumentUrl :: Cik -> Text -> Text -> Text -> Maybe Text
+verifiedDocumentUrl (Cik issuer) acc typ "0001.txt" = ("https://www.sec.gov" <>) <$> lookup (issuer, acc, typ)
+  [ (("21344", "0000021344-00-000024", "10-Q"),
+      "/Archives/edgar/data/21344/000002134400000024/0000021344-00-000024-0001.txt")
+  , (("51143", "0001005477-00-005771", "10-Q"),
+      "/Archives/edgar/data/51143/000100547700005771/0001005477-00-005771-0001.txt")
+  , (("789019", "0001032210-00-500038", "10-Q"),
+      "/Archives/edgar/data/789019/000103221000500038/0001032210-00-500038-0001.txt")
+  , (("320193", "0000950144-01-000951", "SC 13G/A"),
+      "/Archives/edgar/data/320193/000095014401000951/0000950144-01-000951-0001.txt")
+  , (("829224", "0000017283-01-000271", "SC 13G/A"),
+      "/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271-0001.txt")
+  ]
+verifiedDocumentUrl _ _ _ _ = Nothing

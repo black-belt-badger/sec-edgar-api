@@ -1,6 +1,11 @@
 # Development changelog
 
-## 0.1.1.0 (unreleased)
+## Next release
+
+- Correct five verified legacy primary document links and add an explicit
+  filing-index lookup for rows displaying `0001.txt`.
+
+## 0.1.1.0
 
 - Add `prepareSubmissionsIndex` for recent rows and issuer-checked historical
   file references, and `prepareHistoricalFile` for one such file.

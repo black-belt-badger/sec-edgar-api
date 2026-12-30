@@ -19,7 +19,7 @@ module SEC.Edgar.Operations
     Operation, operationRequest, interpretResponse, OperationError(..)
     -- * Ticker table and submissions
   , prepareTickerTable, TickerTable, lookupTicker, TickerMatch(..), Issuer(..)
-  , prepareSubmissions
+  , prepareSubmissions, preparePrimaryDocumentIndex
   , prepareSubmissionsIndex, SubmissionsIndex, indexRecent, indexFiles
   , HistoricalFile, historicalFileName, prepareHistoricalFile
     -- * Company Concept and Company Facts
@@ -48,12 +48,13 @@ import Network.HTTP.Client (Request, defaultRequest, host, method, path, port, s
 import Network.HTTP.Types.Status (Status, statusIsSuccessful)
 import Network.HTTP.Types.URI (urlEncode)
 import SEC.Edgar (Cik, Filing, renderCik)
-import SEC.Edgar.Internal (checkFiler, parseFilingRows, parseNumericCik, parseSubmissions)
+import SEC.Edgar.DocumentIndex (resolveIndex)
+import SEC.Edgar.Internal (legacyIndexPath, checkFiler, parseFilingRows, parseNumericCik, parseSubmissions)
 
 -- | A request paired with its response decoder. The result type is tied to
 -- the operation that prepared the request.
 type role Operation nominal
-data Operation a = Operation Request (Value -> Parser a)
+data Operation a = Operation Request (Lazy.ByteString -> Either OperationError a)
 
 -- | Failure interpreting an HTTP response supplied by the caller.
 data OperationError
@@ -67,16 +68,19 @@ operationRequest :: Operation a -> Request
 operationRequest (Operation request _) = request
 
 -- | Reject unsuccessful HTTP statuses before examining the body. For a
--- successful status, decode JSON and apply the operation's payload checks.
+-- successful status, apply the operation's decoder and identity checks.
 interpretResponse :: Operation a -> Status -> Lazy.ByteString -> Either OperationError a
 interpretResponse (Operation _ parser) status bytes
   | not (statusIsSuccessful status) = Left (UnsuccessfulStatus status)
-  | otherwise = do
-      value <- either (Left . InvalidJson) Right (eitherDecode bytes)
-      either (Left . InvalidPayload) Right (parseEither parser value)
+  | otherwise = parser bytes
 
 get :: ByteString -> ByteString -> (Value -> Parser a) -> Operation a
-get destination route = Operation defaultRequest
+get destination route parser = Operation (requestTo destination route) $ \bytes -> do
+  value <- either (Left . InvalidJson) Right (eitherDecode bytes)
+  either (Left . InvalidPayload) Right (parseEither parser value)
+
+requestTo :: ByteString -> ByteString -> Request
+requestTo destination route = defaultRequest
   { method = "GET", secure = True, host = destination, port = 443, path = route }
 
 dataApi :: ByteString -> (Value -> Parser a) -> Operation a
@@ -133,6 +137,16 @@ foldTicker = T.map (\c -> if isAsciiUpper c then toLower c else c)
 -- Ignore @filings.files@. Use 'prepareSubmissionsIndex' to read it too.
 prepareSubmissions :: Cik -> Operation [Filing]
 prepareSubmissions cik = submissionsRoot cik (fmap fst . parseSubmissions cik)
+
+-- | Prepare an explicit filing-index GET for a row displaying @0001.txt@.
+-- Interpret the response to obtain the same filing with its verified document
+-- URL. Missing, ambiguous or unrelated index evidence yields 'InvalidPayload'.
+-- Other filenames (including an absent name) require no such request.
+preparePrimaryDocumentIndex :: Filing -> Maybe (Operation Filing)
+preparePrimaryDocumentIndex filing = do
+  (issuer, route) <- legacyIndexPath filing
+  pure $ Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $
+    either (Left . InvalidPayload) Right . resolveIndex issuer filing
 
 submissionsRoot :: Cik -> (Value -> Parser a) -> Operation a
 submissionsRoot cik = dataApi ("/submissions/" <> cikPath cik <> ".json")

@@ -72,6 +72,11 @@ extra-source-files:
     examples/responses/submissions-misaligned.json
     examples/responses/submissions-same-day.json
     examples/responses/submissions.json
+    test/fixtures/filing-index/0000017283-01-000271.htm
+    test/fixtures/filing-index/0000021344-00-000024.htm
+    test/fixtures/filing-index/0000950144-01-000951.htm
+    test/fixtures/filing-index/0001005477-00-005771.htm
+    test/fixtures/filing-index/0001032210-00-500038.htm
 extra-doc-files:
     README.md
     CHANGELOG.md
@@ -91,6 +96,7 @@ library
       SEC.Edgar
       SEC.Edgar.Operations
   other-modules:
+      SEC.Edgar.DocumentIndex
       SEC.Edgar.Internal
       Paths_sec_edgar_api
   hs-source-dirs:
@@ -104,6 +110,7 @@ library
     , http-client >=0.7.19 && <0.8
     , http-types ==0.12.*
     , scientific >=0.3.10.0 && <0.4
+    , tagsoup >=0.14.8 && <0.15
     , text ==2.1.*
     , text-iso8601 >=0.1.1.2 && <0.3
     , time >=1.12 && <1.15
@@ -114,6 +121,7 @@ test-suite spec
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
+      DocumentIndexSpec
       FilingAlignmentSpec
       FilingsSpec
       OperationsSpec
