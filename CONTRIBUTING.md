@@ -106,7 +106,7 @@ to the checked-in plan and lockfile. Tests and examples use the
 [recorded fixtures](examples/responses/README.md) for SEC responses.
 
 CI uses Ubuntu 24.04 and GHC 9.2.8, 9.4.8, 9.6.7, 9.8.4,
-9.10.3 and 9.12.4. On a pull request each compiler checks the exact head
+9.10.3, 9.12.4 and 9.12.5. On a pull request each compiler checks the exact head
 and GitHub's proposed merge commit independently. Push and manual jobs
 check the triggering commit. The ordinary pull request workflow uses a
 read-only token and requires no repository secrets. To replay a job,
@@ -121,6 +121,11 @@ versions use their checked-in plans and locks under `ci/stack/`, including
 the older compilers' dependency overrides. Edit `package.yaml` and regenerate
 the Cabal manifest with `hpack --force` using Hpack 0.39.6 when changing
 package metadata.
+
+GHC 9.12.5 uses the locked [LTS 25.3 plan](ci/stack/9.12.5.yaml),
+including the snapshot’s QuickCheck 2.17.1.0. To check LTS 25.3, put
+GHC 9.12.5 on `PATH` and run `runghc ci/Verify.hs 9.12.5`.
+The default plan uses LTS 24.67 and GHC 9.10.3.
 
 The verifier requires a Linux C compiler (`cc`). The archive read tool uses
 GHC 9.10.3 independently of the matrix compiler. When another GHC leads
