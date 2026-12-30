@@ -1,0 +1,98 @@
+# Pass 1 · Liquid Haskell activation
+
+The [pilot](https://github.com/black-belt-badger/black-belt-badger/issues/66)
+starts with the API at 0.1.3.0. This is a separate, checkout-only maintainer
+profile. Normal builds, Haddock, release archives and consumers continue to
+use the existing plans, with LTS 24.67 as the default. The profile uses a
+frozen Cabal solve on the same GHC 9.10.3. A green ordinary build does not
+establish plugin activation.
+
+## Reproduce from a clean Git checkout
+
+Use Linux x86-64, GHC 9.10.3, cabal-install 3.16.1.0, GNU coreutils, Bash,
+Git, jq, zlib development headers and Z3 4.13.3. One way to provision Z3
+locally on Debian 13 without installing a system package is
+
+```sh
+tools=$(mktemp -d)
+curl -fsSL https://deb.debian.org/debian/pool/main/z/z3/z3_4.13.3-1_amd64.deb -o "$tools/z3.deb"
+echo "4330fbffdcb23b708fa3008cde5ba00f63fe0a75bd67ac469ce16f2bd4213a1d  $tools/z3.deb" | sha256sum -c - &&
+  dpkg-deb -x "$tools/z3.deb" "$tools"
+export PATH="$tools/usr/bin:$PATH"
+```
+
+From the repository root, populate Cabal's signed index and provision the
+profile once. This can access Hackage and the same pinned Quint tooling
+revision as the Submissions checker. Then run the offline check.
+
+```sh
+cabal update
+ci/check-liquid --prepare
+ci/check-liquid
+```
+
+The [project](cabal.project) and [freeze](cabal.project.freeze) pin the
+checker, boot library, fixpoint and transitive dependencies. Use the same
+compiler and solver for both steps. Rerun preparation after editing Haskell
+inputs or changing the plan. For a clean rebuild move the ignored
+`ci/liquid/dist-newstyle` aside. Never edit a receipt to fix a failure.
+
+## Review a run
+
+Read the evidence path printed by the command. Require successful exit and
+the final activation message. A partial directory records a failed attempt.
+Retain the directory locally. Commands and plans contain local paths.
+
+* Compare [modules.tsv](modules.tsv), the reviewed source assignments in
+  dependency order, with [contexts](contexts), the invocation list. The four
+  Cabal components use actual plan unit IDs. Nine direct invocations give
+  their own package sets. Each context gets its own interface directory.
+  The two archive consumers are represented against the local public
+  library with the verifier's package visibility. The normal verifier
+  separately compiles both consumers from each admitted distribution.
+* `tracked`, `shipped` and `built` reconcile the checkout, Cabal source list
+  and observed Cabal interfaces. The model replay and Quint runner are
+  checkout-only. Hpack owns the root and runner manifests. Cabal-generated
+  Paths and PackageInfo files are generator outputs. Their digests, the
+  CPP outputs and the Hspec-generated driver appear in `generated.sha256`.
+  The preprocessor and third-party libraries are trusted dependencies.
+* `receipts.tsv` gives context, module, source, SHA-256 and the plugin's
+  reported constraint count. Inspect the matching command, full type dump,
+  interface and units. `declarations.tsv` indexes top-level signatures,
+  including private helpers and selectors, types, constructors and instances.
+  `exports.tsv` records the route, including re-exports from
+  `SEC.Edgar.Internal`. Review multi-line types in the log. Nested local
+  definitions belong to their enclosing declaration.
+* The disposable probe first compiles a well-typed zero with plain GHC.
+  Require a Liquid Haskell failure at `passOnePositive` for zero and a
+  successful check with a positive constraint count for one. The omission
+  control removes only the standalone executable receipt. Inspect
+  `omission.diff` for the lost context even though Hspec and the archive
+  consumer still use the same file. A missing dependency or tool failure
+  is inconclusive and stops the check.
+
+## Change and coverage rules
+
+Start with the [approved amendments](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8237293983)
+and [verification design](https://github.com/black-belt-badger/black-belt-badger/issues/68#issuecomment-8202533717).
+[behaviors.tsv](behaviors.tsv) is a review inventory of distinguishing
+branches, owners and witness locations. Owner names for library code omit
+the `SEC.Edgar.` prefix. Client owns transport and traversal. Callers own
+identity, aggregate access, selection and provenance (USE-01–03). API-01
+through API-19 apply here. Only API-02 and API-09 are at revision 2.
+
+Review old and new context, declaration and export sets in both directions
+before accepting an inventory edit. Check the owner against the witness.
+In particular, moving API-05 to `prepareSubmissionsIndex` would change the
+outcome for a missing files list. Keep the existing bounded model limited
+to its declared filenames. Its requested-issuer rule does not cover the
+recorded subject 829224 and owner 17283. Individual index size, wrapped
+block length and text length remain distinct.
+
+This pass checks plugin execution only. Zero reported constraints are
+possible. Behavior rows are obligations for subsequent work, with no
+domain proof claimed here. Other matrix compilers, the opt-in LTS 25.3
+plan, generated Cabal modules, third-party code and external shell tools
+are outside this profile. Record failed, stale or absent checks as gaps.
+The next handoff is Client activation, subject to maintainer review of
+the API evidence. Meaningful refinements follow the family activation pass.

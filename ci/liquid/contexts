@@ -1,0 +1,14 @@
+# Independent invocations. Cabal component dependencies come from plan.json.
+lib
+test:spec
+exe:edgar-data
+exe:check-submissions
+consumer-data base sec-edgar-api bytestring containers http-client http-types scientific text time
+consumer-history base sec-edgar-api bytestring containers http-client http-types scientific text time
+replay-model base sec-edgar-api aeson bytestring containers http-types text
+replay-bytes base bytestring containers directory process text
+archive base bytestring containers directory filepath process unix zlib
+verify base bytestring directory filepath process unix
+guard base directory filepath process unix
+forward-review base filepath process
+forward-verify base filepath process

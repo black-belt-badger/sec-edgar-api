@@ -6,6 +6,20 @@ to check the public caller. Keep credentials, private request data and
 local session logs out of the checkout and review evidence.
 Keep v1 unchanged. Review any new version separately.
 
+## Verification handoff
+
+For [BBB #66](https://github.com/black-belt-badger/black-belt-badger/issues/66),
+use the Git checkout and read the accepted
+[API obligations](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8237293983)
+before inspecting results. Record a prediction, a distinguishing counterexample
+and an unknown. Follow the checkout-only guide at `ci/liquid/README.md`.
+Edit authored sources, update the reviewed invocation and behavior inventories
+when their scope changes, then regenerate disposable evidence with
+`ci/check-liquid --prepare` and `ci/check-liquid`. Compare the old and new
+contexts, declarations and exports. Keep activation separate from domain proofs.
+The profile and its evidence are outside the source distribution. Ordinary
+verification still uses the default Stack plan and `runghc ci/Verify.hs`.
+
 ## Human decisions and agent reviews
 
 Marek is the sole human maintainer of SEC/EDGAR API and currently holds all
