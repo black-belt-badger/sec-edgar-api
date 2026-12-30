@@ -58,9 +58,12 @@ completeLink issuer filing bytes = do
   (companies, rows) <- documentRows issuer filing bytes
   let acc = accession filing
       file = acc <> ".txt"
-  (doc, size) <- one "complete submission row"
-    [(link, contents sizeCell) | row <- rows, [_, label, link, _, sizeCell] <- [cells "td" row],
-                                 contents label == "Complete submission text file"]
+  row <- one "complete submission row"
+    [columns | entry <- rows, let columns = cells "td" entry, _:label:_ <- [columns],
+               contents label == "Complete submission text file"]
+  (doc, size) <- case row of
+    [_, _, link, _, sizeCell] -> Right (link, contents sizeCell)
+    _ -> Left "malformed complete submission row"
   (attrs, label) <- one "complete submission anchor" [(as, cs) | TagBranch "a" as cs <- universeTree doc]
   unless (contents label == file && contents doc == file) (Left "unexpected complete submission label")
   href <- one "complete submission href" [v | ("href", v) <- attrs]

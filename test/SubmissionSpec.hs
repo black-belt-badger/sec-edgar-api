@@ -35,6 +35,7 @@ spec = describe "complete submission extraction" $ do
       [ header "2" <> a <> end, header "2" <> a <> a <> end
       , header "1" <> B.take 40 a <> end, header "1" <> a
       , header "1" <> "<DOCUMENT>\n" <> a <> end
+      , header "1" <> "<DOCUMENT>\n<SEC-DOCUMENT>other.txt\n" <> B.drop 12 a <> end
       , header "1" <> block "" "" <> end
       , open <> meta <> "1\n" <> a <> "</SEC-HEADER>\n" <> b <> end
       , "<SEC-DOCUMENT>0000320193-96-000024.txt\n" <> meta <> "1\n</SEC-HEADER>\n" <> b <> end ]

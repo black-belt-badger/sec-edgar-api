@@ -13,7 +13,8 @@ build-depends: sec-edgar-api == 0.1.2.0
 ```
 
 To test the release candidate before publication, include its source archive
-in your application's `cabal.project`:
+in your application's `cabal.project` and select
+`build-depends: sec-edgar-api == 0.1.3.0` in its manifest:
 
 ```cabal
 packages: . ./sec-edgar-api-0.1.3.0.tar.gz

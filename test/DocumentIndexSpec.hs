@@ -99,6 +99,8 @@ spec = describe "legacy primary documents" $ do
         readIndex = interpretResponse op status200 . L.fromStrict . encodeUtf8
     Right link <- pure (readIndex html)
     completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271.txt"
+    let incomplete = "<tr><td></td><td>Complete submission text file</td><td></td><td></td></tr></table>"
+    readIndex (T.replace "</table>" incomplete html) `shouldSatisfy` invalid
     readIndex (T.replace "Complete submission files archive" "Complete submission text file" html) `shouldSatisfy` invalid
     readIndex (T.replace "/data/17283/" "/data/99999/" html) `shouldSatisfy` invalid
     readIndex (T.replace "0000017283-01-000271.txt" "0000017283-01-000270.txt" html) `shouldSatisfy` invalid

@@ -91,8 +91,8 @@ collect signed acc seen rows = case dropWhile (B.null . clean) rows of
 
 parseBlock :: B.ByteString -> [B.ByteString] -> B.ByteString -> Result SubmissionDocument
 parseBlock opening body closing = do
-  let structural = ["<DOCUMENT>", "</SEC-DOCUMENT>", "</SEC-HEADER>"]
-  unless (all ((`notElem` structural) . clean) body) (Left "ambiguous document boundary")
+  let structural = ["<DOCUMENT>", "<SEC-DOCUMENT>", "</SEC-DOCUMENT>", "<SEC-HEADER>", "</SEC-HEADER>"]
+  unless (not (any (\line -> any (`B.isPrefixOf` clean line) structural) body)) (Left "ambiguous document boundary")
   let (metadata, textStart) = break ((== "<TEXT>") . clean) body
   n <- required "<SEQUENCE>" metadata >>= positive
   typ <- required "<TYPE>" metadata
