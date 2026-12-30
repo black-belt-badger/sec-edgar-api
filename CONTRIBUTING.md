@@ -306,10 +306,10 @@ ln -s sec-edgar-client-0.1.3.0-docs/client-internal "$client_internal_html/sec-e
 cabal haddock --offline -j2 --haddock-for-hackage --haddock-option=--pretty-html all
 ```
 
-The API ships `ci/package-docs` in both its Cabal and Stack source
-distributions. Set `tool` to its absolute path in the API checkout or a matching
-API source extract, `source_dir` to the directory containing the Cabal
-source tarballs, and `output` to a separate, existing output directory.
+Set `tool` to the absolute path of `ci/package-docs` in this checkout.
+The published Client 0.1.3.0 launcher uses an older policy that omits
+`SEC.Edgar.Submission`. Set `source_dir` to the directory containing both
+Cabal source tarballs and `output` to a separate, existing output directory.
 The launcher uses the tools-only lock under `ci/haddock` and the SEC/EDGAR
 policy alongside it. First use can download and build the pinned tool.
 After setup, packing and link checking use local files.
