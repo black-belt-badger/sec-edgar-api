@@ -66,11 +66,10 @@ jq '.["install-plan"][] | select(.style == "local" or .["pkg-name"] == "sec-edga
        repository: .["pkg-src"].repo, sha256: .["pkg-src-sha256"]}' "$app/dist-newstyle/cache/plan.json"
 ```
 
-Only `edgar-data` should be local. For the
-[0.1.0.0 release](https://github.com/black-belt-badger/sec-edgar-api/issues/8),
-expect `sec-edgar-api` as `repo-tar` from the `secure-repo` at
-`hackage.haskell.org`, SHA-256
-`7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f`.
+After publication, only `edgar-data` should be local. Confirm the plan selects
+`sec-edgar-api-0.1.2.0` as a Hackage `repo-tar` and compare the tarball digest
+with the reviewed release archive. Before publication use the local candidate
+as described below.
 
 ### Compare a Git checkout or candidate
 
@@ -206,7 +205,7 @@ development headers (`zlib1g-dev` on Debian and Ubuntu).
 ```sh
 review_dir="$(mktemp -d)"
 cabal sdist --output-directory="$review_dir"
-sha256sum "$review_dir/sec-edgar-api-0.1.1.0.tar.gz"
+sha256sum "$review_dir/sec-edgar-api-0.1.2.0.tar.gz"
 ```
 
 Set `archive` to the artifact under review and `expected_sha256` to its
@@ -219,7 +218,7 @@ with room for the archive. From the same checkout, run this rehearsal.
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     exec --package zlib -- runghc -package=zlib -ici ci/ReviewArchive.hs \
     "$archive" "$expected_sha256" "$review_dir/source"
-  cd "$review_dir/source/sec-edgar-api-0.1.1.0"
+  cd "$review_dir/source/sec-edgar-api-0.1.2.0"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
     --test-arguments=--seed=9124 --haddock --no-haddock-deps
