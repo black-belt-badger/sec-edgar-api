@@ -16,6 +16,7 @@ exe:edgar-data	EdgarData	examples/EdgarData.hs
 exe:check-submissions	Main	ci/submissions/app/Main.hs
 consumer-data	EdgarData	examples/EdgarData.hs
 consumer-history	SubmissionHistory	examples/SubmissionHistory.hs
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs
 replay-model	Main	design/submissions/Replay.hs
 replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs
 replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs

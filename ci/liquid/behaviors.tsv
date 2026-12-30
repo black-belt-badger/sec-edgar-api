@@ -57,3 +57,5 @@ LOCAL.guard	guard	Tracked tree and both distributions	Match zero Python inventor
 LOCAL.forward	forward-review	Archive arguments	Delegate to reviewed entry point	Change exit status	scripts/ReviewArchive.hs
 LOCAL.forward	forward-verify	Compiler argument	Delegate to matrix verifier	Change exit status	scripts/Verify.hs
 LOCAL.activation	ci/check-liquid	Omitted example or false positive refinement	Reject at intended context or binding	Accept GHC success alone	omission.diff and control logs
+LOCAL.manual	manual-history	Minimal documented dependency set	Compile SubmissionHistory	Depend on test-only units	manual/README.md
+LOCAL.hidden	verify	Generated Hidden.hs imports SEC.Edgar.Internal	Reject hidden module	Private API exposed	ci/Verify.hs

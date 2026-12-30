@@ -14,19 +14,29 @@ fail() { echo "check-liquid: $*" >&2; exit 1; }
 [[ $(cabal --numeric-version) == 3.16.1.0 ]] || fail 'expected cabal-install 3.16.1.0'
 [[ $(z3 --version) == 'Z3 version 4.13.3 - 64 bit' ]] || fail 'expected Z3 4.13.3'
 
-inputs() {
+sources() {
+  [[ ! -e $profile/cabal.project.local ]] || fail 'remove cabal.project.local overrides'
   sha256sum ci/liquid/cabal.project{,.freeze} package.yaml sec-edgar-api.cabal \
-    examples/edgar-data.cabal ci/submissions/{package.yaml,*.cabal} "$plan"
+    examples/edgar-data.cabal ci/submissions/{package.yaml,*.cabal}
   git ls-files -- '*.cabal' | diff -u <(printf '%s\n' ci/submissions/sec-edgar-submissions-check.cabal \
     examples/edgar-data.cabal sec-edgar-api.cabal) - || fail 'review changed package inventory'
   git ls-files -z -- '*.hs' | xargs -0 sha256sum
 }
 
+inputs() {
+  sources
+  sha256sum "$plan"
+}
+
 case "${1:-}" in
   --prepare)
+    mkdir -p "$dist"
     rm -f "$dist/prepared"
+    sources > "$dist/before"
     (cd "$profile" && cabal build all liquidhaskell)
-    inputs > "$dist/prepared"
+    sources | diff -u "$dist/before" - || fail 'sources changed during preparation'
+    sha256sum "$plan" >> "$dist/before"
+    mv "$dist/before" "$dist/prepared"
     exit ;;
   '') ;;
   *) fail 'usage: ci/check-liquid [--prepare]' ;;
@@ -38,7 +48,7 @@ work=$(mktemp -d "$dist/pass.XXXXXXXX")
 echo "Evidence: $work"
 git rev-parse HEAD > "$work/revision"
 cp "$plan" "$dist/prepared" "$work/"
-sha256sum ci/check-liquid ci/liquid/{modules.tsv,contexts,behaviors.tsv} "$(command -v z3)" > "$work/driver.sha256"
+sha256sum ci/check-liquid ci/liquid/{modules.tsv,contexts,behaviors.tsv,exclusions.tsv} "$(command -v z3)" > "$work/driver.sha256"
 git ls-files -co --exclude-standard -- '*.hs' '*.lhs' '*.hs-boot' '*.hsc' | sort -u > "$work/tracked"
 cut -f3 "$profile/modules.tsv" | sort -u | diff -u "$work/tracked" - ||
   fail 'source inventory mismatch'
@@ -79,7 +89,17 @@ unit() {
 plugin=$(unit liquidhaskell)
 [[ $plugin == liquidhaskell-0.9.10.1.2-* ]] || fail 'wrong plugin'
 common=(-c -O0 -XHaskell2010 -fforce-recomp -fno-code -fwrite-interface -i "${db[@]}")
-lh=(-package-id "$plugin" -fplugin=LiquidHaskell)
+lh=(-package-id "$plugin" -fplugin=LiquidHaskell -fplugin-opt=LiquidHaskell:--fast)
+
+# Only accept a single full banner. A quoted warning is not a verdict.
+verdict() {
+  sed -E 's/\x1B\[[0-9;]*m//g' "$1" | awk '
+    /^\*\*\*\* LIQUID: / {banners++}
+    /^\*\*\*\* LIQUID: SAFE \([0-9]+ constraints checked\) \*+$/ {
+      count=$4; sub(/^\(/, "", count)
+    }
+    END {if (banners!=1 || count=="") exit 1; print count}'
+}
 
 # Fail only for the intended false refinement. An unavailable solver is not evidence.
 mkdir "$work/control"
@@ -94,19 +114,26 @@ probe=(ghc "${common[@]}" -package base -outputdir "$work/control" Probe.hs)
 if "${probe[@]}" "${lh[@]}" > "$work/control/zero.log" 2>&1; then
   fail 'false refinement accepted'
 fi
-grep -Fq 'LIQUID: UNSAFE' "$work/control/zero.log" &&
+grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$work/control/zero.log" &&
+  grep -Fq 'Liquid Type Mismatch' "$work/control/zero.log" &&
   grep -Fq "passOnePositive = 0" "$work/control/zero.log" || fail 'wrong failure for zero'
 sed -i 's/^passOnePositive = 0$/passOnePositive = 1/' Probe.hs
 "${probe[@]}" "${lh[@]}" > "$work/control/one.log" 2>&1 &&
-  grep -Eq 'LIQUID: SAFE \([1-9][0-9]* constraints checked\)' "$work/control/one.log" ||
+  [[ $(verdict "$work/control/one.log") -gt 0 ]] ||
   fail 'positive control did not discharge a constraint'
+echo '    "LIQUID: SAFE (1 constraints checked)"' > "$work/control/warning.log"
+if verdict "$work/control/warning.log"; then fail 'mistook a warning for activation'; fi
+cat "$work/control/"{one,zero}.log > "$work/control/conflict.log"
+if verdict "$work/control/conflict.log"; then fail 'accepted conflicting verdicts'; fi
 echo 'Controls: GHC accepted zero, Liquid Haskell rejected zero and accepted one'
 
 # Use Cabal's actual component dependency sets, or the direct invocation's units.
-while read -r context packages; do
-  [[ $context == \#* ]] && continue
-  out=$work/$context
+run_context() {
+  local context=$1 packages=$2 out=$work/$1
   mkdir "$out"
+  cp -R "$work/source" "$out/source"
+  cd "$out/source"
+  touch "$out/generated.sha256" "$out/excluded.tsv"
   if [[ -z $packages ]]; then
     jq -er --arg c "$context" '.["install-plan"][] | select(.style=="local" and
       .["component-name"]==$c) | .depends[]' "$plan" > "$out/units"
@@ -116,19 +143,37 @@ while read -r context packages; do
   args=("${common[@]}" "${lh[@]}" -i"$out" -outputdir "$out" -ddump-types)
   while read -r id; do args+=(-package-id "$id"); done < "$out/units"
   case $context in
-    consumer-history) args+=(-main-is SubmissionHistory.main) ;;
+    consumer-history|manual-history) args+=(-main-is SubmissionHistory.main) ;;
     exe:edgar-data|consumer-data) args+=(-main-is EdgarData.main) ;;
   esac
   while read -r key mod file; do
     [[ $key == "$context" ]] || continue
     log=$out/$mod.log
+    # Keep shared archive tools byte-identical across repositories. Only the
+    # disposable copy gets the reviewed, explicitly enumerated LH exclusions.
+    while IFS=$'\t' read -r module binding reason; do
+      [[ $module == "$mod" ]] || continue
+      case $mod in OperationsSpec|SourceArchive|SourceArchiveFixtures) ;;
+        *) fail "unexpected exclusion for $mod" ;;
+      esac
+      [[ $binding =~ ^[a-z][a-zA-Z0-9]*$ && -n $reason ]] || fail 'invalid exclusion'
+      grep -q "^$binding " "$file" || fail "stale exclusion for $binding"
+      printf '\n{-@ ignore %s @-}\n' "$binding" >> "$file"
+      printf '%s\t%s\t%s\n' "$mod" "$binding" "$reason" >> "$out/excluded.tsv"
+    done < "$profile/exclusions.tsv"
+    sha256sum "$file" >> "$out/checked.sha256"
     case $file in
       test/Spec.hs|ci/Verify.hs|ci/ReviewArchive.hs|scripts/*.hs)
         ghc -E "${db[@]}" "$file" -o "$out/$mod.preprocessed"
-        sha256sum "$out/$mod.preprocessed" >> "$work/generated.sha256" ;;
+        sha256sum "$out/$mod.preprocessed" >> "$out/generated.sha256" ;;
     esac
-    printf '%q ' ghc "${args[@]}" "$file" > "$out/$mod.command"
-    ghc "${args[@]}" "$file" > "$log" 2>&1 || {
+    flags=("${args[@]}" -fplugin-opt=LiquidHaskell:--no-annotations)
+    case $mod in
+      # http-client Request contains a callback taking a Request.
+      SEC.Edgar.Operations) flags+=(-fplugin-opt=LiquidHaskell:--no-positivity-check) ;;
+    esac
+    printf '%q ' ghc "${flags[@]}" "$file" > "$out/$mod.command"
+    ghc "${flags[@]}" "$file" > "$log" 2>&1 || {
       tail -40 "$log" >&2
       fail "$context $mod failed"
     }
@@ -138,27 +183,65 @@ while read -r context packages; do
     grep -Fqx "interface $mod 9103" "$out/$mod.interface" || fail "wrong interface for $mod"
     # Keep compiler-reported private signatures, types, constructors, instances
     # and actual export routes alongside the full commands and unit IDs.
-    awk -v m="$mod" -v c="$context" '
+    sed -E 's/\x1B\[[0-9;]*m//g' "$log" | awk -v m="$mod" -v c="$context" '
       /^(TYPE SIGNATURES|TYPE CONSTRUCTORS|CLASS INSTANCES|DATA CONSTRUCTORS)$/ {kind=$0; next}
       /^[^ ]/ {kind=""}
       kind && /^  [^ ]/ {print c "\t" m "\t" kind "\t" substr($0,3)}
-    ' "$log" >> "$work/declarations.tsv"
+      kind=="TYPE SIGNATURES" && /^  [^ ]/ {seen=1}
+      END {if (!seen) exit 1}
+    ' >> "$out/declarations.tsv" || fail "missing signatures for $mod"
     awk -v m="$mod" -v c="$context" '
       /^exports:/ {inside=1; next}
       /^direct module dependencies:/ {inside=0}
       inside { print c "\t" m "\t" substr($0,3) }
-    ' "$out/$mod.interface" >> "$work/exports.tsv"
-    count=$(sed -nE 's/.*LIQUID: SAFE \(([0-9]+) constraints checked\).*/\1/p' "$log")
-    [[ $count =~ ^[0-9]+$ ]] || fail "missing or repeated LH verdict for $context $mod"
-    printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$file" | cut -d' ' -f1)" "$count" |
-      tee -a "$work/receipts.tsv"
+    ' "$out/$mod.interface" >> "$out/exports.tsv"
+    count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
+      tee -a "$out/receipts.tsv"
   done < "$profile/modules.tsv"
+}
+
+# Each background process has a private working directory and interface tree.
+# Collect results in manifest order even if jobs complete in a different order.
+rm Probe.hs
+pids=()
+failed=0
+contexts=()
+while read -r context packages; do
+  [[ $context == \#* ]] && continue
+  contexts+=("$context")
+  run_context "$context" "$packages" &
+  pids+=("$!")
+  if ((${#pids[@]} == 4)); then
+    wait "${pids[0]}" || failed=1
+    pids=("${pids[@]:1}")
+  fi
 done < "$profile/contexts"
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+((failed == 0)) || fail 'at least one invocation failed'
+for context in "${contexts[@]}"; do
+  for index in receipts.tsv declarations.tsv exports.tsv generated.sha256 excluded.tsv; do
+    cat "$work/$context/$index" >> "$work/$index"
+  done
+done
+diff -u "$profile/exclusions.tsv" "$work/excluded.tsv" || fail 'exclusion drift'
 
 # The reviewed assignments are independent of which invocations actually ran.
 audit() {
   cut -f1-3 "$1" | diff -u "$profile/modules.tsv" -
 }
+grep -Fq $'lib\tSEC.Edgar.Internal\tTYPE SIGNATURES\tverifiedDocumentUrl ::' "$work/declarations.tsv" ||
+  fail 'private URL helper missing from inventory'
+awk -F '\t' '
+  FNR==NR {
+    if ($1=="lib" && $3=="TYPE SIGNATURES") {
+      split($4, words, " "); owners[$2 "." words[1]]=1
+    }
+    next
+  }
+  /^API-/ && !(("SEC.Edgar." $2) in owners) {print "Unknown owner:", $2; bad=1}
+  END {exit bad}
+' "$work/declarations.tsv" "$profile/behaviors.tsv" || fail 'review requirement owners'
 audit "$work/receipts.tsv" || fail 'missing or unexpected module context'
 grep -v '^exe:edgar-data[[:space:]]' "$work/receipts.tsv" > "$work/omitted.tsv"
 if audit "$work/omitted.tsv" > "$work/omission.diff"; then fail 'omitted executable went undetected'; fi

@@ -5,6 +5,7 @@ module SEC.Edgar.Submission.Header
 import Control.Monad (unless)
 import qualified Data.ByteString.Char8 as B
 import qualified Data.ByteString.Lazy as L
+import Data.List (unfoldr)
 import Data.Text (Text)
 import Data.Text.Encoding (encodeUtf8)
 
@@ -12,11 +13,13 @@ type Result a = Either String a
 
 -- Split into original slices, keeping the final unterminated line unchanged.
 linesWithEnds :: B.ByteString -> [B.ByteString]
-linesWithEnds bytes
-  | B.null bytes = []
-  | otherwise = let (line, rest) = B.break (== '\n') bytes
-                in if B.null rest then [line]
-                   else B.take (B.length line + 1) bytes : linesWithEnds (B.tail rest)
+linesWithEnds = unfoldr nextLine
+  where
+    nextLine bytes
+      | B.null bytes = Nothing
+      | otherwise =
+          let (line, rest) = B.break (== '\n') bytes
+          in Just (B.take (B.length line + 1) bytes, B.drop 1 rest)
 
 clean :: B.ByteString -> B.ByteString
 clean = B.dropWhile space . B.dropWhileEnd space
@@ -55,7 +58,7 @@ submissionHeader expected bytes = do
   unless ((signed && not (any structural prefix)) || all (B.null . clean) prefix) (Left "unexpected submission preamble")
   afterOpen <- case envelope of
     opening:rest | name:_ <- B.words (B.drop 14 (clean opening)),
-                   last (B.split '/' name) == acc <> ".txt" -> Right rest
+                   B.takeWhileEnd (/= '/') name == acc <> ".txt" -> Right rest
     _ -> Left "unexpected SEC-DOCUMENT accession"
   afterHeader <- case afterOpen of
     opening:rest | Just suffix <- B.stripPrefix "<SEC-HEADER>" (clean opening),

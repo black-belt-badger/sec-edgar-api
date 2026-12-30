@@ -45,11 +45,14 @@ Retain the directory locally. Commands and plans contain local paths.
 
 * Compare [modules.tsv](modules.tsv), the reviewed source assignments in
   dependency order, with [contexts](contexts), the invocation list. The four
-  Cabal components use actual plan unit IDs. Nine direct invocations give
+  Cabal components use actual plan unit IDs. Ten direct invocations give
   their own package sets. Each context gets its own interface directory.
   The two archive consumers are represented against the local public
   library with the verifier's package visibility. The normal verifier
   separately compiles both consumers from each admitted distribution.
+  The manual also compiles SubmissionHistory with a smaller package set.
+  The generated Hidden.hs import is an intentional GHC rejection in the
+  ordinary verifier. It cannot produce a positive activation receipt.
 * `tracked`, `shipped` and `built` reconcile the checkout, Cabal source list
   and observed Cabal interfaces. The model replay and Quint runner are
   checkout-only. Hpack owns the root and runner manifests. Cabal-generated
@@ -70,6 +73,26 @@ Retain the directory locally. Commands and plans contain local paths.
   `omission.diff` for the lost context even though Hspec and the archive
   consumer still use the same file. A missing dependency or tool failure
   is inconclusive and stops the check.
+
+## Activation limits
+
+Expect 24 hand-authored sources, 22 in the root distribution, and 30 module
+invocations in 14 contexts. Up to four run concurrently. All use `--fast`
+(no polymorphic type application inference), including the control.
+`--no-annotations` avoids HTML side effects. Operations alone disables
+positivity checking because http-client's Request contains a callback taking
+a Request. This leaves positivity unproved for that module.
+
+[exclusions.tsv](exclusions.tsv) names nine unverified bindings in three
+test and archive modules. Read each reason before accepting the result.
+Only the private copies in these contexts receive appended Liquid Haskell
+`ignore` comments. Compare the original digest in the receipt to the staged
+source and the context's `checked.sha256` to its annotated copy. Compare
+`excluded.tsv` with the reviewed list. No library binding is excluded.
+The Hspec assertion tree, two partial fixture helpers, archive reader and
+fixture construction still require ordinary tests and archive checks.
+Solver warnings (including inferred false predicates) are retained in logs.
+No conclusion about reachability or correctness follows from those counts.
 
 ## Change and coverage rules
 

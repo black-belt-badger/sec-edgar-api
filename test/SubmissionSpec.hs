@@ -30,6 +30,12 @@ spec = describe "complete submission extraction" $ do
     map filename (submissionDocuments sub) `shouldBe` [Nothing,Just "ex.txt"]
     fmap description (selectDocument 7 sub) `shouldBe` Just (Just "Second exhibit")
     selectDocument 1 sub `shouldBe` Nothing
+  it "matches only the final path component and keeps an unterminated last line" $ do
+    let withName name = parse ("<SEC-DOCUMENT>" <> name <> "\n" <> meta <> "1\n</SEC-HEADER>\n" <> a <> "</SEC-DOCUMENT>")
+    fmap (map documentBlock . submissionDocuments) (withName "edgar/0000320193-96-000023.txt")
+      `shouldBe` Right [a]
+    withName "0000320193-96-000023.txt/" `shouldSatisfy` isLeft
+    withName "other0000320193-96-000023.txt" `shouldSatisfy` isLeft
   it "rejects a wrong accession, count, duplicate sequence and incomplete or nested boundaries" $ do
     mapM_ (\source -> parse source `shouldSatisfy` isLeft)
       [ header "2" <> a <> end, header "2" <> a <> a <> end
