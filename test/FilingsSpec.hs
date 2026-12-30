@@ -41,5 +41,5 @@ spec = do
 -- Sample each width equally so comparisons regularly span different lengths.
 cikNumber :: Gen Integer
 cikNumber = do
-  width <- chooseInt (1, 10)
-  chooseInteger (10 ^ (width - 1), 10 ^ width - 1)
+  lower <- elements (take 10 (iterate (* 10) 1))
+  chooseInteger (lower, 10 * lower - 1)

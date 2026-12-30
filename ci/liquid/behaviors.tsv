@@ -1,0 +1,61 @@
+ID	Owner	Input or event	Expected observation	Forbidden observation	Witness
+API-01.r1	Operations.operationRequest	Prepare a ticker GET	HTTPS, www.sec.gov, company_tickers.json	Transport or automatic identity	OperationsSpec
+API-02.r2	Operations.interpretResponse	429 with HTML	UnsuccessfulStatus	Body error wins	OperationsSpec
+API-02.r2	Operations.interpretResponse	200 with invalid JSON	InvalidJson	Schema error	OperationsSpec
+API-02.r2	Operations.interpretResponse	200 with wrong issuer or invalid index	InvalidPayload	InvalidJson or success	DocumentIndexSpec
+API-02.r2	Operations.interpretResponse	206 on complete operation	InvalidPayload	Accept a partial response	DocumentIndexSpec
+API-03.r1	Internal.parseCik	2 and 0000000002	Same positive CIK	Distinct map keys	OperationsSpec
+API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits	Nothing	Accepted CIK	OperationsSpec
+API-03.r1	Internal.renderCik	CIKs 10 and 2	Ten positions, unpadded lexical Ord	Numeric Ord	OperationsSpec
+API-04.r1	Operations.lookupTicker	AC-M vs AC.M, query ac-m	Whole ASCII-folded match	Punctuation folding	OperationsSpec
+API-04.r1	Operations.lookupTicker	No matching symbol	NoMatch	Prefix match	OperationsSpec
+API-04.r1	Operations.lookupTicker	Repeated key and CIK	UniqueMatch	Ambiguity from duplicate title	OperationsSpec
+API-04.r1	Operations.lookupTicker	Same symbol, two CIKs	AmbiguousMatch	First row wins	OperationsSpec
+API-04.r1	Operations.prepareTickerTable	Malformed required row	Reject table	Silent omission	OperationsSpec
+API-05.r1	Operations.prepareSubmissions	Valid recent rows with files absent	Recent rows only	Require history or fetch files	OperationsSpec
+API-05.r1	Operations.prepareSubmissions	Wrong root issuer	InvalidPayload	Return another issuer's rows	OperationsSpec
+API-06.r1	Internal.parseFilingRows	Four aligned arrays including same-day amendments	Positional source order	Sort, deduplicate or lose suffix	FilingAlignmentSpec
+API-06.r1	Internal.parseFilingRows	Short final column	Reject entire payload	Partial prefix	FilingAlignmentSpec
+API-07.r1	Operations.prepareSubmissionsIndex	Explicit empty files array	Empty list	Historical GET	OperationsSpec
+API-07.r1	Operations.prepareSubmissionsIndex	Missing files or wrong issuer in later descriptor	Reject whole index	Treat as empty or skip	OperationsSpec
+API-07.r1	Operations.prepareSubmissionsIndex	Repeated valid descriptors	Ordered names	Reorder or infer completeness	OperationsSpec
+API-08.r1	Operations.prepareHistoricalFile	Advertised top-level rows without echoed CIK	Use original issuer	Require echoed CIK	OperationsSpec
+API-08.r1	Operations.prepareHistoricalFile	Contradictory CIK	Reject rows	Assume identity	OperationsSpec
+API-09.r2	Internal.parseFilingRows	Blank primary with valid accession	Keep filing, no URL	Drop filing	DocumentIndexSpec
+API-09.r2	Internal.parseFilingRows	Unsafe segment or invalid accession	Reject payload	Build candidate URL	FilingsSpec
+API-09.r2	Internal.parseFilingRows	Recorded 829224 ownership filing	Directory 17283, prefixed filename	Force subject directory	DocumentIndexSpec
+API-09.r2	Internal.parseFilingRows	Unlisted short name or ordinary nested name	Ordinary issuer path	Guess a correction by date	DocumentIndexSpec
+API-10.r1	Operations.prepareCompanyConcept	Repeated observations in separate units	Ordered unit groups	Convert or select a latest value	OperationsSpec
+API-10.r1	Operations.prepareCompanyConcept	Wrong taxonomy, tag or issuer	InvalidPayload	Ignore mismatch	OperationsSpec
+API-11.r1	Operations.prepareCompanyFacts	Same tag in two taxonomies	Separate groups	Merge by tag or invent zero	OperationsSpec
+API-11.r1	Operations.prepareCompanyFacts	Wrong issuer	InvalidPayload	Accept unrelated facts	OperationsSpec
+API-12.r1	Operations.parseMeasurement	Absent start	Instant with decimal value	Invent duration	OperationsSpec
+API-12.r1	Operations.parseObservation	Supplied start and partial provenance	Duration and available fields	Fill missing context	OperationsSpec
+API-13.r1	Operations.parseFramePeriod	CY2024Q4I vs Q5	Accept Q4 instant only	Accept fifth quarter	OperationsSpec
+API-13.r1	Operations.prepareFrame	Ratio spelling and matching echoes	Accept supported aliases	Ignore wrong unit or period	OperationsSpec
+API-14.r1	Operations.prepareFrame	Reported count differs from ordered rows	Retain count and row identities	Derive count or join by date	OperationsSpec
+API-15.r1	Operations.preparePrimaryDocumentIndex	Blank or ordinary primary	No index operation	Unsolicited request	DocumentIndexSpec
+API-15.r1	Operations.preparePrimaryDocumentIndex	0001.txt and unique matching sequence 1	Resolve advertised owner path	Trust display name alone	DocumentIndexSpec
+API-15.r1	DocumentIndex.resolveIndex	Duplicate sequence or unrelated owner	InvalidPayload	Guess a target	DocumentIndexSpec
+API-16.r1	Operations.prepareCompleteSubmissionIndex	Blank primary and flat or nested complete link	Bind accession, owner and size	Require a primary URL	DocumentIndexSpec
+API-16.r1	DocumentIndex.completeLink	Wrong accession, duplicate row or invalid size	Reject link	Use first result	DocumentIndexSpec
+API-17.r1	Operations.prepareCompleteSubmission	Matching 200, size and header	Original decoded bytes	Require full enumeration here	Client ReadFilingSpec
+API-17.r1	Operations.prepareCompleteSubmission	Short bytes or mismatched header	InvalidPayload	Return partial contents	DocumentIndexSpec
+API-18.r1	Submission.parseSubmission	Repeated exhibit type with sequence gaps	Keep all in source order	Deduplicate by type	SubmissionSpec
+API-18.r1	Submission.parseSubmission	Nested block, duplicate sequence or wrong count	Left	Return partial list	SubmissionSpec
+API-19.r1	Submission.selectDocument	Absent sequence after successful parse	Nothing	Parse failure	SubmissionSpec
+API-19.r1	Submission.documentBlock	Indented close, page after TEXT	Exact wrapped bytes	Normalize or truncate	SubmissionSpec
+API-19.r1	Submission.documentText	Mixed endings and opaque bytes	Only intervening bytes	Decode attachment or include markers	SubmissionSpec
+LOCAL.test	test:spec	Generated driver and changed examples	Run discovered specs	Omit a spec	ci/Verify.hs
+LOCAL.example	exe:edgar-data	Installed public library	Standalone executable	Depend on hidden modules	consumer-data
+LOCAL.consumer	consumer-history	Two ordered history files	Check request and accession	Use checkout internals	ci/Verify.hs
+LOCAL.quint	exe:check-submissions	Bounded inputs	Check stated invariants	Claim legacy owner coverage	replay-model
+LOCAL.blocks	replay-bytes	18 recordings with matching hashes	104 original blocks	Accept 99 merged blocks	ReplaySubmission.hs
+LOCAL.archive	archive	Invalid TAR or read over budget	Refuse admission	Stage unchecked files	SourceArchiveFixtures
+LOCAL.verify	verify	Checkout and both sdists	Run builds and consumers	Accept missing archive	ci/Verify.hs
+LOCAL.guard	guard	Tracked tree and both distributions	Match zero Python inventory	Skip a distribution	ci/PythonGuard.hs
+LOCAL.forward	forward-review	Archive arguments	Delegate to reviewed entry point	Change exit status	scripts/ReviewArchive.hs
+LOCAL.forward	forward-verify	Compiler argument	Delegate to matrix verifier	Change exit status	scripts/Verify.hs
+LOCAL.activation	ci/check-liquid	Omitted example or false positive refinement	Reject at intended context or binding	Accept GHC success alone	omission.diff and control logs
+LOCAL.manual	manual-history	Minimal documented dependency set	Compile SubmissionHistory	Depend on test-only units	manual/README.md
+LOCAL.hidden	verify	Generated Hidden.hs imports SEC.Edgar.Internal	Reject hidden module	Private API exposed	ci/Verify.hs
