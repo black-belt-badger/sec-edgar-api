@@ -9,7 +9,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Network.HTTP.Client (host, method, path, secure)
-import Network.HTTP.Types.Status (status200, status404)
+import Network.HTTP.Types.Status (status200, status206, status404)
 import SEC.Edgar
 import SEC.Edgar.Operations
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldSatisfy)
@@ -82,6 +82,26 @@ spec = describe "legacy primary documents" $ do
     blank <- row "829224" "0000887557-96-000023" "10-K" "1996-12-26" ""
     documentUrl blank `shouldBe` Nothing
     fmap (const ()) (preparePrimaryDocumentIndex blank) `shouldBe` Nothing
+  it "resolves the advertised flat complete text for a filing with an empty primary name" $ do
+    let acc = "0000021344-96-000006"
+    filing <- row "21344" acc "10-K405" "1996-03-14" ""
+    html <- indexBytes acc
+    let op = prepareCompleteSubmissionIndex filing
+    Right link <- pure (interpretResponse op status200 html)
+    completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
+    interpretResponse op status206 html `shouldSatisfy` invalid
+    interpretResponse (prepareCompleteSubmission link) status200 "truncated" `shouldSatisfy` invalid
+  it "checks the complete-text row and advertised participant for a subject filing" $ do
+    let acc = "0000017283-01-000271"
+    filing <- row "829224" acc "SC 13G/A" "2001-02-12" "0001.txt"
+    html <- decodeUtf8 . L.toStrict <$> indexBytes acc
+    let op = prepareCompleteSubmissionIndex filing
+        readIndex = interpretResponse op status200 . L.fromStrict . encodeUtf8
+    Right link <- pure (readIndex html)
+    completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271.txt"
+    readIndex (T.replace "Complete submission files archive" "Complete submission text file" html) `shouldSatisfy` invalid
+    readIndex (T.replace "/data/17283/" "/data/99999/" html) `shouldSatisfy` invalid
+    readIndex (T.replace "0000017283-01-000271.txt" "0000017283-01-000270.txt" html) `shouldSatisfy` invalid
   where
     invalid (Left (InvalidPayload _)) = True
     invalid _ = False

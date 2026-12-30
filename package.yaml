@@ -1,5 +1,5 @@
 name: sec-edgar-api
-version: 0.1.2.0
+version: 0.1.3.0
 synopsis: Read SEC EDGAR filings and public data
 description: |
   Prepare requests and decode typed SEC EDGAR ticker, submissions,
@@ -52,6 +52,9 @@ extra-source-files:
   - stack.yaml.lock
   - ci/stack/*.yaml
   - ci/stack/*.yaml.lock
+  - examples/submission/ReplaySubmission.hs
+  - test/fixtures/submissions/documents.tsv
+  - test/fixtures/submissions/sources.sha256
   - examples/edgar-data.cabal
   - examples/responses/*.json
   - test/fixtures/filing-index/*.htm
@@ -61,6 +64,7 @@ library:
   exposed-modules:
     - SEC.Edgar
     - SEC.Edgar.Operations
+    - SEC.Edgar.Submission
   dependencies:
     - aeson >= 2.2.5.1 && < 3
     - tagsoup >= 0.14.8 && < 0.15

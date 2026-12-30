@@ -2,7 +2,7 @@
 
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
-  , Filing, accession, form, filedOn, documentUrl, legacyIndexPath, withDocumentUrl
+  , Filing, accession, form, filedOn, documentUrl, filingIssuer, archiveDirectory, legacyIndexPath, withDocumentUrl
   , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
 
@@ -56,6 +56,7 @@ data Filing = Filing
   { accession :: Text
   , form :: Text
   , filedOn :: Day
+  , filingIssuer :: Cik
   , legacyIndexPath :: Maybe (Cik, Text)
   , documentUrl :: Maybe Text
   } deriving (Eq, Show)
@@ -89,7 +90,7 @@ parseFilingRows cik source columns = do
         url <- archiveUrl cik n p
         let index = if p == "0001.txt" then Just (cik, archiveDirectory cik n <> n <> "-index.htm") else Nothing
             corrected = verifiedDocumentUrl cik n f p <|> url
-        (Filing n f d index corrected :) <$> rows ns fs ds ps
+        (Filing n f d cik index corrected :) <$> rows ns fs ds ps
       rows _ _ _ _ = fail (source <> " filing columns have different lengths")
   rows numbers forms dates documents
 

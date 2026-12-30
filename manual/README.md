@@ -3,7 +3,7 @@
 ## Run as a downstream Cabal application
 
 Use GHC 9.10.3 and cabal-install 3.16.1.0. Start in the unpacked
-`sec-edgar-api-0.1.2.0` source directory. The [example
+`sec-edgar-api-0.1.3.0` source directory. The [example
 manifest](../examples/edgar-data.cabal) selects this exact API version.
 Copy the application and its recorded inputs to a fresh directory:
 
@@ -277,3 +277,37 @@ candidate unless the caller explicitly requests index verification. A document
 GET that returns 404 yields `Left (ResponseError (UnsuccessfulStatus ...))`;
 an empty filename yields `Right Nothing` without a GET. The ledger records
 historical responses, not a guarantee of current availability.
+
+## Complete submissions offline
+
+Given a validated filing, interpret `prepareCompleteSubmissionIndex filing`
+with its recorded index response. Inspect `completeSubmissionUrl` on the
+returned link and interpret `prepareCompleteSubmission link` with the full
+HTTP 200 response. Both operations are pure. The index must advertise a
+unique matching accession filename, participant, archive path and byte count.
+
+Pass the same accession and unmodified bytes to
+`SEC.Edgar.Submission.parseSubmission`. Enumerate `submissionDocuments` in
+source order or use `selectDocument 1` on a successful parse. A missing
+sequence yields `Nothing`. A malformed submission fails as a whole.
+`documentBlock` includes the DOCUMENT wrapper and original line endings.
+`documentText` contains the bytes between the TEXT lines. Neither view
+unescapes dashes, interprets HTML or decodes binary attachments.
+
+The offline replay in `examples/submission/ReplaySubmission.hs` checks the
+[18 recorded submissions and index rows](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8202151499).
+Save the 18 complete texts under their accession filenames in one directory.
+Compare the aggregate filename-sorted SHA-256 ledger with the fingerprint
+in the linked study, then run from the package root:
+
+```sh
+stack exec -- runghc -isrc examples/submission/ReplaySubmission.hs /path/to/recordings
+```
+
+All 104 wrapped blocks are checked against independent offsets and lengths.
+In the Starbucks subject filing the index lists 7,682 bytes for the individual
+document and the original wrapped block spans 7,691. Selection uses the
+markers and sequence. The complete submission has its own indexed size.
+The parser accepts line-delimited SEC-DOCUMENT and SEC-HEADER records with
+the recorded accession and count fields, optionally inside the historical
+privacy-enhanced envelope. Other layouts need their own evidence.

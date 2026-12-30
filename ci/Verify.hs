@@ -93,7 +93,7 @@ main = do
     withCurrentDirectory dir $ unpackedStack testArgs
     docs <- askStack ["--haddock", "--no-haddock-deps", "path", "--local-doc-root"]
     let docRoot = docs </> name
-    forM_ ["index.html", "SEC-Edgar.html", "SEC-Edgar-Operations.html",
+    forM_ ["index.html", "SEC-Edgar-Submission.html", "SEC-Edgar.html", "SEC-Edgar-Operations.html",
            "src/SEC.Edgar.html", "src/SEC.Edgar.Internal.html", "src/SEC.Edgar.Operations.html"] $ \page -> do
       documented <- doesFileExist (docRoot </> page)
       require documented ("Missing Haddock page " ++ page ++ " under " ++ docRoot)

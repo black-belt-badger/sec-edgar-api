@@ -205,7 +205,7 @@ development headers (`zlib1g-dev` on Debian and Ubuntu).
 ```sh
 review_dir="$(mktemp -d)"
 cabal sdist --output-directory="$review_dir"
-sha256sum "$review_dir/sec-edgar-api-0.1.2.0.tar.gz"
+sha256sum "$review_dir/sec-edgar-api-0.1.3.0.tar.gz"
 ```
 
 Set `archive` to the artifact under review and `expected_sha256` to its
@@ -218,7 +218,7 @@ with room for the archive. From the same checkout, run this rehearsal.
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     exec --package zlib -- runghc -package=zlib -ici ci/ReviewArchive.hs \
     "$archive" "$expected_sha256" "$review_dir/source"
-  cd "$review_dir/source/sec-edgar-api-0.1.2.0"
+  cd "$review_dir/source/sec-edgar-api-0.1.3.0"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
     --test-arguments=--seed=9124 --haddock --no-haddock-deps

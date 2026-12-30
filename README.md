@@ -16,10 +16,10 @@ To test the release candidate before publication, include its source archive
 in your application's `cabal.project`:
 
 ```cabal
-packages: . ./sec-edgar-api-0.1.2.0.tar.gz
+packages: . ./sec-edgar-api-0.1.3.0.tar.gz
 ```
 
-After publication, Cabal can resolve the same version from Hackage. See the
+The development candidate adds complete submission retrieval and extraction. See the
 [legacy link guide](https://github.com/black-belt-badger/sec-edgar-api/blob/469a3664ee79e02a88c6badb8ef0f51effc2441f/manual/README.md#legacy-primary-document-links)
 for the five verified corrections and explicit filing-index lookup.
 
