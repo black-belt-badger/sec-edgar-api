@@ -1,6 +1,6 @@
 # Development changelog
 
-## 0.1.3.0 (in development)
+## 0.1.3.0
 
 - Resolve complete submission text from its filing index and extract original
   document bytes offline by accession and sequence.
