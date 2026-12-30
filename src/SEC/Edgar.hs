@@ -30,7 +30,9 @@ form = Internal.form
 filedOn :: Filing -> Day
 filedOn = Internal.filedOn
 
--- | Validated HTTPS URL for the primary document. An empty primary document
--- in the row yields 'Nothing'.
+-- | Archive URL from a validated filename, with recorded index corrections
+-- for five legacy filings. A candidate URL does not establish availability.
+-- An empty filename yields 'Nothing'. For other rows displaying @0001.txt@,
+-- use @preparePrimaryDocumentIndex@ in "SEC.Edgar.Operations" to verify the link.
 documentUrl :: Filing -> Maybe Text
 documentUrl = Internal.documentUrl

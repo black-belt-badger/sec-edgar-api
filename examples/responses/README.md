@@ -113,3 +113,9 @@ The Haskell decoder follows the SEC’s columnar filings layout and unit-grouped
 
 Run the [five offline examples](../../README.md#run-the-five-examples-offline)
 with these fixtures.
+
+The five HTML excerpts in `test/fixtures/filing-index/` preserve the accession
+header, full Document Format Files table and company-name blocks from the
+SEC indexes listed in the [five-issuer evidence ledger](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8202151499).
+The index pages were retrieved on 30 December 2026. Navigation and unrelated
+sections were omitted. The tests replay the historical rows and links offline.

@@ -228,14 +228,15 @@ representing a positive identifier. `renderCik` pads it to ten digits for
 data routes. Submissions checks the echoed CIK, the four consumed column
 lengths, the dates, the accession format and primary document paths. A
 `Filing` preserves the accession, form and filing date. An empty primary
-document yields `documentUrl filing == Nothing`. Otherwise the archive URL
-uses the unpadded filer CIK, dashless accession and validated document path.
+document yields `documentUrl filing == Nothing`. Ordinary archive URLs use the unpadded issuer CIK, dashless accession and
+validated document path. See [legacy primary document links](#legacy-primary-document-links)
+for verified exceptions.
 
 | Outcome from `interpretResponse` | What it means |
 | --- | --- |
 | `Left (UnsuccessfulStatus status)` | A status outside 200–299. This check runs before JSON decoding. |
 | `Left (InvalidJson diagnostic)` | A successful status with a body that could not be decoded as JSON. |
-| `Left (InvalidPayload diagnostic)` | JSON failed a schema or identity check. Submissions and Company Facts check the filer CIK. Company Concept also checks taxonomy and tag. Frames check taxonomy, tag, unit and calendar period. |
+| `Left (InvalidPayload diagnostic)` | The response failed a schema or identity check. Submissions and Company Facts check the filer CIK. Company Concept also checks taxonomy and tag. Frames check taxonomy, tag, unit and calendar period. |
 | `Right result` | The body passed the checks for the operation used to prepare the request. |
 
 ## Fetch a filing over HTTPS
@@ -247,3 +248,44 @@ to send a prepared operation, or use `Client.recentFilings` and
 `Client.readPrimaryDocument` for filing retrieval.
 [Client live setup](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/live-setup.md) ·
 [Client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k)
+
+### Legacy primary document links
+
+An index can display `0001.txt` while its link points to a different archive
+filename. For the five verified rows in the [December 2026 evidence
+ledger](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8202151499),
+`documentUrl` uses the recorded sequence-1 link when the issuer, accession,
+form and displayed name match. The Starbucks SC 13G/A points into the filing
+party's directory. The Apple SC 13G/A points into the subject's directory.
+No additional request is needed for these corrections. An ordinary or nested
+filename still gives a candidate URL, and an empty filename gives `Nothing`.
+
+To verify a short name against the current filing index, use
+`preparePrimaryDocumentIndex` from `SEC.Edgar.Operations`. For example, with
+`execute` and `readPrimaryDocument` from `SEC.Edgar.Client`:
+
+```haskell
+case preparePrimaryDocumentIndex filing of
+  Nothing -> readPrimaryDocument client filing
+  Just index -> do
+    resolved <- execute client index
+    case resolved of
+      Left err -> pure (Left err)
+      Right verified -> readPrimaryDocument client verified
+```
+
+This opt-in path costs one paced index GET for a row displaying `0001.txt`,
+then one document GET only if the index verifies. It accepts a unique
+sequence-1 row of the requested form and name in the Document Format Files
+table. Both the requested issuer and the linked directory owner must appear
+in the index, and the linked path must identify the same accession. Unsupported
+layouts, absent evidence and ambiguous rows produce `InvalidPayload`.
+No retry or complete-submission fallback is performed.
+
+Existing Client callers can keep calling `readPrimaryDocument`. The five
+corrected destinations change with this API, while the request count stays at
+one per available URL. Other unverified short names retain the metadata-only
+candidate unless the caller explicitly requests index verification. A document
+GET that returns 404 yields `Left (ResponseError (UnsuccessfulStatus ...))`;
+an empty filename yields `Right Nothing` without a GET. The ledger records
+historical responses, not a guarantee of current availability.
