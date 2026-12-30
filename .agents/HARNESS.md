@@ -22,15 +22,19 @@ verification still uses the default Stack plan and `runghc ci/Verify.hs`.
 
 ## Human decisions and agent reviews
 
-Marek is the sole human maintainer of SEC/EDGAR API and currently holds all
-approval authority. Record his decision, scope and stopping point on the owning
-issue. Agents may investigate, implement and test within that scope. Return to
-Marek if the requirement, risk, scope or decision owner changes. Starting or
-resuming parked work, running hosted checks, merging and publishing to Hackage
-each require his authorization. If he asks for a green draft PR, hand him the
-draft once CI passes.
+Follow the [BBB maintainer
+policy](https://github.com/black-belt-badger/black-belt-badger/blob/main/docs/maintainer-policy.md).
+The maintainer holds approval authority for this repository. Use the owning
+issue to reach the maintainer and record the decision, scope and stopping point.
+Agents may investigate, implement and test within that scope. Return to the
+maintainer if the requirement, risk, scope or decision owner changes. Starting
+or resuming parked work, running hosted checks, merging and publishing to
+Hackage each require maintainer authorization. When the maintainer requests a
+green draft PR, hand back the draft once CI passes.
 
-Independent reviews give Marek technical evidence for his decision. Follow the
+An independent reviewer did not author the change. A technical verdict applies
+to the recorded revision and supplies evidence for the maintainer’s decision.
+Follow the
 [public API review brief](agents/haskell-reviewer.md). When a change calls for
 both contract and failure reviews, use distinct reviewers on the same candidate
 and dependency pins. Link the owning decision from the PR. Record the base and
@@ -43,11 +47,12 @@ standalone consumers were tested. After an authorized merge, record push CI
 on the landed SHA. Record downstream acceptance and indexed Hackage
 publication when each is verified. See [Preview project state](#preview-project-state).
 
-Marek has delegated no approvals. When a contributor joins, record their name
-and role here. Marek may delegate specific decisions in a dated issue entry
-naming the person, projects, permitted decisions, limits and decisions he
-reserves. Link that decision here and update both records if the delegation
-changes or ends.
+No approvals are currently delegated. A delegation is a dated decision on the
+owning issue. Record the delegate, repositories, permitted actions, limits,
+reserved decisions and expiry. Link the grant from this guide while it applies.
+Check the latest entry for expiry, changes or revocation before acting. Record
+any change at the same location and update the link here when the delegation
+ends.
 
 ## Preview project state
 

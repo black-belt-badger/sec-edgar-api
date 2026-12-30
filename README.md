@@ -49,6 +49,8 @@ read local files and supply recorded statuses and bodies.
 
 ## Contribute
 
+For approval, delegation and review evidence, see the [contributor decision guide](https://github.com/black-belt-badger/sec-edgar-api/blob/main/.agents/HARNESS.md#human-decisions-and-agent-reviews).
+
 See the [contributor workflow](https://github.com/black-belt-badger/sec-edgar-api/blob/main/CONTRIBUTING.md) for toolchain setup,
 verification and release review. To test unpublished changes,
 [compare a Git checkout or candidate](https://github.com/black-belt-badger/sec-edgar-api/blob/main/CONTRIBUTING.md#compare-a-git-checkout-or-candidate)
