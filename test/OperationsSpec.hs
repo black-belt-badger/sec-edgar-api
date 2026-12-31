@@ -156,6 +156,16 @@ spec = do
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
       filings <- decoded (prepareSubmissions cik) (submissions columns)
       map documentUrl filings `shouldBe` [Nothing]
+    it "requires three ASCII accession fields of widths ten, two and six even for blank primaries" $ do
+      cik <- starbucksCik
+      let decode number = interpretResponse (prepareSubmissions cik) status200 $
+            submissions [Bytes.fromStrict (encodeUtf8 ("[\"" <> number <> "\"]")),
+                         "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
+      filings <- requireRight (decode "0000000000-00-000000")
+      map (\f -> (accession f, documentUrl f)) filings `shouldBe` [("0000000000-00-000000", Nothing)]
+      mapM_ (\number -> decode number `shouldSatisfy` invalidPayloadContaining "invalid accession number")
+        ["000000000-00-000000", "0000000000-0-000000", "0000000000-00-00000",
+         "0000000000-00-000000-0", "0000000000-00-00000a", "0000000000-00-00000１"]
     it "rejects any unequal consumed column length" $ do
       cik <- starbucksCik
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
@@ -172,7 +182,8 @@ spec = do
       map documentUrl filings `shouldBe`
         [Just "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/xslF345X05/owner.xml"]
       mapM_ (\document -> decode document `shouldSatisfy` invalidPayloadContaining "invalid archive document path")
-        ["[\"../elsewhere\"]", "[\"a%2fb\"]", "[\"/elsewhere\"]", "[\"https://other.invalid/doc\"]"]
+        ["[\"../elsewhere\"]", "[\"a%2fb\"]", "[\"/elsewhere\"]", "[\"https://other.invalid/doc\"]",
+         "[\"nested//file.htm\"]", "[\"nested/./file.htm\"]", "[\"nested/\"]", "[\"nested/file name.htm\"]"]
     it "rejects an echoed CIK for a different filer" $ do
       bytes <- fixture "submissions.json"
       interpretResponse (prepareSubmissions chipotleCik) status200 bytes

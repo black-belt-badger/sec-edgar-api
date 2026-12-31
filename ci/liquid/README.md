@@ -248,9 +248,42 @@ checks the recent response shape against an independent positional comparison,
 including the checked-in same-day and misaligned fixtures. Its finite inputs
 give no coverage of file descriptors or historical bodies. The shared parser
 continues to validate accessions and paths and to produce the existing
-candidate URLs. `OperationsSpec` and `DocumentIndexSpec` exercise these
-boundaries, including blank names and the recorded special-owner path.
-Further API-09 evidence and link resolution are outside this batch.
+candidate URLs. The filing path and index checks below cover those boundaries.
+
+## Pass 2 · Filing paths and document indexes
+
+[`DocumentIndex.one`](../../src/SEC/Edgar/DocumentIndex.hs) checks the
+candidate lists supplied by the index interpreter. Its result succeeds
+exactly when the list is a singleton, and the successful result equals
+that list's only element. Both link selectors use it for applicable rows,
+anchors and hrefs. The shared index reader uses it for the accession
+header, document table and column header. The proof starts after each
+candidate list has been assembled.
+
+`validIndexedSize` checks that the supplied width is 1 through 19 and
+the decoded `Integer` is strictly positive. Width is checked before the
+numeric value is demanded. The interpreter supplies the width of the
+trimmed cell text and decodes ASCII decimals, supplying zero for
+nondecimal text. The refinement covers the width and value predicate.
+Text extraction, trimming, the ASCII test and decimal conversion have
+runtime evidence.
+
+The checker mutates the production implementations in isolated copies.
+`index-first-counterexample` selects the first of multiple candidates.
+`index-width-counterexample` admits a twentieth digit.
+`index-zero-counterexample` accepts zero. Every mutation must change the
+source and report a refinement mismatch at the changed implementation.
+
+| Requirement | Offline evidence and boundary |
+| --- | --- |
+| API-09 | `OperationsSpec` checks the three ASCII accession fields, blank primary retention, nested relative names and malformed paths via the public Submissions operation. `DocumentIndexSpec` checks the recorded 829224 filing with owner 17283 and checks nearby accessions, forms, names and issuers for ordinary issuer paths. JSON decoding, accession and path admission, the recorded lookup and URL rendering have runtime witnesses. |
+| API-15 | `DocumentIndexSpec` replays five recorded sequence-1 results and checks the prepared issuer index GET, accepted filename spellings, and refused accession, participant, sequence, form, label and path mismatches. Blank and ordinary primary names produce no index request. HTML decoding, participant evidence and the match criteria are runtime boundaries around the exact-one proof. |
+| API-16 | `DocumentIndexSpec` checks blank-primary eligibility, flat and nested complete-text hrefs, HTTP 200 selection, wrong accession and participant evidence, and missing or duplicate matching rows. The size witness checks positive endpoints, leading zeros and malformed, zero or overlong size cells through the index operation. The proof applies to candidate selection and the width and value predicate. Link construction and HTML interpretation have runtime witnesses. |
+
+These checks use recorded index HTML and synthetic variants. The complete
+link evidence ends at the prepared operation's index result. Fetching the
+complete text and interpreting its header or document bytes are separate
+behaviors.
 
 ## Pass 2 · Company Concept, Company Facts and Frames
 

@@ -37,10 +37,9 @@ API-07.r1	Operations.prepareSubmissionsIndex	Repeated valid descriptors	Ordered 
 API-08.r1	Operations.prepareHistoricalFile	Advertised top-level rows without echoed CIK or with matching echo	GET for exact filename and ordered rows using original issuer	Require echoed CIK or substitute the accession prefix	OperationsSpec (runtime)
 API-08.r1	Operations.prepareHistoricalFile	Contradictory or null CIK	Reject rows	Assume identity despite the echo	OperationsSpec (runtime)
 API-08.r1	Operations.prepareHistoricalFile	404, malformed JSON or misaligned historical columns	Status error, InvalidJson or InvalidPayload respectively	Return partial or defaulted history	OperationsSpec (runtime)
-API-09.r2	Internal.parseFilingRows	Blank primary with valid accession	Keep filing, no URL	Drop filing	DocumentIndexSpec
-API-09.r2	Internal.parseFilingRows	Unsafe segment or invalid accession	Reject payload	Build candidate URL	FilingsSpec
-API-09.r2	Internal.parseFilingRows	Recorded 829224 ownership filing	Directory 17283, prefixed filename	Force subject directory	DocumentIndexSpec
-API-09.r2	Internal.parseFilingRows	Unlisted short name or ordinary nested name	Ordinary issuer path	Guess a correction by date	DocumentIndexSpec
+API-09.r3	Internal.archiveUrl	Three ASCII digit fields of widths 10, 2 and 6; valid accession with blank primary	Keep row and accession with no document URL	Drop row or bypass accession validation for blank primary	OperationsSpec (runtime)
+API-09.r3	Internal.archiveUrl	Relative nested name or malformed path segment	Keep ordinary issuer URL or reject payload with path diagnostic	Guess a URL from a malformed segment	OperationsSpec (runtime)
+API-09.r3	Internal.verifiedDocumentUrl	Recorded 829224 ownership filing and neighboring issuer, accession, form or filename	Use owner 17283 and prefixed filename only for the recorded tuple	Force subject directory or extrapolate a correction	DocumentIndexSpec (runtime)
 API-10.r1	Operations.prepareCompanyConcept	Repeated observations and separate units	Unit groups with all observations in source order	Convert, sort, deduplicate or select a latest value	OperationsSpec company concept
 API-10.r1	Operations.prepareCompanyConcept	Wrong issuer or case-sensitive taxonomy or tag	InvalidPayload	Ignore mismatch or fold case	OperationsSpec company concept
 API-11.r1	Operations.prepareCompanyFacts	Same tag in two taxonomies with distinct or shared unit keys	Taxonomy and tag groups retain their own units and values	Merge by tag or invent zero	OperationsSpec company facts
@@ -52,11 +51,12 @@ API-13.r1	Operations.validFrameCode	Code points for CY, four ASCII digits, optio
 API-13.r1	Operations.parseFramePeriod	Annual and both quarter shapes, year endpoints, malformed and Unicode input	Accept exact ASCII syntax and retain input for route	Interpret year validity or accept malformed input	OperationsSpec frames
 API-13.r1	Operations.prepareFrame	Supported ratio spellings and mismatched taxonomy, tag, unit or period	Same ratio route and payload unit with all four echoes checked	Ignore an echo or use wrong unit spelling	OperationsSpec frames
 API-14.r1	Operations.prepareFrame	Reported count differs from row count or is absent; rows can share an end date	Retain optional count and ordered rows with issuer and accession	Derive count or join by date	OperationsSpec frames
-API-15.r1	Operations.preparePrimaryDocumentIndex	Blank or ordinary primary	No index operation	Unsolicited request	DocumentIndexSpec
-API-15.r1	Operations.preparePrimaryDocumentIndex	0001.txt and unique matching sequence 1	Resolve advertised owner path	Trust display name alone	DocumentIndexSpec
-API-15.r1	DocumentIndex.resolveIndex	Duplicate sequence or unrelated owner	InvalidPayload	Guess a target	DocumentIndexSpec
-API-16.r1	Operations.prepareCompleteSubmissionIndex	Blank primary and flat or nested complete link	Bind accession, owner and size	Require a primary URL	DocumentIndexSpec
-API-16.r1	DocumentIndex.completeLink	Wrong accession, duplicate row or invalid size	Reject link	Use first result	DocumentIndexSpec
+API-15.r2	Operations.preparePrimaryDocumentIndex	Blank or ordinary primary; legacy 0001.txt	No index operation for blank or ordinary names; legacy GET uses requested issuer and accession	Unsolicited request or use advertised owner for the index GET	DocumentIndexSpec (runtime)
+API-15.r2	DocumentIndex.resolveIndex	Requested accession, participant links and matching sequence 1, form and filename	Follow the advertised participant path only with matching evidence	Resolve missing, duplicate or unrelated evidence	DocumentIndexSpec (runtime)
+API-15.r2	DocumentIndex.one	Candidate list after HTML matching	Succeed exactly for one candidate and return that candidate	Choose the first of multiple candidates	Liquid refinement and index-first-counterexample
+API-16.r2	Operations.prepareCompleteSubmissionIndex	Blank primary and flat or nested advertised complete text path	Bind a matching accession, participant path and positive size on HTTP 200	Require a primary URL or accept incomplete status	DocumentIndexSpec (runtime)
+API-16.r2	DocumentIndex.completeLink	Wrong accession, unrelated participant, missing or duplicate matching row, or invalid size text	Reject the complete text link	Guess a target or admit invalid size text	DocumentIndexSpec (runtime); shared DocumentIndex.one refinement
+API-16.r2	DocumentIndex.validIndexedSize	Raw decimal width and decoded Integer	Accept widths 1 through 19 with a strictly positive value	Accept width 20 or size zero	Liquid refinement, index-width-counterexample and index-zero-counterexample; DocumentIndexSpec (runtime text boundary)
 API-17.r1	Operations.prepareCompleteSubmission	Matching 200, size and header	Original decoded bytes	Require full enumeration here	Client ReadFilingSpec
 API-17.r1	Operations.prepareCompleteSubmission	Short bytes or mismatched header	InvalidPayload	Return partial contents	DocumentIndexSpec
 API-18.r1	Submission.parseSubmission	Repeated exhibit type with sequence gaps	Keep all in source order	Deduplicate by type	SubmissionSpec
