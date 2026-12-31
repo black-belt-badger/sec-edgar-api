@@ -48,7 +48,14 @@ parseCik input
 
 -- | Render ten ASCII digits padded with leading zeros for SEC data routes.
 renderCik :: Cik -> Text
-renderCik (Cik number) = T.justifyRight 10 '0' number
+renderCik (Cik number) = T.pack (padCikDigits (T.unpack number))
+
+{-@ padCikDigits :: digits:[Char] -> {out:[Char] | len out == (if len digits <= 10 then 10 else len digits)} @-}
+padCikDigits :: String -> String
+padCikDigits digits
+  | width >= 10 = digits
+  | otherwise = replicate (10 - width) '0' ++ digits
+  where width = length digits
 
 -- | A validated filing from Submissions. Use the accessors in
 -- "SEC.Edgar" to inspect the row.

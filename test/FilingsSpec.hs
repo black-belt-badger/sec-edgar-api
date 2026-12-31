@@ -35,6 +35,12 @@ spec = do
         case parseCik (T.pack (show n)) of
           Nothing -> False
           Just c -> T.length (renderCik c) == 10 && parseCik (renderCik c) == Just c
+    it "prefixes only zeros and preserves the digits at every valid width" $
+      mapM_ (\digits -> do
+        Just cik <- pure (parseCik digits)
+        let expected = T.replicate (10 - T.length digits) "0" <> digits
+        renderCik cik `shouldBe` expected)
+        [T.take width "1234567890" | width <- [1..10]]
     it "rejects zero, excessive length and non-ASCII digits" $
       map parseCik ["", "000", "-1", "12345678901", "１２３"] `shouldBe` replicate 5 Nothing
 
