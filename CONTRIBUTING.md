@@ -215,8 +215,7 @@ with room for the archive. From the same checkout, run this rehearsal.
 ```sh
 (
   set -eu
-  stack --system-ghc --no-install-ghc --lock-file error-on-write \
-    exec --package zlib -- runghc -package=zlib -ici ci/ReviewArchive.hs \
+  bash ci/review-archive \
     "$archive" "$expected_sha256" "$review_dir/source"
   cd "$review_dir/source/sec-edgar-api-0.1.3.0"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
@@ -256,16 +255,13 @@ fixtures. Normal verification also runs these fixtures. They use GNU gzip
 to produce gzip inputs and GNU coreutils for the digest check.
 The full verifier also runs the shared Haskell `check-archive-reads` tool
 against its compiled review command and Cabal archive. The tools-only
-`ci/archive-read/stack.yaml` and lock pin the executable and C probe. Both
-plans ship in the source archive, and Stack resolves the tool from its
-public Git revision. For both entry points, the test counts
-regular-file reads and checks the source descriptor offset at close.
-It checks exact-limit staging and refuses a 127-byte tail after reading
-at most one extra byte. It also exercises chunked input through a Linux
-FIFO and checks the unread tail after refusal. The API and client
-ship matching local copies of the archive parser, fixtures and review entry
-point so each package can be reviewed from its checkout or Cabal archive.
-Review changes to these files together and replay both package verifiers.
+`ci/archive-read/stack.yaml` and lock pin both `archive-read-check` and the
+shared `source-archive` library. Both plans ship in the source archive.
+The reviewer uses the shared SEC/EDGAR policy for digest checking and staging.
+The read harness checks regular-file read budgets and descriptor offsets,
+including exact-limit staging, refusal after at most one extra byte, and
+chunked Linux FIFO input with an unread tail. This repository owns the fixture
+inventory and read-control expectations.
 See the [paired archive issue](https://github.com/black-belt-badger/sec-edgar-api/issues/21)
 for the contract and evidence.
 

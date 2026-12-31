@@ -8,7 +8,8 @@ consumer-history base sec-edgar-api bytestring containers http-client http-types
 manual-history base bytestring text http-client http-types sec-edgar-api
 replay-model base sec-edgar-api aeson bytestring containers http-types text
 replay-bytes base bytestring containers directory process text
-archive base bytestring containers directory filepath process unix zlib
+archive base bytestring directory filepath process source-archive unix zlib
+archive-launcher base filepath process
 verify base bytestring directory filepath process unix
 guard base directory filepath process unix
 forward-review base filepath process
