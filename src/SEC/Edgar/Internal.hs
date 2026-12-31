@@ -5,6 +5,7 @@
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
   , cikAsciiDigits, cikPaddingSpec
+  , rowAccessions, rowForms, rowDates, rowDocuments
   , Filing, accession, form, filedOn, documentUrl, filingIssuer, archiveDirectory, legacyIndexPath, withDocumentUrl
   , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
@@ -162,14 +163,71 @@ parseFilingRows cik source columns = do
   forms <- columns .: "form"
   dates <- columns .: "filingDate"
   documents <- columns .: "primaryDocument"
-  let rows [] [] [] [] = pure []
-      rows (n:ns) (f:fs) (d:ds) (p:ps) = do
+  let rows FilingEnd = pure []
+      rows (FilingRow n f d p rest) = do
         url <- archiveUrl cik n p
         let index = if p == "0001.txt" then Just (cik, archiveDirectory cik n <> n <> "-index.htm") else Nothing
             corrected = verifiedDocumentUrl cik n f p <|> url
-        (Filing n f d cik index corrected :) <$> rows ns fs ds ps
-      rows _ _ _ _ = fail (source <> " filing columns have different lengths")
-  rows numbers forms dates documents
+        (Filing n f d cik index corrected :) <$> rows rest
+      rows FilingMismatch = fail (source <> " filing columns have different lengths")
+  rows (alignFilingRows numbers forms dates documents)
+
+-- Keep the mismatch at the end of the aligned prefix so that a bad accession
+-- or path in that prefix retains its diagnostic precedence.
+data FilingRows a b c d
+  = FilingEnd
+  | FilingMismatch
+  | FilingRow a b c d (FilingRows a b c d)
+
+{-@ measure filingRowsComplete :: FilingRows a b c d -> Bool {
+      filingRowsComplete FilingEnd = True;
+      filingRowsComplete FilingMismatch = False;
+      filingRowsComplete (FilingRow n f d p rest) = filingRowsComplete rest;
+    } @-}
+
+{-@ measure filingRowCount :: FilingRows a b c d -> Int {
+      filingRowCount FilingEnd = 0;
+      filingRowCount FilingMismatch = 0;
+      filingRowCount (FilingRow n f d p rest) = 1 + filingRowCount rest;
+    } @-}
+
+-- Project each column for the refinement. The decoder only walks FilingRows.
+{-@ measure rowAccessions @-}
+rowAccessions :: FilingRows a b c d -> [a]
+rowAccessions FilingEnd = []
+rowAccessions FilingMismatch = []
+rowAccessions (FilingRow n _ _ _ rest) = n : rowAccessions rest
+
+{-@ measure rowForms @-}
+rowForms :: FilingRows a b c d -> [b]
+rowForms FilingEnd = []
+rowForms FilingMismatch = []
+rowForms (FilingRow _ f _ _ rest) = f : rowForms rest
+
+{-@ measure rowDates @-}
+rowDates :: FilingRows a b c d -> [c]
+rowDates FilingEnd = []
+rowDates FilingMismatch = []
+rowDates (FilingRow _ _ d _ rest) = d : rowDates rest
+
+{-@ measure rowDocuments @-}
+rowDocuments :: FilingRows a b c d -> [d]
+rowDocuments FilingEnd = []
+rowDocuments FilingMismatch = []
+rowDocuments (FilingRow _ _ _ p rest) = p : rowDocuments rest
+
+{-@ alignFilingRows :: ns:[a] -> fs:[b] -> ds:[c] -> ps:[d]
+      -> {v:FilingRows a b c d |
+           (filingRowsComplete v <=> (len ns == len fs && len ns == len ds && len ns == len ps))
+        && (filingRowsComplete v => (filingRowCount v == len ns
+             && rowAccessions v == ns && rowForms v == fs
+             && rowDates v == ds && rowDocuments v == ps))}
+      / [len ns] @-}
+alignFilingRows :: [a] -> [b] -> [c] -> [d] -> FilingRows a b c d
+alignFilingRows [] [] [] [] = FilingEnd
+alignFilingRows (n:ns) (f:fs) (d:ds) (p:ps) =
+  FilingRow n f d p (alignFilingRows ns fs ds ps)
+alignFilingRows _ _ _ _ = FilingMismatch
 
 archiveUrl :: Cik -> Text -> Text -> Parser (Maybe Text)
 archiveUrl cik acc document

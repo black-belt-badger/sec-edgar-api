@@ -48,6 +48,16 @@ spec = describe "offline filing alignment" $ do
     bytes <- fixture "submissions-same-day.json"
     filings <- either (fail . show) pure (strict cik bytes)
     diagnose cik bytes `shouldBe` Right (map Right filings)
+  it "rejects a null cell or missing key in any required column" $ do
+    Just cik <- pure (parseCik "123")
+    (issuer, columns) <- sameDayColumns
+    let check key = do
+          cells <- either fail pure (parseEither (.: key) columns)
+          [first, _, lastCell] <- pure cells
+          let nullCell = KeyMap.insert key (toJSON [first, Null, lastCell]) columns
+          strict cik (envelope issuer nullCell) `shouldSatisfy` invalidPayload
+          strict cik (envelope issuer (KeyMap.delete key columns)) `shouldSatisfy` invalidPayload
+    mapM_ check ["accessionNumber", "form", "filingDate", "primaryDocument"]
   it "refuses the whole payload when lengths, required keys or issuer are uncertain" $ do
     Just cik <- pure (parseCik "123")
     short <- fixture "submissions-misaligned.json"

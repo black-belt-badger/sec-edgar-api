@@ -23,15 +23,20 @@ API-04.r1	Operations.lookupTicker	Prefix BRK or leading space before BRK.B	NoMat
 API-04.r1	Operations.prepareTickerTable	Repeated folded key and CIK	One candidate per CIK	Ambiguity from duplicate title	OperationsSpec
 API-04.r1	Operations.lookupTicker	Same symbol, two CIKs	AmbiguousMatch	First row wins	OperationsSpec
 API-04.r1	Operations.prepareTickerTable	Valid row alongside malformed required row	Reject table	Silent omission	OperationsSpec
-API-05.r1	Operations.prepareSubmissions	Valid recent rows with files absent	Recent rows only	Require history or fetch files	OperationsSpec
-API-05.r1	Operations.prepareSubmissions	Wrong root issuer	InvalidPayload	Return another issuer's rows	OperationsSpec
-API-06.r1	Internal.parseFilingRows	Four aligned arrays including same-day amendments	Positional source order	Sort, deduplicate or lose suffix	FilingAlignmentSpec
-API-06.r1	Internal.parseFilingRows	Short final column	Reject entire payload	Partial prefix	FilingAlignmentSpec
-API-07.r1	Operations.prepareSubmissionsIndex	Explicit empty files array	Empty list	Historical GET	OperationsSpec
-API-07.r1	Operations.prepareSubmissionsIndex	Missing files or wrong issuer in later descriptor	Reject whole index	Treat as empty or skip	OperationsSpec
-API-07.r1	Operations.prepareSubmissionsIndex	Repeated valid descriptors	Ordered names	Reorder or infer completeness	OperationsSpec
-API-08.r1	Operations.prepareHistoricalFile	Advertised top-level rows without echoed CIK	Use original issuer	Require echoed CIK	OperationsSpec
-API-08.r1	Operations.prepareHistoricalFile	Contradictory CIK	Reject rows	Assume identity	OperationsSpec
+API-05.r1	Operations.prepareSubmissions	Valid recent rows with files absent, null, non-array or a bad later descriptor	Recent rows only and one prepared root GET	Require or interpret historical descriptors	OperationsSpec (runtime)
+API-05.r1	Internal.checkFiler	Wrong root issuer including with four empty columns	InvalidPayload	Return another issuer's rows	OperationsSpec (runtime)
+API-06.r1	Internal.alignFilingRows	Four aligned typed lists	Complete result with exact row count and original column projections	Drop, permute or change cells	Liquid refinement; filing-document-counterexample and filing-order-counterexample
+API-06.r1	Internal.alignFilingRows	Any unequal typed column lengths	Result ends with a mismatch	Accept a truncated prefix	Liquid refinement; filing-truncation-counterexample
+API-06.r1	Internal.parseFilingRows	Four aligned JSON arrays including empty, repeated and same-day rows	Positional source order with original values	Sort, deduplicate or lose amendment suffix	OperationsSpec and bounded Submissions replay (runtime)
+API-06.r1	Internal.parseFilingRows	Short column, null cell or missing key	Reject entire payload	Partial prefix or defaulted cell	OperationsSpec and FilingAlignmentSpec (runtime)
+API-06.r1	Internal.parseFilingRows	Invalid accession in an aligned prefix followed by a short column	Accession diagnostic and no rows	Report the later failure first or return rows	OperationsSpec (runtime)
+API-07.r1	Operations.prepareSubmissionsIndex	Explicit empty files array	Empty advertised list	Historical GET	OperationsSpec (runtime)
+API-07.r1	Operations.prepareSubmissionsIndex	Missing, null or non-array files or a malformed later descriptor	Reject whole index	Treat as empty or skip	OperationsSpec (runtime)
+API-07.r1	Operations.prepareSubmissionsIndex	Wrong root issuer or bad advertised filename including wrong issuer or non-ASCII suffix digits	Reject whole index	Accept a foreign issuer or unsafe filename	OperationsSpec (runtime)
+API-07.r1	Operations.prepareSubmissionsIndex	Repeated valid descriptors	Ordered names including duplicates	Reorder or deduplicate	OperationsSpec (runtime)
+API-08.r1	Operations.prepareHistoricalFile	Advertised top-level rows without echoed CIK or with matching echo	GET for exact filename and ordered rows using original issuer	Require echoed CIK or substitute the accession prefix	OperationsSpec (runtime)
+API-08.r1	Operations.prepareHistoricalFile	Contradictory or null CIK	Reject rows	Assume identity despite the echo	OperationsSpec (runtime)
+API-08.r1	Operations.prepareHistoricalFile	404, malformed JSON or misaligned historical columns	Status error, InvalidJson or InvalidPayload respectively	Return partial or defaulted history	OperationsSpec (runtime)
 API-09.r2	Internal.parseFilingRows	Blank primary with valid accession	Keep filing, no URL	Drop filing	DocumentIndexSpec
 API-09.r2	Internal.parseFilingRows	Unsafe segment or invalid accession	Reject payload	Build candidate URL	FilingsSpec
 API-09.r2	Internal.parseFilingRows	Recorded 829224 ownership filing	Directory 17283, prefixed filename	Force subject directory	DocumentIndexSpec
