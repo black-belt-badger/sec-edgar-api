@@ -214,6 +214,17 @@ The checker mutates the production method, swaps the routing inputs, excludes
 control must report `UNSAFE` with a refinement mismatch at the expected
 implementation site.
 
+## Pass 3 · Request preparation and response classification
+
+The [bounded Quint model and offline replay](../../design/request-response/README.md)
+cover API-01.r1 and API-02.r2 in the existing Quint and Hspec lanes.
+Model checks cover 12 concrete request targets and 60 status/decoder-class
+cases, with reachable trigger and fault controls. Hspec runs the same IDs
+through the public operations using the existing fixture inputs. The
+throwing-body checks observe non-evaluation at the Haskell boundary.
+See the linked case tables for the distinctions between model and runtime
+evidence. The Pass 2 refinements and their controls still apply.
+
 ## Pass 2 · Submissions and filing alignment
 
 [Internal.parseFilingRows](../../src/SEC/Edgar/Internal.hs) reads the four
