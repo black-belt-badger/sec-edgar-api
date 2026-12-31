@@ -89,7 +89,8 @@ main = do
     ["--submissions-history"] -> checkSubmissionsHistory
     ["--xbrl"] -> checkXbrl
     ["--document-index"] -> checkDocumentIndex
-    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history | --xbrl | --document-index]"
+    ["--complete-submission"] -> checkCompleteSubmission
+    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history | --xbrl | --document-index | --complete-submission]"
 
 checkSubmissions :: IO ()
 checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
@@ -394,4 +395,92 @@ checkDocumentIndex = withCompiledModel "design/document-index/DocumentIndex.qnt"
 
     parseState :: Value -> Parser (Text, Bool, Value)
     parseState = withObject "document index state" $ \fields ->
+      (,,) <$> fields .: "input" <*> fields .: "done" <*> fields .: "result"
+
+checkCompleteSubmission :: IO ()
+checkCompleteSubmission = withCompiledModel "design/complete-submission/CompleteSubmission.qnt" $ \model -> do
+  result <- check model "init" "step" ["operationContract"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 78 52 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(start, fault, caseId, good, bad) -> do
+    unless (good /= bad) $ die ("Indistinguishable complete-submission control: " ++ fault)
+    allowed <- trace model start "step" "unfinished" caseId good
+    faulty <- trace model start fault "operationContract" caseId bad
+    putStrLn ("Reachable " ++ Text.unpack caseId ++ " (unfinished) and rejected " ++ fault ++
+              " (operationContract), both TLC exit 12")
+    LBS.putStrLn (encode (object ["allowed" .= allowed, "faulty" .= faulty]))
+  putStrLn "All complete submission checks passed"
+  where
+    controls :: [(String, String, Text, Value, Value)]
+    controls =
+      [ ("statusInit", "wrongStatus", "fetch-status", output "UnsuccessfulStatus" "404" [] [] [], incomplete)
+      , ("partialInit", "wrongPartial", "fetch-partial", incomplete, original)
+      , ("sizeInit", "wrongSize", "fetch-short", incomplete, bytes flat flat flat "count-one" "space-fill-short")
+      , ("documentInit", "wrongDocument", "fetch-document", invalid "unexpected SEC-DOCUMENT accession",
+          bytes foreignAcc flat flat "count-one" "space-fill")
+      , ("headerInit", "wrongHeader", "fetch-header", invalid "missing SEC-HEADER",
+          bytes flat foreignAcc flat "count-one" "space-fill")
+      , ("accessionInit", "wrongAccession", "fetch-accession", invalid "unexpected header accession",
+          bytes flat flat foreignAcc "count-one" "space-fill")
+      , ("positiveInit", "wrongPositive", "fetch-count", invalid "decimal field out of range",
+          bytes flat flat flat "count-zero" "space-fill")
+      , ("opaqueInit", "wrongEnumeration", "fetch-opaque", original, invalid "expected DOCUMENT or end of submission")
+      , ("countInit", "wrongCount", "parse-count-long", refused "document count mismatch", parsed [a, b] [])
+      , ("orderInit", "wrongOrder", "parse-order", parsed [a, b] [], parsed [b, a] [])
+      , ("duplicateInit", "wrongDuplicate", "parse-duplicate", refused "duplicate sequence", parsed [a, a] [])
+      , ("laterInit", "wrongLater", "parse-unclosed-text", refused "ambiguous TEXT boundary", parsed [a] [])
+      , ("sliceInit", "wrongWrapped", "slice-exact", parsed [a, b] [b],
+          parsed [normalized 7 [], normalized 3 optional] [normalized 3 optional])
+      , ("sliceInit", "wrongPayload", "slice-exact", parsed [a, b] [b],
+          parsed [withPage 7 [], withPage 3 optional] [withPage 3 optional])
+      , ("gapInit", "wrongGap", "slice-gap", parsed [a, b] [], parsed [a, b] [a])
+      , ("trailerInit", "wrongTrailer", "slice-signed-no-end", refused "unexpected submission trailer", parsed [a] [a])
+      ]
+
+    flat = "0000021344-96-000006"
+    foreignAcc = "0000021344-96-000007"
+    original = bytes flat flat flat "count-one" "space-fill"
+    bytes doc hdr reported count fill = output "Bytes" "" [doc, hdr, reported, count, "opaque-00-ff", fill] [] []
+    invalid message = output "InvalidPayload" message [] [] []
+    refused message = output "Left" message [] [] []
+    parsed = output "Parsed" "" []
+
+    a = document 7 [] "indent-end-document-crlf" payload
+    b = document 3 optional "indent-end-document-crlf" payload
+    normalized n fields = document n fields "end-document-lf" payload
+    withPage n fields = document n fields "indent-end-document-crlf" (payload ++ page)
+    optional = ["filename-lf", "description-lf"]
+    payload = ["opaque-ff-crlf", "nul-lf", "dash-lf"]
+    page = ["blank-lf", "page-lf"]
+
+    document :: Int -> [Text] -> Text -> [Text] -> Value
+    document n fields ending text = object
+      [ "sequence" .= n, "form" .= ("EX-10" :: Text)
+      , "filename" .= ["ex.txt" :: Text | "filename-lf" `elem` fields]
+      , "description" .= ["Second exhibit" :: Text | "description-lf" `elem` fields]
+      , "wrapped" .= (["document-crlf", "ex-10-lf", "sequence-" <> Text.pack (show n) <> "-lf"] ++
+                      fields ++ ["text-crlf"] ++ payload ++ ["indent-end-text-crlf"] ++ page ++ [ending])
+      , "payload" .= text
+      ]
+
+    output :: Text -> Text -> [Text] -> [Value] -> [Value] -> Value
+    output kind diagnostic body docs selected = object
+      ["kind" .= kind, "diagnostic" .= diagnostic, "body" .= body, "documents" .= docs, "selected" .= selected]
+
+    trace :: Model -> String -> String -> String -> Text -> Value -> IO Value
+    trace model start next property caseId expected = do
+      result <- check model start next [property]
+      requireViolation property result
+      bytesJSON <- maybe (reject result) pure (traceJSON result)
+      states <- either die pure (eitherDecodeStrict' bytesJSON >>= parseEither traceStates)
+      observed <- either die pure (traverse (parseEither parseState) states)
+      case (states, observed) of
+        ([_, terminal], [(before, False, initial), (after, True, final)])
+          | before == caseId && after == caseId
+            && initial == output "Pending" "" [] [] [] && final == expected -> pure terminal
+        _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+
+    parseState :: Value -> Parser (Text, Bool, Value)
+    parseState = withObject "complete submission state" $ \fields ->
       (,,) <$> fields .: "input" <*> fields .: "done" <*> fields .: "result"
