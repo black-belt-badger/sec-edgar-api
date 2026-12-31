@@ -3,6 +3,8 @@
 module OperationsSpec (spec) where
 
 import Control.Monad (forM_)
+import Data.Aeson (Value(..), eitherDecode, encode, object, toJSON, (.=))
+import qualified Data.Aeson.KeyMap as KeyMap
 import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy.Char8 as Bytes
 import Data.List (isInfixOf, sort)
@@ -20,7 +22,7 @@ import EdgarData
 import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
 import Network.HTTP.Types.Header (hUserAgent)
 import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status404, status429)
-import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
+import SEC.Edgar (Cik, Filing, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
 import qualified SubmissionHistory as History
 import Test.Hspec
@@ -317,6 +319,8 @@ spec = do
       decode "0000829224-20-000001" "../unsafe" `shouldSatisfy`
         invalidPayloadContaining "invalid archive document path"
 
+  submissionsHistoryReplay
+
   describe "company concept" $ do
     it "runs the documented Assets example and keeps all five comparative filings" $ do
       cik <- starbucksCik
@@ -587,6 +591,114 @@ spec = do
             other -> other
       observed `shouldSatisfy` isInvalidJson
       isInvalidJson faulty `shouldBe` False
+
+-- Case IDs mirror the bounded SubmissionsHistory model. Expected projections
+-- below are literal observations of the fixtures, independent of the model.
+submissionsHistoryReplay :: Spec
+submissionsHistoryReplay = describe "Pass 3 Submissions history replay" $ do
+  let first, second :: Text
+      first = "CIK0000000123-submissions-001.json"
+      second = "CIK0000000123-submissions-002.json"
+      advertised = Just . toJSON . map (\name -> object ["name" .= (name :: Text)])
+      emptyFiles = advertised []
+      invalidName name = advertised [first, name]
+      badLater = Just (toJSON [object ["name" .= first], object []])
+      rows = Just recentReplayRows
+      indexRows names = Just (recentReplayRows, names)
+      rootCases =
+        [ ("files-empty", emptyFiles, rows, indexRows [])
+        , ("files-missing", Nothing, rows, Nothing)
+        , ("files-null", Just Null, rows, Nothing)
+        , ("files-object", Just (object []), rows, Nothing)
+        , ("bad-later", badLater, rows, Nothing)
+        , ("foreign-name", invalidName "CIK0000829224-submissions-002.json", rows, Nothing)
+        , ("short-name", invalidName "CIK0000000123-submissions-02.json", rows, Nothing)
+        , ("unicode-name", invalidName "CIK0000000123-submissions-００２.json", rows, Nothing)
+        , ("duplicates", advertised [second, first, second], rows, indexRows [second, first, second])
+        , ("wrong-root", emptyFiles, Nothing, Nothing)
+        , ("wrong-empty-root", emptyFiles, Nothing, Nothing)
+        , ("empty-recent", emptyFiles, Just [], Just ([], []))
+        , ("short-recent", emptyFiles, Nothing, Nothing)
+        ]
+  forM_ rootCases $ \(caseId, files, recentExpected, indexExpected) -> context caseId $ do
+    let withRoot check = do
+          Just cik <- pure (parseCik "123")
+          check cik =<< rootReplayBody caseId files
+        expectRoot = expectGet "data.sec.gov" "/submissions/CIK0000000123.json"
+    it "recent" $ withRoot $ \cik body -> do
+      let operation = prepareSubmissions cik
+      expectRoot (operationRequest operation)
+      expectReplay recentExpected (map replayRow <$> interpretResponse operation status200 body)
+    it "index" $ withRoot $ \cik body -> do
+      let operation = prepareSubmissionsIndex cik
+          observe index = (map replayRow (indexRecent index), map historicalFileName (indexFiles index))
+      expectRoot (operationRequest operation)
+      expectReplay indexExpected (observe <$> interpretResponse operation status200 body)
+  let historyCases =
+        [ ("echo-absent", Nothing, Just historicalReplayRows)
+        , ("echo-match", Just (String "0000829224"), Just historicalReplayRows)
+        , ("echo-wrong", Just (String "123"), Nothing)
+        , ("echo-null", Just Null, Nothing)
+        , ("short-history", Nothing, Nothing)
+        , ("nested-history", Nothing, Nothing)
+        ]
+  forM_ historyCases $ \(caseId, echo, expected) -> context caseId $ it "historical" $ do
+    Just cik <- pure (parseCik "829224")
+    root <- fixture "submissions-history.json"
+    index <- decoded (prepareSubmissionsIndex cik) root
+    [_, advertisedFile] <- pure (indexFiles index)
+    let operation = prepareHistoricalFile advertisedFile
+    expectGet "data.sec.gov" "/submissions/CIK0000829224-submissions-002.json" (operationRequest operation)
+    raw <- case caseId of
+      "nested-history" -> pure root
+      "short-history" -> fixture "submissions-history-short.json"
+      _ -> fixture "CIK0000829224-submissions-002.json"
+    body <- case echo of
+      Nothing -> pure raw
+      Just value -> do
+        Object fields <- requireRight (eitherDecode raw)
+        pure (encode (Object (KeyMap.insert "cik" value fields)))
+    expectReplay expected (map replayRow <$> interpretResponse operation status200 body)
+
+rootReplayBody :: String -> Maybe Value -> IO Bytes.ByteString
+rootReplayBody caseId files = do
+  let filename = if caseId == "short-recent" then "submissions-misaligned.json" else "submissions-same-day.json"
+  Object root <- requireRight . eitherDecode =<< fixture filename
+  Just (Object filings) <- pure (KeyMap.lookup "filings" root)
+  let recent = if caseId `elem` ["empty-recent", "wrong-empty-root"]
+        then KeyMap.insert "recent" (object
+          [key .= ([] :: [Text]) | key <- ["accessionNumber", "form", "filingDate", "primaryDocument"]]) filings
+        else filings
+      withFiles = maybe (KeyMap.delete "files" recent) (\value -> KeyMap.insert "files" value recent) files
+      issuer = if caseId `elem` ["wrong-root", "wrong-empty-root"]
+        then KeyMap.insert "cik" (String "0000829224") root
+        else root
+  pure (encode (Object (KeyMap.insert "filings" (Object withFiles) issuer)))
+
+type ReplayRow = (Text, Text, Day, Maybe Text)
+
+replayRow :: Filing -> ReplayRow
+replayRow filing = (accession filing, form filing, filedOn filing, documentUrl filing)
+
+recentReplayRows, historicalReplayRows :: [ReplayRow]
+recentReplayRows =
+  [ ("0000000123-24-000002", "10-K/A", day,
+      Just "https://www.sec.gov/Archives/edgar/data/123/000000012324000002/amended.htm")
+  , ("0000000123-24-000001", "10-K", day,
+      Just "https://www.sec.gov/Archives/edgar/data/123/000000012324000001/annual.htm")
+  , ("0000000123-24-000003", "8-K", day, Nothing)
+  ]
+  where day = fromGregorian 2024 11 20
+historicalReplayRows =
+  [ ("0000000123-20-000002", "10-K/A", day,
+      Just "https://www.sec.gov/Archives/edgar/data/829224/000000012320000002/amended.htm")
+  , ("0000829224-20-000001", "10-K", day, Nothing)
+  ]
+  where day = fromGregorian 2020 11 20
+
+expectReplay :: (Eq a, Show a) => Maybe a -> Either OperationError a -> Expectation
+expectReplay Nothing observed = observed `shouldSatisfy` isInvalidPayload
+expectReplay (Just expected) observed = observed `shouldBe` Right expected
 
 checkJsonCase :: (Eq a, Show a) => Bool -> Status -> (Either OperationError a -> Bool)
   -> Operation a -> Bytes.ByteString -> Expectation

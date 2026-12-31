@@ -173,3 +173,110 @@ calendar validation, the accession and safe-path grammars, URL formatting
 and error diagnostics. The Haskell examples check concrete values including
 the final URL strings. The finite search does not establish equivalence to
 the Haskell implementation or cover arbitrary response lengths.
+
+## Pass 3 operation and history cases
+
+[SubmissionsHistory.qnt](SubmissionsHistory.qnt) covers API-05.r1 through
+API-08.r1 under the [approved Draft 3](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8237293983)
+and [carried-forward Draft 2](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8201869646).
+Both Submissions models run in the existing head and merge model jobs.
+Model inputs stay in the Git checkout.
+
+```sh
+EXPECTED_SHA="$(git rev-parse HEAD)" ./ci/check-submissions --submissions-history
+```
+
+The operation model starts with successful HTTP and syntactically valid
+JSON. It uses normalized issuer identities and typed cell values from
+the offline fixtures. It takes the existing same-day rows, empty columns
+and short document column as representative inputs to the operation
+decisions. An aligned input returns complete rows in column order. A
+short column clears the result, even if a prefix could be assembled.
+The original [row model](Submissions.qnt) exercises the wider cross
+product and the stepwise rejection of an accumulated prefix.
+
+| Operations | Case IDs | Expected observations |
+| --- | --- | --- |
+| Recent and index | `files-empty`, `files-missing`, `files-null`, `files-object` | Recent succeeds on all four. The index accepts the explicit empty array. |
+| Recent and index | `bad-later`, `foreign-name`, `short-name`, `unicode-name` | Recent returns its complete rows. The index rejects all four, including the valid first descriptor. |
+| Recent and index | `duplicates` | Both return the same recent rows. The index returns 002, 001, 002 in that order. |
+| Recent and index | `wrong-root`, `wrong-empty-root`, `empty-recent`, `short-recent` | A wrong issuer and a short document column reject the whole result. Matching issuer and four empty columns succeed. |
+| Historical | `echo-absent`, `echo-match`, `echo-wrong`, `echo-null` | The GET keeps the second advertised filename. An absent or matching echo allows both rows. A wrong or null echo rejects the whole result. |
+| Historical | `short-history`, `nested-history` | A short document column or root-shaped body rejects the whole result. |
+
+Each root case runs both operations for CIK 123 against a bounded echo of
+123 or 829224. Descriptor lists have zero to three entries. Filename
+inputs represent the padded issuer and suffix code points with the fixed
+`CIK…-submissions-….json` framing. A missing descriptor name is a
+separate invalid entry. The history cases select the second descriptor
+from the ordered 829224 fixture index. The first historical accession
+starts with 123, so using the accession prefix would change its document
+URL. The model checks the exact target basename under the fixed
+`/submissions/` directory, each projected row's values and document
+issuer, and whether the whole result succeeds. The public replay also
+checks concrete GET fields and full document URL strings.
+
+The full bounded check expects 32 initial cases, 15 successful results and
+17 payload rejections. Each initial state has one successor, and each
+terminal state repeats unchanged. This gives 96 generated states, 64
+distinct states and an empty queue. These are expected TLC counts. The
+test driver requires completion and the exact counts.
+
+For each control the runner selects a case from the full input domain.
+It requires a two-state trace ending in the predicted case and result,
+with TLC exit 12 and the named invariant violation for each trace. The
+allowed transition violates `unfinished`. The faulty transition violates
+`operationContract`.
+
+| Allowed case | Fault that must be detected |
+| --- | --- |
+| Recent with `files-missing` | Apply the index's metadata requirement. |
+| Index with `wrong-empty-root` | Bypass the issuer check for empty rows. |
+| Recent with `short-recent` | Publish the two-row prefix. |
+| Index with `files-null` | Treat null as an empty array. |
+| Index with `bad-later` | Skip the malformed later descriptor. |
+| Index with `foreign-name` | Allow a filename for another issuer. |
+| Index with `duplicates` | Retain only the first occurrence of each name. |
+| Historical with `echo-match` | Request the first advertised filename. |
+| Historical with `echo-absent` | Require an echoed CIK. |
+| Historical with `echo-null` | Ignore the echoed CIK. |
+| Historical with `short-history` | Publish one row from the unequal columns. |
+| Historical with `echo-absent` | Use the accession prefix for the document issuer. |
+
+The ["Pass 3 Submissions history replay" Hspec group](../../test/OperationsSpec.hs)
+runs each of the 32 cases at HTTP 200. It uses the two original Submissions
+fixtures, the history index and its second response, and the short history
+fixture. The group supplies metadata variants locally and checks expected
+observations written independently of the model evaluator.
+
+```sh
+stack --system-ghc --no-install-ghc --lock-file error-on-write test \
+  --test-arguments='--seed=9124 --match="Pass 3 Submissions history replay"'
+```
+
+The existing `offline filing alignment` Hspec group removes each required
+column key and replaces a middle cell in each column with null. Both
+changes fail the whole recent payload. The `submissions` group checks that
+an invalid accession in the prefix wins over a later length mismatch.
+These are runtime witnesses for JSON cell types and diagnostic priority.
+The existing history tests also cover 404, malformed JSON and invalid
+historical accessions and paths. The separate request/response model and
+replay retain the numeric status boundaries and error classification.
+
+### Worker measurements
+
+The offline candidate replay used GHC 9.10.3 and Cabal 3.16.1.0 with the
+checked-in maintainer plan. The 32 matched examples and the complete 215
+example suite passed with seed 9124 in 0.02 s and 0.19 s elapsed,
+respectively. The original 17,838-input replay took 0.49 s and its
+row-order control took 0.46 s.
+
+Quint 0.35.1 with the TypeScript backend and seed 66 visited all 32 distinct
+case IDs among 512 retained traces in 2.39 s elapsed. The simulator reached
+all 12 allowed control endpoints and the 12 corresponding faulty endpoints
+in 31.66 s across separate invocations. The tools-only Stack profile
+uses Stack 3.11.1, Java 21 (21.0.13.1 on the worker) and Apalache 0.62.4 with
+its bundled TLC. The worker's pinned runner compiled against the cached
+package. The sandbox denied Pantry writes through Stack and denied the
+runner's local compiler socket. Exhaustive TLC and Liquid receipts apply
+to the coordinator's committed candidate.
