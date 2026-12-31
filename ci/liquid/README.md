@@ -285,6 +285,32 @@ link evidence ends at the prepared operation's index result. Fetching the
 complete text and interpreting its header or document bytes are separate
 behaviors.
 
+## Pass 2 · Complete submission fetch and extraction
+
+The public operation passes the numeric HTTP status, the length of the
+caller-supplied decoded bytes and the indexed size to `completeResponseSize`.
+Its refinement admits exactly status 200 and equal lengths.
+`complete-status-counterexample` admits 206 and
+`complete-size-counterexample` admits a short body. The helper takes
+numbers. The tests exercise their connection to the HTTP status, lazy
+ByteString length and index row. They also check that a 404 with a
+truncated body yields the outer unsuccessful-status error.
+
+`parseSubmission` applies `checkDocumentCount` to the list returned by
+the collector after the closing markers. Its refinement requires a
+successful result exactly when the declared count equals the list length,
+and requires that result to contain the same list. The checker separately
+accepts too few documents (`submission-count-counterexample`) and drops the
+entire list on successful count validation (`submission-result-counterexample`).
+Each mutation must change the implementation and fail at the changed
+line with a Liquid Type Mismatch.
+
+| Requirement | Offline evidence and boundary |
+| --- | --- |
+| API-17 | `DocumentIndexSpec` uses the recorded index with a synthetic body of the advertised size. It checks the GET, 200 and exact byte equality, 206, one-byte-short and one-byte-long bodies, and failures at each accession check and a zero count. The successful body lacks document blocks and fails full extraction. Runtime evidence covers header validation and original-byte return. The caller supplies decoded bytes and performs HTTP transport. |
+| API-18 | `SubmissionSpec` checks source order using sequences 7 and 3 of the same type. A valid first block followed by a duplicate, truncated or nested block yields a diagnostic with no partial result. The count proof starts with the collected list. Header and boundary recognition, sequence uniqueness, and reversal of the collector's accumulator have runtime witnesses. |
+| API-19 | `SubmissionSpec` checks a missing sequence in a gap and exact block and TEXT bytes, including indented markers, a page label after TEXT, mixed endings, opaque bytes and dash escaping. The historical envelope is framing. `ReplaySubmission.hs` separately checks 104 wrapped slices, TEXT lengths and present-sequence selection against 18 hash-checked recordings. The synthetic witness checks TEXT content byte for byte. |
+
 ## Pass 2 · Company Concept, Company Facts and Frames
 
 `parseFramePeriod` passes the input's code points to `validFrameCode`.

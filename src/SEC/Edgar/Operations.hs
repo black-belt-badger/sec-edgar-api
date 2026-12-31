@@ -204,11 +204,16 @@ prepareCompleteSubmissionIndex filing = Operation (requestTo "www.sec.gov" (enco
 prepareCompleteSubmission :: CompleteSubmissionLink -> Operation Lazy.ByteString
 prepareCompleteSubmission (CompleteSubmissionLink acc route size) =
   Operation (requestTo "www.sec.gov" (encodeUtf8 route)) $ \status bytes ->
-    if status /= status200 || toInteger (Lazy.length bytes) /= size
+    if not (completeResponseSize (statusCode status) (toInteger (Lazy.length bytes)) size)
       then Left (InvalidPayload "incomplete submission response")
       else case checkSubmissionHeader acc bytes of
         Left err -> Left (InvalidPayload err)
         Right () -> Right bytes
+
+{-@ completeResponseSize :: code:Int -> actual:Integer -> indexed:Integer
+      -> {v:Bool | v <=> (code == 200 && actual == indexed)} @-}
+completeResponseSize :: Int -> Integer -> Integer -> Bool
+completeResponseSize code actual indexed = code == 200 && actual == indexed
 
 submissionsRoot :: Cik -> (Value -> Parser a) -> Operation a
 submissionsRoot cik = dataApi ("/submissions/" <> cikPath cik <> ".json")
