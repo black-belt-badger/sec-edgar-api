@@ -201,9 +201,11 @@ run_context() {
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
       ((count > 0)) || fail 'CIK refinements reported no constraints'
       for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample \
-          leading-zero-counterexample parse-suffix-counterexample; do
+          leading-zero-counterexample parse-suffix-counterexample \
+          raw-width-counterexample ascii-digit-counterexample zero-cik-counterexample; do
         fault=$work/$control
         mkdir "$fault"
+        diagnostic=
         case $control in
           cik-counterexample)
             edit='/^numericCikInRange n = /s/n <= 9999999999/n < 9999999999/'
@@ -229,6 +231,21 @@ run_context() {
             edit="/^stripCikZeros digits@/,+2s/otherwise = digits/otherwise = '1' : rest/"
             changed="  | otherwise = '1' : rest"
             ;;
+          raw-width-counterexample)
+            edit='/^  | null input || length input > 10 /s/length input > 10/length input > 11/'
+            changed='  | null input || length input > 11 || not (allCikAsciiDigits input) = Nothing'
+            # The relaxed guard is diagnosed where it permits a successful result.
+            diagnostic='  | otherwise = Just unpadded'
+            ;;
+          ascii-digit-counterexample)
+            edit='/^allCikAsciiDigits (c : rest) =$/,+2s/code <= 57/code <= 58/'
+            changed='  in 48 <= code && code <= 58 && allCikAsciiDigits rest'
+            diagnostic='  let code = ord c'
+            ;;
+          zero-cik-counterexample)
+            edit='/^  | null unpadded = Nothing$/s/Nothing/Just unpadded/'
+            changed='  | null unpadded = Just unpadded'
+            ;;
         esac
         sed "$edit" "$file" > "$fault/Internal.hs"
         grep -Fxq "$changed" "$fault/Internal.hs" || fail "fault was not injected for $control"
@@ -238,7 +255,7 @@ run_context() {
         fi
         grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
           grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
-          grep -Fq "$changed" "$fault/check.log" || fail "wrong failure for $control"
+          grep -Fq "${diagnostic:-$changed}" "$fault/check.log" || fail "wrong failure for $control"
         echo "Rejected $control at the modified implementation"
       done
     fi

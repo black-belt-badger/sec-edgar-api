@@ -46,8 +46,12 @@ spec = do
       parseCik "0001020300" `shouldBe` Just normalized
       renderCik normalized `shouldBe` "0001020300"
       parseCik "00001020300" `shouldBe` Nothing
-    it "rejects zero, excessive length and non-ASCII digits" $
-      map parseCik ["", "000", "-1", "12345678901", "１２３"] `shouldBe` replicate 5 Nothing
+    it "accepts only positive identifiers of one to ten ASCII digits" $ do
+      map (fmap renderCik . parseCik) ["1", "0000000001", "9999999999"]
+        `shouldBe` map Just ["0000000001", "0000000001", "9999999999"]
+      let invalid = ["", "0", "0000000000", "00000000001", "99999999999",
+                     "+1", "-1", " 1", "1\n", "1/", "1:", "１２３", "١", "1٢"]
+      map parseCik invalid `shouldBe` map (const Nothing) invalid
 
 -- Sample each width equally so comparisons regularly span different lengths.
 cikNumber :: Gen Integer
