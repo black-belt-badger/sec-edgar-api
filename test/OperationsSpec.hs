@@ -16,8 +16,9 @@ import EdgarData
   ( annualReport2024, conceptExample, factsExample, frameSource, framesExample
   , submissionsExample, tickerExample
   )
-import Network.HTTP.Client (Request, host, method, path, port, queryString, secure)
-import Network.HTTP.Types.Status (status200, status404, status429)
+import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
+import Network.HTTP.Types.Header (hUserAgent)
+import Network.HTTP.Types.Status (mkStatus, status200, status206, status404, status429)
 import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
 import qualified SubmissionHistory as History
@@ -42,6 +43,13 @@ spec = do
       lookupTicker "ä" table `shouldBe` NoMatch
       lookupTicker "Ä" table `shouldSatisfy` isUnique
       lookupTicker " BRK.B" table `shouldBe` NoMatch
+    it "folds A and Z inside a symbol while preserving adjacent punctuation and non-ASCII" $ do
+      table <- decoded prepareTickerTable $ tickerRows
+        ["\"1\":{\"cik_str\":7,\"ticker\":\"@AZ[\\u00c4\",\"title\":\"Issuer\"}"]
+      Just cik <- pure (parseCik "7")
+      lookupTicker "@az[Ä" table `shouldBe` UniqueMatch (Issuer cik "@AZ[Ä" "Issuer")
+      mapM_ (\ticker -> lookupTicker ticker table `shouldBe` NoMatch)
+        ["`az[Ä", "@az{Ä", "@az[ä"]
     it "finds a unique filer when duplicate rows all have the same CIK" $ do
       table <- decoded prepareTickerTable $ tickerRows
         ["\"17\":{\"cik_str\":8,\"ticker\":\"ABC\",\"title\":\"First\"}"
@@ -53,9 +61,10 @@ spec = do
         let lookupIn = fmap (lookupTicker "BrK.B") .
               interpretResponse prepareTickerTable status200 . tickerRows
         in lookupIn rows == lookupIn collision && either (const False) isCollision (lookupIn rows)
-    it "rejects a malformed row CIK" $
-      interpretResponse prepareTickerTable status200
-        "{\"7\":{\"cik_str\":1.5,\"ticker\":\"A\",\"title\":\"A\"}}"
+    it "rejects the whole table when a required row is malformed" $
+      interpretResponse prepareTickerTable status200 (tickerRows
+        ["\"1\":{\"cik_str\":7,\"ticker\":\"A\",\"title\":\"A\"}"
+        ,"\"7\":{\"cik_str\":1.5,\"ticker\":\"B\",\"title\":\"B\"}"])
         `shouldSatisfy` isInvalidPayload
 
     it "accepts the numeric CIK endpoints and rejects integers outside them" $ do
@@ -365,8 +374,17 @@ spec = do
 
   describe "offline response errors" $ do
     it "checks the HTTP status before trying to decode JSON" $
-      interpretResponse prepareTickerTable status404 "<html>missing</html>"
-        `shouldBe` Left (UnsuccessfulStatus status404)
+      interpretResponse prepareTickerTable status429 "<html>rate limited</html>"
+        `shouldBe` Left (UnsuccessfulStatus status429)
+    it "does not evaluate the body at either unsuccessful boundary or on rate limiting" $
+      mapM_ (\status -> interpretResponse prepareTickerTable status (error "body evaluated")
+        `shouldBe` Left (UnsuccessfulStatus status))
+        [mkStatus 199 "Below success", mkStatus 300 "Above success", status429]
+    it "delegates both success endpoints and 206 to the JSON decoder" $ do
+      bytes <- fixture "company_tickers.json"
+      (_, Right expected) <- pure (tickerExample status200 bytes)
+      mapM_ (\status -> snd (tickerExample status bytes) `shouldBe` Right expected)
+        [mkStatus 200 "Synthetic OK", status206, mkStatus 299 "Last success"]
     it "distinguishes malformed successful JSON from a wrong payload shape" $ do
       interpretResponse prepareTickerTable status200 "{"
         `shouldSatisfy` isInvalidJson
@@ -377,9 +395,10 @@ fixture :: FilePath -> IO Bytes.ByteString
 fixture name = Bytes.readFile ("examples/responses/" ++ name)
 
 expectGet :: ByteString -> ByteString -> Request -> Expectation
-expectGet destination route request =
+expectGet destination route request = do
   (method request, secure request, host request, port request, path request, queryString request)
     `shouldBe` ("GET", True, destination, 443, route, "")
+  lookup hUserAgent (requestHeaders request) `shouldBe` Nothing
 
 requireRight :: Show e => Either e a -> IO a
 requireRight = either (fail . show) pure

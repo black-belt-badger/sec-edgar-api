@@ -259,6 +259,48 @@ run_context() {
         echo "Rejected $control at the modified implementation"
       done
     fi
+    if [[ $context == lib && $mod == SEC.Edgar.Operations ]]; then
+      ((count > 0)) || fail 'operation refinements reported no constraints'
+      for control in get-method-counterexample get-routing-counterexample \
+          response-status-counterexample ticker-fold-counterexample; do
+        fault=$work/$control
+        mkdir "$fault"
+        case $control in
+          get-method-counterexample)
+            edit='/^getTarget destination route = /s/"GET"/"PUT"/'
+            changed='getTarget destination route = GetTarget "PUT" True destination 443 route'
+            diagnostic=$changed
+            ;;
+          get-routing-counterexample)
+            edit='/^getTarget destination route = /s/destination 443 route/route 443 destination/'
+            changed='getTarget destination route = GetTarget "GET" True route 443 destination'
+            diagnostic=$changed
+            ;;
+          response-status-counterexample)
+            edit='/^  | 200 <= code && code <= 299 = decoded$/s/299/298/'
+            changed='  | 200 <= code && code <= 298 = decoded'
+            diagnostic='  | otherwise = unsuccessful'
+            ;;
+          ticker-fold-counterexample)
+            edit='/^  | 65 <= code && code <= 90 = code + 32$/s/<= 90/< 90/'
+            changed='  | 65 <= code && code < 90 = code + 32'
+            diagnostic='  | otherwise = code'
+            ;;
+        esac
+        sed "$edit" "$file" > "$fault/Operations.hs"
+        grep -Fxq "$changed" "$fault/Operations.hs" &&
+          ! cmp -s "$file" "$fault/Operations.hs" || fail "fault was not injected for $control"
+        # Keep the library interfaces on GHC's home-module search path.
+        printf '%q ' ghc "${flags[@]}" -ohi "$fault/Operations.hi" "$fault/Operations.hs" > "$fault/command"
+        if ghc "${flags[@]}" -ohi "$fault/Operations.hi" "$fault/Operations.hs" > "$fault/check.log" 2>&1; then
+          fail "incorrect implementation accepted for $control"
+        fi
+        grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
+          grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
+          grep -Fq "| $diagnostic" "$fault/check.log" || fail "wrong failure for $control"
+        echo "Rejected $control at the expected implementation site"
+      done
+    fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
       tee -a "$out/receipts.tsv"
   done < "$profile/modules.tsv"
@@ -313,4 +355,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during verification'
-echo 'Activation and CIK refinement checks complete. Omitted standalone edgar-data detected.'
+echo 'Activation, CIK and operation refinement checks complete. Omitted standalone edgar-data detected.'

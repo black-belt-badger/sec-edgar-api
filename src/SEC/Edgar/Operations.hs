@@ -35,8 +35,9 @@ import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KeyMap
 import Data.Aeson.Types (Object, Parser, Value, parseEither)
 import Data.ByteString (ByteString)
+import qualified Data.ByteString.Char8 as Char8
 import qualified Data.ByteString.Lazy as Lazy
-import Data.Char (isAsciiUpper, toLower)
+import Data.Char (chr, ord)
 import Data.List.NonEmpty (NonEmpty(..))
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
@@ -46,7 +47,7 @@ import qualified Data.Text as T
 import Data.Text.Encoding (encodeUtf8)
 import Data.Time.Calendar (Day)
 import Network.HTTP.Client (Request, defaultRequest, host, method, path, port, secure)
-import Network.HTTP.Types.Status (Status, status200, statusIsSuccessful)
+import Network.HTTP.Types.Status (Status, status200, statusCode)
 import Network.HTTP.Types.URI (urlEncode)
 import SEC.Edgar (Cik, Filing, accession, renderCik)
 import SEC.Edgar.Submission.Header (checkSubmissionHeader)
@@ -72,9 +73,15 @@ operationRequest (Operation request _) = request
 -- | Reject unsuccessful HTTP statuses before examining the body. For a
 -- successful status, apply the operation's decoder and identity checks.
 interpretResponse :: Operation a -> Status -> Lazy.ByteString -> Either OperationError a
-interpretResponse (Operation _ parser) status bytes
-  | not (statusIsSuccessful status) = Left (UnsuccessfulStatus status)
-  | otherwise = parser status bytes
+interpretResponse (Operation _ parser) status bytes =
+  selectResponse (statusCode status) (Left (UnsuccessfulStatus status)) (parser status bytes)
+
+{-@ selectResponse :: code:Int -> unsuccessful:a -> decoded:a
+      -> {v:a | if 200 <= code && code <= 299 then v = decoded else v = unsuccessful} @-}
+selectResponse :: Int -> a -> a -> a
+selectResponse code unsuccessful decoded
+  | 200 <= code && code <= 299 = decoded
+  | otherwise = unsuccessful
 
 get :: ByteString -> ByteString -> (Value -> Parser a) -> Operation a
 get destination route parser = Operation (requestTo destination route) $ \_ bytes -> do
@@ -82,8 +89,24 @@ get destination route parser = Operation (requestTo destination route) $ \_ byte
   either (Left . InvalidPayload) Right (parseEither parser value)
 
 requestTo :: ByteString -> ByteString -> Request
-requestTo destination route = defaultRequest
-  { method = "GET", secure = True, host = destination, port = 443, path = route }
+requestTo destination route =
+  case getTarget destination route of
+    GetTarget verb tls authority service resource -> defaultRequest
+      { method = Char8.pack verb, secure = tls, host = authority, port = service, path = resource }
+
+{-@ data GetTarget = GetTarget
+      { getVerb :: {v:String | v = "GET"}
+      , getTls :: {v:Bool | v}
+      , getAuthority :: ByteString
+      , getPort :: {v:Int | v = 443}
+      , getPath :: ByteString
+      } @-}
+data GetTarget = GetTarget String Bool ByteString Int ByteString
+
+{-@ getTarget :: destination:ByteString -> route:ByteString
+      -> {v:GetTarget | getAuthority v = destination && getPath v = route} @-}
+getTarget :: ByteString -> ByteString -> GetTarget
+getTarget destination route = GetTarget "GET" True destination 443 route
 
 dataApi :: ByteString -> (Value -> Parser a) -> Operation a
 dataApi = get "data.sec.gov"
@@ -132,7 +155,14 @@ lookupTicker ticker (TickerTable table) =
     first : second : rest -> AmbiguousMatch (first :| (second : rest))
 
 foldTicker :: Text -> Text
-foldTicker = T.map (\c -> if isAsciiUpper c then toLower c else c)
+foldTicker = T.map (chr . foldTickerCode . ord)
+
+{-@ foldTickerCode :: code:Int
+      -> {v:Int | if 65 <= code && code <= 90 then v = code + 32 else v = code} @-}
+foldTickerCode :: Int -> Int
+foldTickerCode code
+  | 65 <= code && code <= 90 = code + 32
+  | otherwise = code
 
 -- | Require the requested CIK and aligned recent accession, form, filing date
 -- and primary document columns. Preserve the row order in @filings.recent@.
