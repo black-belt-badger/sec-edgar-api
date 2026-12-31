@@ -199,21 +199,31 @@ run_context() {
     ' "$out/$mod.interface" >> "$out/exports.tsv"
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
-      ((count > 0)) || fail 'numeric CIK refinement reported no constraints'
-      fault=$work/cik-counterexample
-      mkdir "$fault"
-      sed '/^numericCikInRange n = /s/n <= 9999999999/n < 9999999999/' "$file" > "$fault/Internal.hs"
-      grep -Fxq 'numericCikInRange n = 1 <= n && n < 9999999999' "$fault/Internal.hs" ||
-        fail 'numeric CIK fault was not injected'
-      printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/command"
-      if ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
-        fail 'numeric CIK guard accepted an off-by-one implementation'
-      fi
-      grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
-        grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
-        grep -Fq 'numericCikInRange n = 1 <= n && n < 9999999999' "$fault/check.log" ||
-        fail 'wrong failure for the numeric CIK counterexample'
-      echo 'Numeric CIK refinement rejected the off-by-one implementation'
+      ((count > 0)) || fail 'CIK refinements reported no constraints'
+      for control in cik-counterexample padding-counterexample; do
+        fault=$work/$control
+        mkdir "$fault"
+        case $control in
+          cik-counterexample)
+            edit='/^numericCikInRange n = /s/n <= 9999999999/n < 9999999999/'
+            changed='numericCikInRange n = 1 <= n && n < 9999999999'
+            ;;
+          padding-counterexample)
+            edit='/^  | otherwise = replicate (10 - width)/s/(10 - width)/(9 - width)/'
+            changed="  | otherwise = replicate (9 - width) '0' ++ digits"
+            ;;
+        esac
+        sed "$edit" "$file" > "$fault/Internal.hs"
+        grep -Fxq "$changed" "$fault/Internal.hs" || fail "fault was not injected for $control"
+        printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/command"
+        if ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
+          fail "off-by-one implementation accepted for $control"
+        fi
+        grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
+          grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
+          grep -Fq "$changed" "$fault/check.log" || fail "wrong failure for $control"
+        echo "Rejected $control at the modified implementation"
+      done
     fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
       tee -a "$out/receipts.tsv"
@@ -269,4 +279,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during verification'
-echo 'Activation and numeric CIK refinement checks complete. Omitted standalone edgar-data detected.'
+echo 'Activation and CIK refinement checks complete. Omitted standalone edgar-data detected.'

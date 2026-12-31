@@ -135,3 +135,19 @@ conversion, padding, textual parsing, and caller behavior have ordinary test
 coverage. A ticker associated with the wrong issuer could still satisfy
 the numeric refinement. `OperationsSpec` exercises both inclusive endpoints
 and out-of-range values through the public offline ticker operation.
+
+## Pass 2 · CIK padding width
+
+`renderCik` uses the private `padCikDigits` helper between Text unpacking
+and packing. The checked character-list result has length ten whenever the
+input has at most ten characters, and preserves the length of longer inputs.
+The opaque public CIK parser admits at most ten ASCII digits before removing
+leading zeros. The one-short control changes the actual padding count from
+ten minus the input width to nine minus the width and requires a refinement
+error on that implementation.
+
+The refinement checks length. It leaves the zero character, preserved suffix,
+Text conversion and parser boundary to ordinary checks. `FilingsSpec`
+compares the public output at each of the ten valid input widths and checks
+the existing round-trip and rejection cases. A different fill character
+could satisfy the width refinement while failing the public output check.
