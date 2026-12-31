@@ -2,6 +2,7 @@
 
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
+  , cikPaddingSpec
   , Filing, accession, form, filedOn, documentUrl, filingIssuer, archiveDirectory, legacyIndexPath, withDocumentUrl
   , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
@@ -50,12 +51,28 @@ parseCik input
 renderCik :: Cik -> Text
 renderCik (Cik number) = T.pack (padCikDigits (T.unpack number))
 
-{-@ padCikDigits :: digits:[Char] -> {out:[Char] | len out == (if len digits <= 10 then 10 else len digits)} @-}
+-- The model describes a prefix of exactly n zeros followed by the same suffix.
+-- It is exported only from this hidden module for the refinement.
+{-@ reflect cikPaddingSpec @-}
+{-@ cikPaddingSpec :: n:Nat -> String -> String / [n] @-}
+cikPaddingSpec :: Int -> String -> String
+cikPaddingSpec n suffix
+  | n == 0 = suffix
+  | otherwise = '0' : cikPaddingSpec (n - 1) suffix
+
+{-@ ple prependCikZeros @-}
+{-@ prependCikZeros :: n:Nat -> suffix:String
+      -> {out:String | len out == n + len suffix && out == cikPaddingSpec n suffix} / [n] @-}
+prependCikZeros :: Int -> String -> String
+prependCikZeros n suffix
+  | n == 0 = suffix
+  | otherwise = '0' : prependCikZeros (n - 1) suffix
+
+{-@ padCikDigits :: digits:[Char]
+      -> {out:[Char] | len out == (if len digits <= 10 then 10 else len digits)
+                    && out == cikPaddingSpec (if len digits < 10 then 10 - len digits else 0) digits} @-}
 padCikDigits :: String -> String
-padCikDigits digits
-  | width >= 10 = digits
-  | otherwise = replicate (10 - width) '0' ++ digits
-  where width = length digits
+padCikDigits digits = prependCikZeros (max 0 (10 - length digits)) digits
 
 -- | A validated filing from Submissions. Use the accessors in
 -- "SEC.Edgar" to inspect the row.

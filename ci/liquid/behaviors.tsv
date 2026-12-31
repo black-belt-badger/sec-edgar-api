@@ -8,6 +8,7 @@ API-03.r1	Internal.parseCik	2 and 0000000002	Same positive CIK	Distinct map keys
 API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits	Nothing	Accepted CIK	OperationsSpec
 API-03.r1	Internal.renderCik	CIKs 10 and 2	Ten positions, unpadded lexical Ord	Numeric Ord	OperationsSpec
 API-03.r1	Internal.padCikDigits	CIK widths 1 through 10	Length ten and leading zeros with the original suffix	One-short padding or incorrect fill	FilingsSpec and padding-counterexample/check.log
+API-03.r1	Internal.prependCikZeros	Exact zero prefix and unchanged digit suffix	Content equals the reflected padding model	Same-width wrong fill or altered suffix	fill-counterexample and suffix-counterexample
 API-03.r1	Internal.numericCikInRange	Numeric CIK at or outside the inclusive bounds	Accept 1 through 9999999999	Reject maximum or admit zero	OperationsSpec and cik-counterexample/check.log
 API-04.r1	Operations.lookupTicker	AC-M vs AC.M, query ac-m	Whole ASCII-folded match	Punctuation folding	OperationsSpec
 API-04.r1	Operations.lookupTicker	No matching symbol	NoMatch	Prefix match	OperationsSpec
