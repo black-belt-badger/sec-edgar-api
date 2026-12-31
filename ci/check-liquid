@@ -279,7 +279,9 @@ run_context() {
     if [[ $context == lib && $mod == SEC.Edgar.Operations ]]; then
       ((count > 0)) || fail 'operation refinements reported no constraints'
       for control in get-method-counterexample get-routing-counterexample \
-          response-status-counterexample ticker-fold-counterexample; do
+          response-status-counterexample ticker-fold-counterexample \
+          measurement-dates-counterexample frame-quarter-counterexample \
+          frame-trailing-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         case $control in
@@ -302,6 +304,21 @@ run_context() {
             edit='/^  | 65 <= code && code <= 90 = code + 32$/s/<= 90/< 90/'
             changed='  | 65 <= code && code < 90 = code + 32'
             diagnostic='  | otherwise = code'
+            ;;
+          measurement-dates-counterexample)
+            edit='/^makeMeasurement (Just start) end value = /s/Duration start end/Duration end start/'
+            changed='makeMeasurement (Just start) end value = Measurement (Duration end start) value'
+            diagnostic=$changed
+            ;;
+          frame-quarter-counterexample)
+            edit='/^validFrameQuarter quarter = /s/quarter <= 52/quarter <= 53/'
+            changed='validFrameQuarter quarter = 49 <= quarter && quarter <= 53'
+            diagnostic=$changed
+            ;;
+          frame-trailing-counterexample)
+            changed='validFrameSuffix [tag, q, ending, _] = tag == 81 && validFrameQuarter q && ending == 73'
+            edit="/^validFrameSuffix _ = False$/i $changed"
+            diagnostic=$changed
             ;;
         esac
         sed "$edit" "$file" > "$fault/Operations.hs"
