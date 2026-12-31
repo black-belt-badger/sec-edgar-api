@@ -86,7 +86,8 @@ main = do
     [] -> checkSubmissions
     ["--request-response"] -> checkRequestResponse
     ["--cik-ticker"] -> checkCikTicker
-    _ -> die "Usage: check-submissions [--request-response | --cik-ticker]"
+    ["--submissions-history"] -> checkSubmissionsHistory
+    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history]"
 
 checkSubmissions :: IO ()
 checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
@@ -206,3 +207,70 @@ checkCikTickerTrace model step property caseId answer = do
     parseCikNumber = withObject "CIK number" $ \fields ->
       (\billions remainder -> billions * 1000000000 + remainder)
         <$> fields .: "billions" <*> fields .: "remainder"
+
+type HistoryResult = (Text, Text, [Text], [Text], [Text])
+
+checkSubmissionsHistory :: IO ()
+checkSubmissionsHistory = withCompiledModel "design/submissions/SubmissionsHistory.qnt" $ \model -> do
+  result <- check model "init" "step" ["operationContract"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 96 64 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(start, fault, caseId, operation, good, bad) -> do
+    allowed <- checkHistoryTrace model start "step" "unfinished" caseId operation good
+    faulty <- checkHistoryTrace model start fault "operationContract" caseId operation bad
+    putStrLn ("Reachable " ++ Text.unpack caseId ++ "/" ++ Text.unpack operation ++ " and rejected " ++ fault)
+    LBS.putStrLn (encode (object ["allowed" .= allowed, "faulty" .= faulty]))
+  putStrLn "All Submissions history checks passed"
+  where
+    controls :: [(String, String, Text, Text, HistoryResult, HistoryResult)]
+    controls =
+      [ ("recentInit", "wrongRecent", "files-missing", "recent", recent [], rootError)
+      , ("identityInit", "wrongIdentity", "wrong-empty-root", "index", rootError, success root [] [] [])
+      , ("recentShapeInit", "wrongRecentShape", "short-recent", "recent", rootError,
+          success root (take 2 recentNumbers) ["123", "123"] [])
+      , ("arrayInit", "wrongArray", "files-null", "index", rootError, recent [])
+      , ("laterInit", "wrongLater", "bad-later", "index", rootError, recent [first])
+      , ("nameInit", "wrongName", "foreign-name", "index", rootError, recent [first, older])
+      , ("orderInit", "wrongOrder", "duplicates", "index", recent [second, first, second], recent [second, first])
+      , ("targetInit", "wrongTarget", "echo-match", "historical", historical older "829224",
+          historical "CIK0000829224-submissions-001.json" "829224")
+      , ("optionalInit", "wrongOptional", "echo-absent", "historical", historical older "829224", refused older)
+      , ("echoInit", "wrongEcho", "echo-null", "historical", refused older, historical older "829224")
+      , ("historyShapeInit", "wrongHistoryShape", "short-history", "historical", refused older,
+          success older ["0000000123-20-000002"] ["829224"] [])
+      , ("optionalInit", "wrongUrl", "echo-absent", "historical", historical older "829224", historical older "123")
+      ]
+    root = "CIK0000000123.json"
+    first = "CIK0000000123-submissions-001.json"
+    second = "CIK0000000123-submissions-002.json"
+    older = "CIK0000829224-submissions-002.json"
+    recentNumbers = ["0000000123-24-000002", "0000000123-24-000001", "0000000123-24-000003"]
+    recent = success root recentNumbers ["123", "123", ""]
+    historical file issuer = success file ["0000000123-20-000002", "0000829224-20-000001"] [issuer, ""] []
+    success file numbers issuers names = ("Success", file, numbers, issuers, names)
+    rootError = refused root
+    refused file = ("InvalidPayload", file, [], [], [])
+
+checkHistoryTrace :: Model -> String -> String -> String -> Text -> Text -> HistoryResult -> IO Value
+checkHistoryTrace model start step property caseId operation expected = do
+  result <- check model start step [property]
+  requireViolation property result
+  trace <- maybe (reject result) pure (traceJSON result)
+  states <- either die pure (eitherDecodeStrict' trace >>= parseEither traceStates)
+  observed <- either die pure (traverse (parseEither parseState) states)
+  case states of
+    [_, terminal] | observed ==
+      [ ((caseId, operation), False, ("Pending", "", [], [], []))
+      , ((caseId, operation), True, expected)
+      ] -> pure terminal
+    _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+  where
+    parseState = withObject "Submissions history state" $ \fields -> do
+      c <- fields .: "input" >>= withObject "operation case" (\x -> (,) <$> x .: "id" <*> x .: "operation")
+      done <- fields .: "done"
+      result <- fields .: "result" >>= withObject "operation result" (\output -> do
+        rows <- output .: "rows" >>= traverse (withObject "filing row" (\r -> (,) <$> r .: "number" <*> r .: "issuer"))
+        (,,,,) <$> output .: "kind" <*> output .: "filename"
+          <*> pure (map fst rows) <*> pure (map snd rows) <*> output .: "names")
+      pure (c, done, result)
