@@ -4,11 +4,13 @@ module DocumentIndexSpec (spec) where
 
 import Control.Monad (forM_, unless)
 import Data.Aeson (encode, object, (.=))
+import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy as L
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
-import Network.HTTP.Client (host, method, path, secure)
+import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
+import Network.HTTP.Types.Header (hUserAgent)
 import Network.HTTP.Types.Status (status200, status206, status404)
 import SEC.Edgar
 import SEC.Edgar.Operations
@@ -36,10 +38,9 @@ spec = describe "legacy primary documents" $ do
       old `shouldNotBe` target
       documentUrl filing `shouldBe` Just ("https://www.sec.gov" <> target)
       Just op <- pure (preparePrimaryDocumentIndex filing)
-      let req = operationRequest op
-      (method req, secure req, host req, path req) `shouldBe`
-        ("GET", True, "www.sec.gov", encodeUtf8 (directory issuer <> acc <> "-index.htm"))
-      fmap documentUrl (interpretResponse op status200 html) `shouldBe` Right (documentUrl filing)
+      expectArchiveGet (encodeUtf8 (directory issuer <> acc <> "-index.htm")) (operationRequest op)
+      forM_ [status200, status206] $ \status ->
+        fmap documentUrl (interpretResponse op status html) `shouldBe` Right (documentUrl filing)
       interpretResponse op status404 html `shouldBe` Left (UnsuccessfulStatus status404)
   it "requires a unique matching sequence, document, accession and issuer" $ do
     let acc = "0000021344-00-000024"
@@ -87,10 +88,21 @@ spec = describe "legacy primary documents" $ do
     filing <- row "21344" acc "10-K405" "1996-03-14" ""
     html <- indexBytes acc
     let op = prepareCompleteSubmissionIndex filing
+    expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
+      (operationRequest op)
     Right link <- pure (interpretResponse op status200 html)
     completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
     interpretResponse op status206 html `shouldSatisfy` invalid
-    interpretResponse (prepareCompleteSubmission link) status200 "truncated" `shouldSatisfy` invalid
+    let download = prepareCompleteSubmission link
+        header = "<SEC-DOCUMENT>0000021344-96-000006.txt\n" <>
+          "<SEC-HEADER>0000021344-96-000006.hdr.sgml\nACCESSION NUMBER: 0000021344-96-000006\n" <>
+          "PUBLIC DOCUMENT COUNT: 1\n</SEC-HEADER>\n"
+        -- Use the recorded index byte count with a synthetic checked header.
+        bytes = header <> L.replicate (528013 - L.length header) 32
+    expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest download)
+    interpretResponse download status200 bytes `shouldBe` Right bytes
+    interpretResponse download status206 bytes `shouldSatisfy` invalid
+    interpretResponse download status200 "truncated" `shouldSatisfy` invalid
   it "checks the complete-text row and advertised participant for a subject filing" $ do
     let acc = "0000017283-01-000271"
     filing <- row "829224" acc "SC 13G/A" "2001-02-12" "0001.txt"
@@ -107,6 +119,12 @@ spec = describe "legacy primary documents" $ do
   where
     invalid (Left (InvalidPayload _)) = True
     invalid _ = False
+
+expectArchiveGet :: ByteString -> Request -> IO ()
+expectArchiveGet route request = do
+  (method request, secure request, host request, port request, path request, queryString request)
+    `shouldBe` ("GET", True, "www.sec.gov", 443, route, "")
+  lookup hUserAgent (requestHeaders request) `shouldBe` Nothing
 
 indexBytes :: Text -> IO L.ByteString
 indexBytes acc = L.readFile ("test/fixtures/filing-index/" <> T.unpack acc <> ".htm")

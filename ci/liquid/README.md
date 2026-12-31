@@ -112,13 +112,13 @@ to its declared filenames. Its requested-issuer rule does not cover the
 recorded subject 829224 and owner 17283. Individual index size, wrapped
 block length and text length remain distinct.
 
-This pass checks plugin execution only. Zero reported constraints are
-possible. Behavior rows are obligations for subsequent work, with no
-domain proof claimed here. Other matrix compilers, the opt-in LTS 25.3
+Activation checks plugin execution. Zero reported constraints are possible.
+The Pass 2 sections below identify the domain refinements actually checked.
+Other matrix compilers, the opt-in LTS 25.3
 plan, generated Cabal modules, third-party code and external shell tools
 are outside this profile. Record failed, stale or absent checks as gaps.
 The next handoff is Client activation, subject to maintainer review of
-the API evidence. Meaningful refinements follow the family activation pass.
+the API evidence.
 
 ## Pass 2 · Numeric CIK guard
 
@@ -194,3 +194,22 @@ after ASCII nine, or accept an all-zero result. The contract treats
 `ord` as the code-point operation and checks comparisons on its result.
 `FilingsSpec` exercises the public conversion boundary, including the
 eleven-character cutoff, non-ASCII digits and the positive endpoints.
+
+## Pass 2 · Operation requests, responses and ticker keys
+
+[Operations](../../src/SEC/Edgar/Operations.hs) stays in the existing library
+context in [modules.tsv](modules.tsv). The API-01, API-02 and API-04 rows of
+[behaviors.tsv](behaviors.tsv) identify the proof and replay sites.
+
+| Public boundary and source owner | Evidence | Residual gap |
+| --- | --- | --- |
+| `operationRequest` extracts the request in `Operation`. `prepareTickerTable` uses `get` directly. `prepareSubmissions` and `prepareSubmissionsIndex` use `submissionsRoot`. `prepareHistoricalFile`, `prepareCompanyConcept`, `prepareCompanyFacts` and `prepareFrame` use `dataApi` and `get`. Their routes use `cikPath`, the validated historical filename, or the applicable `conceptPath`, `segment`, unit and period handling. | `getTarget` checks GET, TLS, port 443 and exact forwarding of the supplied authority and path. `OperationsSpec` inspects the final requests. | The proof starts with the supplied authority and route. Host literals, path building and escaping, `Char8.pack`, `requestTo`'s http-client record, query defaults and absent User-Agent are exercised at the public boundary. The Client or caller owns transport and identity. |
+| `preparePrimaryDocumentIndex`, `prepareCompleteSubmissionIndex` and `prepareCompleteSubmission` use `requestTo` directly. The routes come from `Internal.legacyIndexPath`, `Internal.archiveDirectory` and the path bound in `CompleteSubmissionLink` respectively. | The same `getTarget` refinement and full request assertions in `DocumentIndexSpec`. | Archive routing and index interpretation rely on runtime fixtures. |
+| `interpretResponse` extracts `statusCode` and delegates selection to `selectResponse`. | The refinement checks which argument is returned for every code. `OperationsSpec` supplies bodies that throw if evaluated on 199, 300 and 429, and exercises 200, 206 and 299. | Extraction from http-types' `Status` and non-evaluation of the rejected body are runtime observations. |
+| `get` maps Aeson decoding failure to `InvalidJson` and parser failure to `InvalidPayload`. `preparePrimaryDocumentIndex` passes successful statuses to `DocumentIndex.resolveIndex`. The two complete operations require exactly 200 before applying `DocumentIndex.completeLink` or the size and `Submission.Header.checkSubmissionHeader` checks. | `OperationsSpec` distinguishes malformed JSON from wrong shape and issuer. `DocumentIndexSpec` exercises valid primary index HTML on 206 and valid inputs rejected on 206 by both complete decoders. | Aeson, schema and identity checks, HTML, and complete byte/header validation have their own runtime evidence. |
+| `prepareTickerTable` traverses required issuer rows, including `Internal.parseNumericCik`, and builds the two-level index. `lookupTicker` classifies the results by the number of issuers. Both use `foldTicker`. | `foldTickerCode` checks that exactly ASCII A through Z are translated by 32 and every other code is preserved. `OperationsSpec` checks whole keys, punctuation, non-ASCII, repeated CIKs, distinct-CIK ambiguity and whole-table rejection when a row is bad. | The proof covers code-point arithmetic. `ord`, `chr`, `Text.map`, Aeson row traversal, key equality and Map grouping have runtime witnesses. The contract leaves the duplicate row's displayed title unspecified. |
+
+The checker mutates the production method, swaps the routing inputs, excludes
+299 from success and excludes Z from folding in separate copies. Each
+control must report `UNSAFE` with a refinement mismatch at the expected
+implementation site.

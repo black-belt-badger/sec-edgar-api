@@ -1,9 +1,14 @@
 ID	Owner	Input or event	Expected observation	Forbidden observation	Witness
-API-01.r1	Operations.operationRequest	Prepare a ticker GET	HTTPS, www.sec.gov, company_tickers.json	Transport or automatic identity	OperationsSpec
-API-02.r2	Operations.interpretResponse	429 with HTML	UnsuccessfulStatus	Body error wins	OperationsSpec
-API-02.r2	Operations.interpretResponse	200 with invalid JSON	InvalidJson	Schema error	OperationsSpec
-API-02.r2	Operations.interpretResponse	200 with wrong issuer or invalid index	InvalidPayload	InvalidJson or success	DocumentIndexSpec
-API-02.r2	Operations.interpretResponse	206 on complete operation	InvalidPayload	Accept a partial response	DocumentIndexSpec
+API-01.r1	Operations.getTarget	Prepare a request for the supplied authority and route	GET, TLS, port 443, authority and path forwarded exactly	Wrong method or swapped routing	get-method-counterexample and get-routing-counterexample
+API-01.r1	Operations.operationRequest	Prepare ticker, data and archive requests	HTTPS GET to each expected authority and path with no User-Agent	Transport, wrong route or automatic identity	OperationsSpec and DocumentIndexSpec
+API-02.r2	Operations.selectResponse	Codes outside or inside the closed interval 200–299	Select the status error or decoder result respectively	Reject 299 or select the decoder on failure	response-status-counterexample and OperationsSpec
+API-02.r2	Operations.interpretResponse	429 with HTML or 199, 300 or 429 with a body that throws if forced	UnsuccessfulStatus without evaluating the body	Body error wins	OperationsSpec
+API-02.r2	Operations.get	200 with invalid JSON	InvalidJson	Schema error	OperationsSpec
+API-02.r2	Operations.get	200 with wrong JSON shape or issuer	InvalidPayload	InvalidJson or success	OperationsSpec
+API-02.r2	Operations.get	206 with valid ticker JSON	Decoder success	Globally reject 206	OperationsSpec
+API-02.r2	Operations.preparePrimaryDocumentIndex	206 with valid index, or 200 with invalid index	Decoder success on the valid input, InvalidPayload on the bad index	Globally reject 206 or classify HTML as JSON	DocumentIndexSpec
+API-02.r2	Operations.prepareCompleteSubmissionIndex	206 with an otherwise valid complete index	InvalidPayload	Accept a partial response	DocumentIndexSpec
+API-02.r2	Operations.prepareCompleteSubmission	206 with matching header and byte length	InvalidPayload	Accept a partial response	DocumentIndexSpec
 API-03.r1	Internal.parseCik	2 and 0000000002	Same positive CIK	Distinct map keys	FilingsSpec
 API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits	Nothing	Accepted CIK	FilingsSpec
 API-03.r1	Internal.parseCikDigits	Positive ASCII input at widths 1 and 10; raw width 11, punctuation or zero	Accept exactly positive 1–10 digit ASCII input	Accept 11 digits, colon or zero	FilingsSpec and raw-width-counterexample and ascii-digit-counterexample and zero-cik-counterexample
@@ -12,11 +17,12 @@ API-03.r1	Internal.renderCik	CIKs 10 and 2	Ten positions, unpadded lexical Ord	N
 API-03.r1	Internal.padCikDigits	CIK widths 1 through 10	Length ten and leading zeros with the original suffix	One-short padding or incorrect fill	FilingsSpec and padding-counterexample/check.log
 API-03.r1	Internal.prependCikZeros	Exact zero prefix and unchanged digit suffix	Content equals the reflected padding model	Same-width wrong fill or altered suffix	fill-counterexample and suffix-counterexample
 API-03.r1	Internal.numericCikInRange	Numeric CIK at or outside the inclusive bounds	Accept 1 through 9999999999	Reject maximum or admit zero	OperationsSpec and cik-counterexample/check.log
-API-04.r1	Operations.lookupTicker	AC-M vs AC.M, query ac-m	Whole ASCII-folded match	Punctuation folding	OperationsSpec
-API-04.r1	Operations.lookupTicker	No matching symbol	NoMatch	Prefix match	OperationsSpec
-API-04.r1	Operations.lookupTicker	Repeated key and CIK	UniqueMatch	Ambiguity from duplicate title	OperationsSpec
+API-04.r1	Operations.foldTickerCode	ASCII A–Z, adjacent punctuation and non-ASCII	Translate exactly A–Z by 32	Exclude Z or alter a code outside A–Z	ticker-fold-counterexample and OperationsSpec
+API-04.r1	Operations.foldTicker	BRK-B vs BRK.B, query brk-b; mixed ASCII and Ä	Whole ASCII-folded key, preserving punctuation and non-ASCII	Punctuation folding or Unicode case folding	OperationsSpec
+API-04.r1	Operations.lookupTicker	Prefix BRK or leading space before BRK.B	NoMatch	Prefix match or trimming	OperationsSpec
+API-04.r1	Operations.prepareTickerTable	Repeated folded key and CIK	One candidate per CIK	Ambiguity from duplicate title	OperationsSpec
 API-04.r1	Operations.lookupTicker	Same symbol, two CIKs	AmbiguousMatch	First row wins	OperationsSpec
-API-04.r1	Operations.prepareTickerTable	Malformed required row	Reject table	Silent omission	OperationsSpec
+API-04.r1	Operations.prepareTickerTable	Valid row alongside malformed required row	Reject table	Silent omission	OperationsSpec
 API-05.r1	Operations.prepareSubmissions	Valid recent rows with files absent	Recent rows only	Require history or fetch files	OperationsSpec
 API-05.r1	Operations.prepareSubmissions	Wrong root issuer	InvalidPayload	Return another issuer's rows	OperationsSpec
 API-06.r1	Internal.parseFilingRows	Four aligned arrays including same-day amendments	Positional source order	Sort, deduplicate or lose suffix	FilingAlignmentSpec
