@@ -16,7 +16,7 @@ import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status
 import SEC.Edgar
 import SEC.Edgar.Operations
 import SEC.Edgar.Submission (parseSubmission)
-import Test.Hspec (Spec, context, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldSatisfy)
+import Test.Hspec (Spec, context, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldSatisfy)
 
 -- Issuer, accession, form, filing date and archive owner from the ledger.
 cases :: [(Text, Text, Text, Text, Text)]
@@ -31,7 +31,8 @@ cases =
 spec :: Spec
 spec = describe "legacy primary documents" $ do
   forM_ cases $ \(issuer, acc, typ, date, owner) ->
-    it ("matches the recorded sequence-1 index href for " <> T.unpack acc) $ do
+    let witness = if issuer == "829224" then "[ownership] [primary-owner] " else ""
+    in it (witness <> "matches the recorded sequence-1 index href for " <> T.unpack acc) $ do
       filing <- row issuer acc typ date "0001.txt"
       html <- indexBytes acc
       let directory cik = "/Archives/edgar/data/" <> cik <> "/" <> T.filter (/= '-') acc <> "/"
@@ -42,63 +43,91 @@ spec = describe "legacy primary documents" $ do
       Just op <- pure (preparePrimaryDocumentIndex filing)
       expectArchiveGet (encodeUtf8 (directory issuer <> acc <> "-index.htm")) (operationRequest op)
       forM_ [status200, status206] $ \status ->
-        fmap documentUrl (interpretResponse op status html) `shouldBe` Right (documentUrl filing)
+        fmap (\f -> (accession f, documentUrl f)) (interpretResponse op status html)
+          `shouldBe` Right (acc, documentUrl filing)
       interpretResponse op status404 html `shouldBe` Left (UnsuccessfulStatus status404)
-  it "requires a unique matching sequence, document, accession and issuer" $ do
+  context "requires a unique matching sequence, document, accession and issuer" $ do
     let acc = "0000021344-00-000024"
-    filing <- row "21344" acc "10-Q" "2000-07-27" "0001.txt"
-    Just op <- pure (preparePrimaryDocumentIndex filing)
-    html <- decodeUtf8 . L.toStrict <$> indexBytes acc
-    let reject before after = do
-          unless (before `T.isInfixOf` html) (expectationFailure "fixture mutation missed")
-          interpretResponse op status200 (L.fromStrict (encodeUtf8 (T.replace before after html)))
-            `shouldSatisfy` invalid
-    reject ">1</td>" ">8</td>"
-    reject ">2</td>" ">1</td>"
-    reject ">10-Q</td>" ">EX-99</td>"
-    reject ">0001.txt</a>" ">unrelated</a>"
-    reject ">0001.txt</a>" "></a>0001.txt"
-    reject ("</strong> " <> acc) "</strong> 0000021344-00-000023"
-    reject "0000021344 (see all" "0000000007 (see all"
-    reject "/data/21344/" "/data/7/"
-    reject "000002134400000024/" "000002134400000023/"
-    reject "000024-0001.txt" "000024-0002.txt"
-    reject "000024-0001.txt" "000024.txt"
-  it "resolves a new accession only with matching index evidence" $ do
+        mutations =
+          [ ("primary-no-sequence", ">1</td>", ">8</td>")
+          , ("primary-duplicate", ">2</td>", ">1</td>")
+          , ("primary-form", ">10-Q</td>", ">EX-99</td>")
+          , ("primary-label", ">0001.txt</a>", ">unrelated</a>")
+          , ("primary-anchor", ">0001.txt</a>", "></a>0001.txt")
+          , ("primary-header", "</strong> " <> acc, "</strong> 0000021344-00-000023")
+          , ("primary-company-link", "0000021344 (see all", "0000000007 (see all")
+          , ("primary-participant", "/data/21344/", "/data/7/")
+          , ("primary-folder", "000002134400000024/", "000002134400000023/")
+          , ("primary-filename", "000024-0001.txt", "000024-0002.txt")
+          , ("primary-unprefixed-mismatch", "000024-0001.txt", "000024.txt")
+          ]
+    forM_ mutations $ \(label, before, after) ->
+      it label $ do
+        (op, bytes) <- primaryIndexFixture
+        expectArchiveGet "/Archives/edgar/data/21344/000002134400000024/0000021344-00-000024-index.htm"
+          (operationRequest op)
+        html <- replaceIndex before after bytes
+        let observed = interpretResponse op status200 html
+        if label == "primary-duplicate" || label == "primary-no-sequence"
+          then observed `shouldBe` Left (InvalidPayload "missing or ambiguous filing index sequence 1")
+          else observed `shouldSatisfy` invalid
+  context "resolves a new accession only with matching index evidence" $ do
     let old = "0000021344-00-000024"
         new = "0000021344-00-000025"
-    filing <- row "21344" new "10-Q" "2000-07-27" "0001.txt"
-    let prefix = "https://www.sec.gov/Archives/edgar/data/21344/000002134400000025/"
-    documentUrl filing `shouldBe` Just (prefix <> "0001.txt")
-    Just op <- pure (preparePrimaryDocumentIndex filing)
-    html <- decodeUtf8 . L.toStrict <$> indexBytes old
-    let changed = T.replace "000002134400000024" "000002134400000025" (T.replace old new html)
-        readIndex = fmap documentUrl . interpretResponse op status200 . L.fromStrict . encodeUtf8
-    readIndex changed `shouldBe` Right (Just (prefix <> new <> "-0001.txt"))
-    readIndex (T.replace (new <> "-0001.txt") "0001.txt" changed)
-      `shouldBe` Right (Just (prefix <> "0001.txt"))
-  it "uses the recorded owner only for the matching issuer, accession, form and primary" $ do
+        directory = "/Archives/edgar/data/21344/000002134400000025/"
+        prefix = "https://www.sec.gov" <> directory
+    forM_ [("primary-prefixed", new <> "-0001.txt"), ("primary-plain", "0001.txt")] $
+      \(label, filename) -> it label $ do
+        filing <- row "21344" new "10-Q" "2000-07-27" "0001.txt"
+        documentUrl filing `shouldBe` Just (prefix <> "0001.txt")
+        Just op <- pure (preparePrimaryDocumentIndex filing)
+        expectArchiveGet (encodeUtf8 (directory <> new <> "-index.htm")) (operationRequest op)
+        html <- indexBytes old
+          >>= replaceIndex "000002134400000024" "000002134400000025"
+          >>= replaceIndex old new
+          >>= replaceIndex (new <> "-0001.txt") filename
+        fmap (\f -> (accession f, documentUrl f)) (interpretResponse op status200 html)
+          `shouldBe` Right (new, Just (prefix <> filename))
+  context "uses the recorded owner only for the matching issuer, accession, form and primary" $ do
     let acc = "0000017283-01-000271"
         nearby = "0000017283-01-000272"
-        ordinary issuer number name = Just ("https://www.sec.gov/Archives/edgar/data/" <>
-          issuer <> "/" <> T.filter (/= '-') number <> "/" <> name)
-    forM_ [("829224", nearby, "SC 13G/A", "0001.txt"),
-           ("829224", acc, "SC 13G", "0001.txt"),
-           ("829224", acc, "SC 13G/A", "other.txt"),
-           ("123", acc, "SC 13G/A", "0001.txt")] $ \(issuer, number, typ, name) -> do
-      filing <- row issuer number typ "2001-02-12" name
-      documentUrl filing `shouldBe` ordinary issuer number name
-  it "preserves the named Microsoft proxy, a nested name and the blank Starbucks filing" $ do
+        directory issuer number = "/Archives/edgar/data/" <> issuer <> "/" <> T.filter (/= '-') number <> "/"
+    forM_ [("ownership-accession", "829224", nearby, "SC 13G/A", "0001.txt"),
+           ("ownership-form", "829224", acc, "SC 13G", "0001.txt"),
+           ("ownership-name", "829224", acc, "SC 13G/A", "other.txt"),
+           ("ownership-issuer", "123", acc, "SC 13G/A", "0001.txt")] $
+      \(label, issuer, number, typ, name) -> it label $ do
+        filing <- row issuer number typ "2001-02-12" name
+        accession filing `shouldBe` number
+        documentUrl filing `shouldBe` Just ("https://www.sec.gov" <> directory issuer number <> name)
+        if name == "0001.txt"
+          then do
+            Just op <- pure (preparePrimaryDocumentIndex filing)
+            expectArchiveGet (encodeUtf8 (directory issuer number <> number <> "-index.htm")) (operationRequest op)
+          else fmap (const ()) (preparePrimaryDocumentIndex filing) `shouldBe` Nothing
+  context "preserves ordinary, nested and blank primary names" $ do
     let proxy = "0001032210-99-001374"
-        filename = proxy <> "-d1.html"
         prefix = "https://www.sec.gov/Archives/edgar/data/789019/000103221099001374/"
-    forM_ [filename, "nested/file.htm"] $ \name -> do
-      filing <- row "789019" proxy "DEF 14A" "1999-09-28" name
-      documentUrl filing `shouldBe` Just (prefix <> name)
-      fmap (const ()) (preparePrimaryDocumentIndex filing) `shouldBe` Nothing
-    blank <- row "829224" "0000887557-96-000023" "10-K" "1996-12-26" ""
-    documentUrl blank `shouldBe` Nothing
-    fmap (const ()) (preparePrimaryDocumentIndex blank) `shouldBe` Nothing
+    forM_ [("ordinary", proxy <> "-d1.html"), ("nested", "nested/file.htm")] $ \(label, name) ->
+      it label $ do
+        filing <- row "789019" proxy "DEF 14A" "1999-09-28" name
+        accession filing `shouldBe` proxy
+        documentUrl filing `shouldBe` Just (prefix <> name)
+        fmap (const ()) (preparePrimaryDocumentIndex filing) `shouldBe` Nothing
+    it "keeps the recorded blank Starbucks filing" $ do
+      blank <- row "829224" "0000887557-96-000023" "10-K" "1996-12-26" ""
+      documentUrl blank `shouldBe` Nothing
+      fmap (const ()) (preparePrimaryDocumentIndex blank) `shouldBe` Nothing
+  it "[complete-flat] resolves the advertised flat link with a blank primary" $ do
+    (op, html) <- completeIndexFixture
+    expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
+      (operationRequest op)
+    Right link <- pure (interpretResponse op status200 html)
+    completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
+    adjacent <- replaceIndex ">528013</td>" ">528014</td>" html
+    Right other <- pure (interpretResponse op status200 adjacent)
+    completeSubmissionUrl other `shouldBe` completeSubmissionUrl link
+    other `shouldNotBe` link
   it "resolves the advertised flat complete text for a filing with an empty primary name" $ do
     (op, html) <- completeIndexFixture
     expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
@@ -126,37 +155,66 @@ spec = describe "legacy primary documents" $ do
            (completeHeader name name name "0", "decimal field out of range")] $ \(prefix, diagnostic) ->
       interpretResponse download status200 (withIndexedLength prefix)
         `shouldBe` Left (InvalidPayload diagnostic)
-  it "checks the complete-text row and advertised participant for a subject filing" $ do
+  it "[complete-partial] rejects a complete-index response with HTTP 206" $ do
+    (op, html) <- completeIndexFixture
+    interpretResponse op status206 html `shouldBe` Left (InvalidPayload "incomplete filing index")
+  context "checks the complete-text row and advertised participant for a subject filing" $ do
     let acc = "0000017283-01-000271"
-    filing <- row "829224" acc "SC 13G/A" "2001-02-12" "0001.txt"
-    html <- decodeUtf8 . L.toStrict <$> indexBytes acc
-    let op = prepareCompleteSubmissionIndex filing
-        readIndex = interpretResponse op status200 . L.fromStrict . encodeUtf8
-    Right link <- pure (readIndex html)
-    completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271.txt"
+        subjectIndex name = do
+          filing <- row "829224" acc "SC 13G/A" "2001-02-12" name
+          let op = prepareCompleteSubmissionIndex filing
+          expectArchiveGet "/Archives/edgar/data/829224/000001728301000271/0000017283-01-000271-index.htm"
+            (operationRequest op)
+          bytes <- indexBytes acc
+          pure (op, bytes)
+        nestedUrl = "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271.txt"
+    it "[complete-nested] uses the advertised participant folder" $ do
+      (op, html) <- subjectIndex "0001.txt"
+      fmap completeSubmissionUrl (interpretResponse op status200 html) `shouldBe` Right nestedUrl
     let incomplete = "<tr><td></td><td>Complete submission text file</td><td></td><td></td></tr></table>"
-    readIndex (T.replace "</table>" incomplete html) `shouldSatisfy` invalid
-    readIndex (T.replace "Complete submission files archive" "Complete submission text file" html) `shouldSatisfy` invalid
-    readIndex (T.replace "/data/17283/" "/data/99999/" html) `shouldSatisfy` invalid
-    readIndex (T.replace "0000017283 (see all" "0000017284 (see all" html) `shouldSatisfy` invalid
-    readIndex (T.replace ("</strong> " <> acc) "</strong> 0000017283-01-000270" html) `shouldSatisfy` invalid
-    readIndex (T.replace "0000017283-01-000271.txt" "0000017283-01-000270.txt" html) `shouldSatisfy` invalid
-    readIndex (T.replace "Complete submission text file" "Other file" html)
-      `shouldBe` Left (InvalidPayload "missing or ambiguous filing index complete submission row")
-  it "binds a positive decimal size of at most nineteen digits to the index link" $ do
-    let acc = "0000017283-01-000271"
-    filing <- row "829224" acc "SC 13G/A" "2001-02-12" ""
-    html <- decodeUtf8 . L.toStrict <$> indexBytes acc
-    let readSize size = interpretResponse (prepareCompleteSubmissionIndex filing) status200
-          (L.fromStrict (encodeUtf8 (T.replace ">9571</td>" (">" <> size <> "</td>") html)))
-    T.count ">9571</td>" html `shouldBe` 1
-    Right smallest <- pure (readSize "1")
-    Right largest <- pure (readSize (T.replicate 19 "9"))
-    completeSubmissionUrl smallest `shouldBe` completeSubmissionUrl largest
-    smallest `shouldNotBe` largest
-    readSize "0001" `shouldBe` Right smallest
-    forM_ ["", "0", "000", "-1", "1.5", "1 5", "１", T.replicate 19 "0" <> "1"] $ \size ->
-      readSize size `shouldBe` Left (InvalidPayload "unexpected complete submission path or size")
+        mutations =
+          [ ("malformed competing row", "</table>", incomplete)
+          , ("complete-duplicate", "Complete submission files archive", "Complete submission text file")
+          , ("complete-participant", "/data/17283/", "/data/99999/")
+          , ("misbound company link", "0000017283 (see all", "0000017284 (see all")
+          , ("complete-header", "</strong> " <> acc, "</strong> 0000017283-01-000270")
+          , ("complete-filename", "0000017283-01-000271.txt", "0000017283-01-000270.txt")
+          ]
+    forM_ mutations $ \(label, before, after) ->
+      it label $ do
+        (op, bytes) <- subjectIndex ""
+        html <- replaceIndex before after bytes
+        let observed = interpretResponse op status200 html
+        if label == "complete-duplicate"
+          then observed `shouldBe` Left (InvalidPayload "missing or ambiguous filing index complete submission row")
+          else observed `shouldSatisfy` invalid
+    it "[complete-missing] rejects an index without the complete row" $ do
+      (op, bytes) <- subjectIndex ""
+      html <- replaceIndex "Complete submission text file" "Other file" bytes
+      interpretResponse op status200 html
+        `shouldBe` Left (InvalidPayload "missing or ambiguous filing index complete submission row")
+    let readSize size = do
+          (op, bytes) <- subjectIndex ""
+          T.count ">9571</td>" (decodeUtf8 (L.toStrict bytes)) `shouldBe` 1
+          html <- replaceIndex ">9571</td>" (">" <> size <> "</td>") bytes
+          pure (interpretResponse op status200 html)
+    it "[size-one] accepts a size of one" $ do
+      fmap (fmap completeSubmissionUrl) (readSize "1") `shouldReturn` Right nestedUrl
+    it "[size-max] binds all nineteen decimal digits" $ do
+      Right smallest <- readSize "1"
+      Right largest <- readSize (T.replicate 19 "9")
+      Right preceding <- readSize (T.replicate 18 "9" <> "8")
+      completeSubmissionUrl largest `shouldBe` nestedUrl
+      smallest `shouldNotBe` largest
+      preceding `shouldNotBe` largest
+    it "[size-padded] binds the same size as its unpadded spelling" $ do
+      Right smallest <- readSize "1"
+      readSize "0001" `shouldReturn` Right smallest
+    forM_ [("size-empty", ""), ("size-zero", "0"), ("padded zero", "000"),
+           ("negative", "-1"), ("fraction", "1.5"), ("internal space", "1 5"),
+           ("size-nonascii", "１"), ("size-wide", T.replicate 19 "0" <> "1")] $
+      \(label, size) -> it label $
+        readSize size `shouldReturn` Left (InvalidPayload "unexpected complete submission path or size")
 
   describe "Pass 3 archive requests" $ do
     it "primary-index" $ do
@@ -221,6 +279,8 @@ completeIndexFixture :: IO (Operation CompleteSubmissionLink, L.ByteString)
 completeIndexFixture = do
   let acc = "0000021344-96-000006"
   filing <- row "21344" acc "10-K405" "1996-03-14" ""
+  accession filing `shouldBe` acc
+  documentUrl filing `shouldBe` Nothing
   html <- indexBytes acc
   pure (prepareCompleteSubmissionIndex filing, html)
 
@@ -253,6 +313,12 @@ expectArchiveGet route request = do
 
 indexBytes :: Text -> IO L.ByteString
 indexBytes acc = L.readFile ("test/fixtures/filing-index/" <> T.unpack acc <> ".htm")
+
+replaceIndex :: Text -> Text -> L.ByteString -> IO L.ByteString
+replaceIndex before after bytes = do
+  let html = decodeUtf8 (L.toStrict bytes)
+  unless (before `T.isInfixOf` html) (expectationFailure "fixture mutation missed")
+  pure (L.fromStrict (encodeUtf8 (T.replace before after html)))
 
 row :: Text -> Text -> Text -> Text -> Text -> IO Filing
 row issuer acc typ date name = do
