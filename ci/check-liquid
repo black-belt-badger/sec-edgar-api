@@ -200,7 +200,8 @@ run_context() {
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
       ((count > 0)) || fail 'CIK refinements reported no constraints'
-      for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample; do
+      for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample \
+          leading-zero-counterexample parse-suffix-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         case $control in
@@ -219,6 +220,14 @@ run_context() {
           suffix-counterexample)
             edit="/^prependCikZeros n suffix$/,+1s/| n == 0 = suffix/| n == 0 = case suffix of { [] -> []; _ : rest -> '0' : rest }/"
             changed="  | n == 0 = case suffix of { [] -> []; _ : rest -> '0' : rest }"
+            ;;
+          leading-zero-counterexample)
+            edit="/^  | first == '0' = stripCikZeros rest$/s/stripCikZeros rest/first : rest/"
+            changed="  | first == '0' = first : rest"
+            ;;
+          parse-suffix-counterexample)
+            edit="/^stripCikZeros digits@/,+2s/otherwise = digits/otherwise = '1' : rest/"
+            changed="  | otherwise = '1' : rest"
             ;;
         esac
         sed "$edit" "$file" > "$fault/Internal.hs"
