@@ -441,6 +441,7 @@ checkCompleteSubmission = withCompiledModel "design/complete-submission/Complete
     flat = "0000021344-96-000006"
     foreignAcc = "0000021344-96-000007"
     original = bytes flat flat flat "count-one" "space-fill"
+    incomplete = invalid "incomplete submission response"
     bytes doc hdr reported count fill = output "Bytes" "" [doc, hdr, reported, count, "opaque-00-ff", fill] [] []
     invalid message = output "InvalidPayload" message [] [] []
     refused message = output "Left" message [] [] []
