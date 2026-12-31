@@ -47,7 +47,7 @@ parseCik input
   | T.null input || T.length input > 10 || not (T.all digit input) = Nothing
   | T.null unpadded = Nothing
   | otherwise = Just (Cik unpadded)
-  where unpadded = T.dropWhile (== '0') input
+  where unpadded = T.pack (stripCikZeros (T.unpack input))
 
 -- | Render ten ASCII digits padded with leading zeros for SEC data routes.
 renderCik :: Cik -> Text
@@ -61,6 +61,19 @@ cikPaddingSpec :: Int -> String -> String
 cikPaddingSpec n suffix
   | n == 0 = suffix
   | otherwise = '0' : cikPaddingSpec (n - 1) suffix
+
+-- The original list is exactly the removed zeros followed by the result.
+-- A nonempty result cannot be obtained by prefixing its tail with a zero.
+{-@ stripCikZeros :: input:String
+      -> {out:String | len out <= len input
+                    && (len out > 0 => out /= cikPaddingSpec 1 (tail out))
+                    && input == cikPaddingSpec (len input - len out) out} @-}
+{-@ ple stripCikZeros @-}
+stripCikZeros :: String -> String
+stripCikZeros [] = []
+stripCikZeros digits@(first : rest)
+  | first == '0' = stripCikZeros rest
+  | otherwise = digits
 
 {-@ prependCikZeros :: n:Nat -> suffix:String
       -> {out:String | len out == n + len suffix && out == cikPaddingSpec n suffix} / [n] @-}

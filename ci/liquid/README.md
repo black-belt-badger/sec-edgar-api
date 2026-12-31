@@ -165,3 +165,16 @@ earlier numeric range control.
 The refinement applies between Text unpacking and packing. The public
 parser, Text conversion and API behavior are exercised by ordinary tests.
 The model is exported only from the package's hidden Internal module.
+
+## Pass 2 · CIK parsing removes the leading zeros
+
+`parseCik` uses `stripCikZeros` after validating the raw input. The
+refinement checks that putting back exactly the number of characters removed,
+as leading zeros, reconstructs the original list. A nonempty suffix cannot
+start with another zero. Together these properties preserve the other digits
+in their original order, including zeros inside or at the end of the suffix.
+
+The checker rejects two faulty versions of the actual worker. One leaves a
+leading zero and one overwrites the first suffix digit. The proof covers
+character lists. `FilingsSpec` exercises the `Text` boundary, including
+internal and trailing zeros, rejection of all zeros, and the raw input width.
