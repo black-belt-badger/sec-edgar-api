@@ -276,6 +276,39 @@ run_context() {
         echo "Rejected $control at the modified implementation"
       done
     fi
+    if [[ $context == lib && $mod == SEC.Edgar.DocumentIndex ]]; then
+      ((count > 0)) || fail 'document index refinements reported no constraints'
+      for control in index-first-counterexample index-width-counterexample index-zero-counterexample; do
+        fault=$work/$control
+        mkdir "$fault"
+        case $control in
+          index-first-counterexample)
+            edit='/^one _ \[value\] = /s/\[value\]/(value : _)/'
+            changed='one _ (value : _) = Right value'
+            ;;
+          index-width-counterexample)
+            edit='/^validIndexedSize width bytes = /s/width <= 19/width <= 20/'
+            changed='validIndexedSize width bytes = 1 <= width && width <= 20 && 0 < bytes'
+            ;;
+          index-zero-counterexample)
+            edit='/^validIndexedSize width bytes = /s/0 < bytes/0 <= bytes/'
+            changed='validIndexedSize width bytes = 1 <= width && width <= 19 && 0 <= bytes'
+            ;;
+        esac
+        sed "$edit" "$file" > "$fault/DocumentIndex.hs"
+        grep -Fxq "$changed" "$fault/DocumentIndex.hs" &&
+          ! cmp -s "$file" "$fault/DocumentIndex.hs" || fail "fault was not injected for $control"
+        # Isolate output while keeping Internal on the home-module search path.
+        printf '%q ' ghc "${flags[@]}" -ohi "$fault/DocumentIndex.hi" "$fault/DocumentIndex.hs" > "$fault/command"
+        if ghc "${flags[@]}" -ohi "$fault/DocumentIndex.hi" "$fault/DocumentIndex.hs" > "$fault/check.log" 2>&1; then
+          fail "incorrect implementation accepted for $control"
+        fi
+        grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
+          grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
+          grep -Fq "| $changed" "$fault/check.log" || fail "wrong failure for $control"
+        echo "Rejected $control at the expected implementation site"
+      done
+    fi
     if [[ $context == lib && $mod == SEC.Edgar.Operations ]]; then
       ((count > 0)) || fail 'operation refinements reported no constraints'
       for control in get-method-counterexample get-routing-counterexample \
@@ -389,4 +422,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during verification'
-echo 'Activation, CIK and operation refinement checks complete. Omitted standalone edgar-data detected.'
+echo 'Activation, CIK, filing index and operation refinement checks complete. Omitted standalone edgar-data detected.'

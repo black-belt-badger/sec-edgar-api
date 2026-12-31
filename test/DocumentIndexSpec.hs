@@ -59,6 +59,7 @@ spec = describe "legacy primary documents" $ do
     reject ("</strong> " <> acc) "</strong> 0000021344-00-000023"
     reject "0000021344 (see all" "0000000007 (see all"
     reject "/data/21344/" "/data/7/"
+    reject "000002134400000024/" "000002134400000023/"
     reject "000024-0001.txt" "000024-0002.txt"
     reject "000024-0001.txt" "000024.txt"
   it "resolves a new accession only with matching index evidence" $ do
@@ -70,8 +71,21 @@ spec = describe "legacy primary documents" $ do
     Just op <- pure (preparePrimaryDocumentIndex filing)
     html <- decodeUtf8 . L.toStrict <$> indexBytes old
     let changed = T.replace "000002134400000024" "000002134400000025" (T.replace old new html)
-    fmap documentUrl (interpretResponse op status200 (L.fromStrict (encodeUtf8 changed)))
-      `shouldBe` Right (Just (prefix <> new <> "-0001.txt"))
+        readIndex = fmap documentUrl . interpretResponse op status200 . L.fromStrict . encodeUtf8
+    readIndex changed `shouldBe` Right (Just (prefix <> new <> "-0001.txt"))
+    readIndex (T.replace (new <> "-0001.txt") "0001.txt" changed)
+      `shouldBe` Right (Just (prefix <> "0001.txt"))
+  it "uses the recorded owner only for the matching issuer, accession, form and primary" $ do
+    let acc = "0000017283-01-000271"
+        nearby = "0000017283-01-000272"
+        ordinary issuer number name = Just ("https://www.sec.gov/Archives/edgar/data/" <>
+          issuer <> "/" <> T.filter (/= '-') number <> "/" <> name)
+    forM_ [("829224", nearby, "SC 13G/A", "0001.txt"),
+           ("829224", acc, "SC 13G", "0001.txt"),
+           ("829224", acc, "SC 13G/A", "other.txt"),
+           ("123", acc, "SC 13G/A", "0001.txt")] $ \(issuer, number, typ, name) -> do
+      filing <- row issuer number typ "2001-02-12" name
+      documentUrl filing `shouldBe` ordinary issuer number name
   it "preserves the named Microsoft proxy, a nested name and the blank Starbucks filing" $ do
     let proxy = "0001032210-99-001374"
         filename = proxy <> "-d1.html"
@@ -115,7 +129,25 @@ spec = describe "legacy primary documents" $ do
     readIndex (T.replace "</table>" incomplete html) `shouldSatisfy` invalid
     readIndex (T.replace "Complete submission files archive" "Complete submission text file" html) `shouldSatisfy` invalid
     readIndex (T.replace "/data/17283/" "/data/99999/" html) `shouldSatisfy` invalid
+    readIndex (T.replace "0000017283 (see all" "0000017284 (see all" html) `shouldSatisfy` invalid
+    readIndex (T.replace ("</strong> " <> acc) "</strong> 0000017283-01-000270" html) `shouldSatisfy` invalid
     readIndex (T.replace "0000017283-01-000271.txt" "0000017283-01-000270.txt" html) `shouldSatisfy` invalid
+    readIndex (T.replace "Complete submission text file" "Other file" html)
+      `shouldBe` Left (InvalidPayload "missing or ambiguous filing index complete submission row")
+  it "binds a positive decimal size of at most nineteen digits to the index link" $ do
+    let acc = "0000017283-01-000271"
+    filing <- row "829224" acc "SC 13G/A" "2001-02-12" ""
+    html <- decodeUtf8 . L.toStrict <$> indexBytes acc
+    let readSize size = interpretResponse (prepareCompleteSubmissionIndex filing) status200
+          (L.fromStrict (encodeUtf8 (T.replace ">9571</td>" (">" <> size <> "</td>") html)))
+    T.count ">9571</td>" html `shouldBe` 1
+    Right smallest <- pure (readSize "1")
+    Right largest <- pure (readSize (T.replicate 19 "9"))
+    completeSubmissionUrl smallest `shouldBe` completeSubmissionUrl largest
+    smallest `shouldNotBe` largest
+    readSize "0001" `shouldBe` Right smallest
+    forM_ ["", "0", "000", "-1", "1.5", "1 5", "１", T.replicate 19 "0" <> "1"] $ \size ->
+      readSize size `shouldBe` Left (InvalidPayload "unexpected complete submission path or size")
   where
     invalid (Left (InvalidPayload _)) = True
     invalid _ = False

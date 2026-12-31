@@ -71,9 +71,21 @@ completeLink issuer filing bytes = do
     "" : "Archives" : "edgar" : "data" : owner : parts
       | Just cik <- parseCik owner, cik `elem` companies,
         parts == [file] || parts == [T.filter (/= '-') acc, file],
-        not (T.null size), T.length size <= 19, T.all (\c -> c >= '0' && c <= '9') size,
-        bytesExpected <- read (T.unpack size), bytesExpected > 0 -> Right (href, bytesExpected)
+        bytesExpected <- decimalSize size,
+        validIndexedSize (T.length size) bytesExpected -> Right (href, bytesExpected)
     _ -> Left "unexpected complete submission path or size"
+
+-- A zero sentinel also rejects nondecimal text. The width check runs before
+-- this value is demanded, so read only sees nonempty, bounded ASCII digits.
+decimalSize :: Text -> Integer
+decimalSize size
+  | T.all (\c -> c >= '0' && c <= '9') size = read (T.unpack size)
+  | otherwise = 0
+
+{-@ validIndexedSize :: width:Int -> bytes:Integer
+      -> {v:Bool | v <=> (1 <= width && width <= 19 && 0 < bytes)} @-}
+validIndexedSize :: Int -> Integer -> Bool
+validIndexedSize width bytes = 1 <= width && width <= 19 && 0 < bytes
 
 -- Bind the SEC's company link to its displayed CIK in the participant block.
 companyCik :: [TagTree Text] -> Maybe Cik
@@ -87,6 +99,22 @@ companyCik cs = case [(href, contents label) | TagBranch "a" attrs label <- univ
 contents :: [TagTree Text] -> Text
 contents = T.strip . innerText . flattenTree
 
+{-@ measure indexSelected :: Either e a -> Bool {
+      indexSelected (Left message) = False;
+      indexSelected (Right value) = True;
+    } @-}
+
+{-@ measure indexValue :: Either e a -> a {
+      indexValue (Right value) = value;
+    } @-}
+
+{-@ measure firstCandidate :: [a] -> a {
+      firstCandidate (value : rest) = value;
+    } @-}
+
+{-@ one :: String -> candidates:[a] -> {v:Either String a |
+      (indexSelected v <=> len candidates == 1)
+      && (indexSelected v => indexValue v == firstCandidate candidates)} @-}
 one :: String -> [a] -> Either String a
 one _ [value] = Right value
 one name _ = Left ("missing or ambiguous filing index " <> name)
