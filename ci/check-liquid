@@ -199,10 +199,11 @@ run_context() {
     ' "$out/$mod.interface" >> "$out/exports.tsv"
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
-      ((count > 0)) || fail 'CIK refinements reported no constraints'
+      ((count > 0)) || fail 'Internal refinements reported no constraints'
       for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample \
           leading-zero-counterexample parse-suffix-counterexample \
-          raw-width-counterexample ascii-digit-counterexample zero-cik-counterexample; do
+          raw-width-counterexample ascii-digit-counterexample zero-cik-counterexample \
+          filing-truncation-counterexample filing-document-counterexample filing-order-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         diagnostic=
@@ -246,11 +247,27 @@ run_context() {
             edit='/^  | null unpadded = Nothing$/s/Nothing/Just unpadded/'
             changed='  | null unpadded = Just unpadded'
             ;;
+          filing-truncation-counterexample)
+            edit='/^alignFilingRows _ _ _ _ = /s/FilingMismatch/FilingEnd/'
+            changed='alignFilingRows _ _ _ _ = FilingEnd'
+            # GHC shares the FilingEnd result with the valid empty case.
+            diagnostic='alignFilingRows [] [] [] [] = FilingEnd'
+            ;;
+          filing-document-counterexample)
+            changed='  FilingRow n f d next (alignFilingRows ns fs ds (next:ps))'
+            edit="/^alignFilingRows (n:ns)/i alignFilingRows (n:ns) (f:fs) (d:ds) (_:next:ps) =\n$changed"
+            ;;
+          filing-order-counterexample)
+            changed='  FilingRow n2 f2 d2 p2 (FilingRow n f d p (alignFilingRows ns fs ds ps))'
+            edit="/^alignFilingRows (n:ns)/i alignFilingRows (n:n2:ns) (f:f2:fs) (d:d2:ds) (p:p2:ps) =\n$changed"
+            ;;
         esac
         sed "$edit" "$file" > "$fault/Internal.hs"
-        grep -Fxq "$changed" "$fault/Internal.hs" || fail "fault was not injected for $control"
-        printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/command"
-        if ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
+        grep -Fxq "$changed" "$fault/Internal.hs" &&
+          ! cmp -s "$file" "$fault/Internal.hs" || fail "fault was not injected for $control"
+        # Isolate the interface without changing GHC's home-module search path.
+        printf '%q ' ghc "${flags[@]}" -ohi "$fault/Internal.hi" "$fault/Internal.hs" > "$fault/command"
+        if ghc "${flags[@]}" -ohi "$fault/Internal.hi" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
           fail "incorrect implementation accepted for $control"
         fi
         grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&

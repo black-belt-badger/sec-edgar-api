@@ -105,11 +105,27 @@ spec = do
            Just "https://www.sec.gov/Archives/edgar/data/123/000000012324000001/annual.htm")
         , ("0000000123-24-000003", "8-K", day, Nothing)
         ]
+    it "keeps repeated filings at their original positions" $ do
+      cik <- starbucksCik
+      filings <- decoded (prepareSubmissions cik) (submissions
+        ["[\"0000829224-24-000057\",\"0000829224-24-000001\",\"0000829224-24-000057\"]",
+         "[\"10-K/A\",\"8-K\",\"10-K/A\"]", "[\"2024-11-20\",\"2024-11-19\",\"2024-11-20\"]",
+         "[\"amended.htm\",\"\",\"amended.htm\"]"])
+      [first, second, repeated] <- pure filings
+      map accession filings `shouldBe` ["0000829224-24-000057", "0000829224-24-000001", "0000829224-24-000057"]
+      map form [first, second] `shouldBe` ["10-K/A", "8-K"]
+      repeated `shouldBe` first
     it "rejects a short document column even after two complete rows" $ do
       Just cik <- pure (parseCik "123")
       bytes <- fixture "submissions-misaligned.json"
       snd (submissionsExample cik status200 bytes)
         `shouldSatisfy` invalidPayloadContaining "recent filing columns have different lengths"
+    it "reports an invalid accession in the prefix before a later length mismatch" $ do
+      cik <- starbucksCik
+      let columns = ["[\"invalid\",\"0000829224-24-000057\"]", "[\"10-K\",\"8-K\"]",
+                     "[\"2024-11-20\",\"2024-11-19\"]", "[\"\"]"]
+      interpretResponse (prepareSubmissions cik) status200 (submissions columns)
+        `shouldSatisfy` invalidPayloadContaining "invalid accession number"
     it "accepts four empty columns only for the requested issuer" $ do
       cik <- starbucksCik
       let empty = submissions (replicate 4 "[]")
@@ -212,6 +228,18 @@ spec = do
         `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
       interpretResponse (prepareSubmissionsIndex cik) status200 (submissions (replicate 4 "[]"))
         `shouldSatisfy` isInvalidPayload
+    it "ignores absent or malformed files for recent decoding and requires an array for the index" $ do
+      cik <- starbucksCik
+      let recentRoot = submissions ["[\"0000829224-24-000057\"]", "[\"10-K\"]",
+                                    "[\"2024-11-20\"]", "[\"\"]"]
+          withFiles files = Bytes.take (Bytes.length recentRoot - 2) recentRoot <>
+            ",\"files\":" <> files <> "}}"
+      mapM_ (\root -> do
+        rows <- decoded (prepareSubmissions cik) root
+        map accession rows `shouldBe` ["0000829224-24-000057"]
+        interpretResponse (prepareSubmissionsIndex cik) status200 root
+          `shouldSatisfy` isInvalidPayload)
+        (recentRoot : map withFiles ["null", "{}", "[{\"name\":\"CIK0000829224-submissions-001.json\"},{}]"])
     it "rejects the entire index on a bad later name without changing recent-only decoding" $ do
       cik <- starbucksCik
       mapM_ (\name -> do
@@ -232,8 +260,11 @@ spec = do
       respond status404 "not found" `shouldBe` Left (UnsuccessfulStatus status404)
       respond status200 "{" `shouldSatisfy` isInvalidJson
       short <- fixture "submissions-history-short.json"
-      respond status200 short `shouldSatisfy` invalidPayloadContaining "different lengths"
+      respond status200 short `shouldSatisfy` invalidPayloadContaining "historical filing columns have different lengths"
       columns <- fixture "CIK0000829224-submissions-002.json"
+      withoutEcho <- requireRight (respond status200 columns)
+      respond status200 ("{\"cik\":\"0000829224\"," <> Bytes.tail columns) `shouldBe` Right withoutEcho
+      respond status200 ("{\"cik\":null," <> Bytes.tail columns) `shouldSatisfy` isInvalidPayload
       respond status200 ("{\"cik\":123," <> Bytes.tail columns)
         `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
     it "checks historical accessions and paths even after a valid row" $ do

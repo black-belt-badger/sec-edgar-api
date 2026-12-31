@@ -213,3 +213,41 @@ The checker mutates the production method, swaps the routing inputs, excludes
 299 from success and excludes Z from folding in separate copies. Each
 control must report `UNSAFE` with a refinement mismatch at the expected
 implementation site.
+
+## Pass 2 · Submissions and filing alignment
+
+[Internal.parseFilingRows](../../src/SEC/Edgar/Internal.hs) reads the four
+required columns and passes their typed lists to `alignFilingRows`. Both
+recent entry points and the historical-file operation use this parser.
+For finite, fully defined lists, the pure result ends in `FilingEnd` exactly
+when the four lengths agree. In that case the checked row count equals the
+input length. Each of four independent projections also reconstructs its
+entire input list. Length rules out missing or extra rows. The projections
+check each cell at its original position, including row order, repeats and
+the association between columns.
+
+The parser consumes the aligned spine, validates each row and fails on
+`FilingMismatch`. That marker follows the aligned prefix, so an invalid
+accession or path in the prefix still takes diagnostic precedence over a
+later length mismatch. The refinement covers the pure alignment boundary.
+Public tests check Aeson decoding, parser failure propagation, the emitted
+`Filing` fields and diagnostics. The checker mutates the actual alignment
+helper in three isolated copies. The mutants accept a premature end, use the
+next document in the current row, or reverse adjacent rows. The last two
+faults preserve the count and must fail the projection refinements.
+
+| Requirement | Offline evidence and boundary |
+| --- | --- |
+| API-05 | `OperationsSpec` checks the recent GET, root issuer and success with absent or malformed `filings.files`. The typed operation prepares one request. Transport and any subsequent requests stay with the caller or Client. |
+| API-06 | The alignment refinement checks count, positions and same-column values after Aeson conversion. `OperationsSpec` checks same-day amendments, four empty arrays, and unequal lengths. `FilingAlignmentSpec` checks null cells and missing required keys through the public operation. Its separate diagnostic experiment is outside the production refinement. Date parsing and row validation remain runtime checks. |
+| API-07 | `OperationsSpec` checks explicit empty and invalid file lists, a bad later descriptor, issuer-specific filename validation, and ordered advertised names with duplicates. The index represents advertised files. The response supplies no guarantee of completeness. |
+| API-08 | `OperationsSpec` checks the prepared historical GET and top-level rows using the index issuer. An absent echo succeeds, a matching echo produces the same result, and a null or contradictory echo fails. A response without the echo cannot authenticate which file supplied the rows. |
+
+The [bounded Submissions replay](../../design/submissions/README.md#replay-the-public-decoder-offline)
+checks the recent response shape against an independent positional comparison,
+including the checked-in same-day and misaligned fixtures. Its finite inputs
+give no coverage of file descriptors or historical bodies. The shared parser
+continues to validate accessions and paths and to produce the existing
+candidate URLs. `OperationsSpec` and `DocumentIndexSpec` exercise these
+boundaries, including blank names and the recorded special-owner path.
+Further API-09 evidence and link resolution are outside this batch.
