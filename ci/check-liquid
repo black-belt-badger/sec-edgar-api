@@ -200,7 +200,7 @@ run_context() {
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
       ((count > 0)) || fail 'CIK refinements reported no constraints'
-      for control in cik-counterexample padding-counterexample; do
+      for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         case $control in
@@ -209,15 +209,23 @@ run_context() {
             changed='numericCikInRange n = 1 <= n && n < 9999999999'
             ;;
           padding-counterexample)
-            edit='/^  | otherwise = replicate (10 - width)/s/(10 - width)/(9 - width)/'
-            changed="  | otherwise = replicate (9 - width) '0' ++ digits"
+            edit='/^padCikDigits digits = /s/(10 - length digits)/(9 - length digits)/'
+            changed='padCikDigits digits = prependCikZeros (max 0 (9 - length digits)) digits'
+            ;;
+          fill-counterexample)
+            edit="/^  | otherwise = '0' : prependCikZeros/s/'0'/'1'/"
+            changed="  | otherwise = '1' : prependCikZeros (n - 1) suffix"
+            ;;
+          suffix-counterexample)
+            edit="/^prependCikZeros n suffix$/,+1s/| n == 0 = suffix/| n == 0 = case suffix of { [] -> []; _ : rest -> '0' : rest }/"
+            changed="  | n == 0 = case suffix of { [] -> []; _ : rest -> '0' : rest }"
             ;;
         esac
         sed "$edit" "$file" > "$fault/Internal.hs"
         grep -Fxq "$changed" "$fault/Internal.hs" || fail "fault was not injected for $control"
         printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/command"
         if ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
-          fail "off-by-one implementation accepted for $control"
+          fail "incorrect implementation accepted for $control"
         fi
         grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
           grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&

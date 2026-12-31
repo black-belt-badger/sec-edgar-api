@@ -151,3 +151,17 @@ Text conversion and parser boundary to ordinary checks. `FilingsSpec`
 compares the public output at each of the ten valid input widths and checks
 the existing round-trip and rejection cases. A different fill character
 could satisfy the width refinement while failing the public output check.
+
+## Pass 2 · CIK padding content
+
+The character-list result of `padCikDigits` now equals the reflected
+`cikPaddingSpec` model. The model describes exactly the required number of
+leading zero characters followed by the unchanged input suffix. The recursive
+production helper checks that equality and its length. The checker uses
+isolated copies to reject one-short padding, a nonzero fill, and a
+same-length overwrite of the first suffix character. It also retains the
+earlier numeric range control.
+
+The refinement applies between Text unpacking and packing. The public
+parser, Text conversion and API behavior are exercised by ordinary tests.
+The model is exported only from the package's hidden Internal module.
