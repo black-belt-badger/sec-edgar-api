@@ -41,15 +41,17 @@ API-09.r2	Internal.parseFilingRows	Blank primary with valid accession	Keep filin
 API-09.r2	Internal.parseFilingRows	Unsafe segment or invalid accession	Reject payload	Build candidate URL	FilingsSpec
 API-09.r2	Internal.parseFilingRows	Recorded 829224 ownership filing	Directory 17283, prefixed filename	Force subject directory	DocumentIndexSpec
 API-09.r2	Internal.parseFilingRows	Unlisted short name or ordinary nested name	Ordinary issuer path	Guess a correction by date	DocumentIndexSpec
-API-10.r1	Operations.prepareCompanyConcept	Repeated observations in separate units	Ordered unit groups	Convert or select a latest value	OperationsSpec
-API-10.r1	Operations.prepareCompanyConcept	Wrong taxonomy, tag or issuer	InvalidPayload	Ignore mismatch	OperationsSpec
-API-11.r1	Operations.prepareCompanyFacts	Same tag in two taxonomies	Separate groups	Merge by tag or invent zero	OperationsSpec
+API-10.r1	Operations.prepareCompanyConcept	Repeated observations and separate units	Unit groups with all observations in source order	Convert, sort, deduplicate or select a latest value	OperationsSpec company concept
+API-10.r1	Operations.prepareCompanyConcept	Wrong issuer or case-sensitive taxonomy or tag	InvalidPayload	Ignore mismatch or fold case	OperationsSpec company concept
+API-11.r1	Operations.prepareCompanyFacts	Same tag in two taxonomies with distinct or shared unit keys	Taxonomy and tag groups retain their own units and values	Merge by tag or invent zero	OperationsSpec company facts
 API-11.r1	Operations.prepareCompanyFacts	Wrong issuer	InvalidPayload	Accept unrelated facts	OperationsSpec
-API-12.r1	Operations.parseMeasurement	Absent start	Instant with decimal value	Invent duration	OperationsSpec
-API-12.r1	Operations.parseObservation	Supplied start and partial provenance	Duration and available fields	Fill missing context	OperationsSpec
-API-13.r1	Operations.parseFramePeriod	CY2024Q4I vs Q5	Accept Q4 instant only	Accept fifth quarter	OperationsSpec
-API-13.r1	Operations.prepareFrame	Ratio spelling and matching echoes	Accept supported aliases	Ignore wrong unit or period	OperationsSpec
-API-14.r1	Operations.prepareFrame	Reported count differs from ordered rows	Retain count and row identities	Derive count or join by date	OperationsSpec
+API-12.r1	Operations.makeMeasurement	Absent or supplied start and typed end and value	Instant or Duration with exactly the supplied dates and value	Invent a start, swap dates or replace value	measurement-dates-counterexample and OperationsSpec
+API-12.r1	Operations.parseMeasurement	Missing or null start, supplied start, precise JSON decimals	Typed start and end and exact Scientific reach the shared decision	Fill a start or round the value	OperationsSpec company concept, company facts and frames
+API-12.r1	Operations.parseObservation	Partial and complete provenance	Retain available fields and leave missing fields absent	Fill or drop context	OperationsSpec company concept
+API-13.r1	Operations.validFrameCode	Code points for CY, four ASCII digits, optional Q1–Q4 with optional I	Accept exactly the grammar	Accept fifth quarter or trailing code points	frame-quarter-counterexample and frame-trailing-counterexample
+API-13.r1	Operations.parseFramePeriod	Annual and both quarter shapes, year endpoints, malformed and Unicode input	Accept exact ASCII syntax and retain input for route	Interpret year validity or accept malformed input	OperationsSpec frames
+API-13.r1	Operations.prepareFrame	Supported ratio spellings and mismatched taxonomy, tag, unit or period	Same ratio route and payload unit with all four echoes checked	Ignore an echo or use wrong unit spelling	OperationsSpec frames
+API-14.r1	Operations.prepareFrame	Reported count differs from row count or is absent; rows can share an end date	Retain optional count and ordered rows with issuer and accession	Derive count or join by date	OperationsSpec frames
 API-15.r1	Operations.preparePrimaryDocumentIndex	Blank or ordinary primary	No index operation	Unsolicited request	DocumentIndexSpec
 API-15.r1	Operations.preparePrimaryDocumentIndex	0001.txt and unique matching sequence 1	Resolve advertised owner path	Trust display name alone	DocumentIndexSpec
 API-15.r1	DocumentIndex.resolveIndex	Duplicate sequence or unrelated owner	InvalidPayload	Guess a target	DocumentIndexSpec

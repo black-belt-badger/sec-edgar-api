@@ -306,6 +306,26 @@ spec = do
       reports `shouldBe` Map.singleton "example-unit"
         [Observation (Measurement (Instant balanceDate) (scientific 123456789012345678901 (-20)))
           Nothing Nothing Nothing Nothing Nothing Nothing]
+    it "keeps units separate and preserves repeated observations in supplied order" $ do
+      cik <- starbucksCik
+      let operation = prepareCompanyConcept cik (Concept "us-gaap" "Assets")
+          later = "{\"start\":\"2024-09-29\",\"end\":\"2024-09-29\",\"val\":9.87654321098765432109," <>
+            "\"accn\":\"later\",\"filed\":\"2025-11-14\",\"form\":\"10-K\"," <>
+            "\"fy\":2024,\"fp\":\"FY\",\"frame\":\"CY2024Q3I\"}"
+          earlier = "{\"start\":null,\"end\":\"2024-09-29\",\"val\":1,\"accn\":\"earlier\"}"
+          payload = "{\"cik\":829224,\"taxonomy\":\"us-gaap\",\"tag\":\"Assets\",\"units\":{" <>
+            "\"USD\":[" <> later <> "," <> earlier <> "," <> earlier <> "]," <>
+            "\"EUR\":[{\"end\":\"2024-09-29\",\"val\":2}]}}"
+          reported = Observation
+            (Measurement (Duration balanceDate balanceDate) (scientific 987654321098765432109 (-20)))
+            (Just "later") (Just (fromGregorian 2025 11 14)) (Just "10-K")
+            (Just 2024) (Just "FY") (Just "CY2024Q3I")
+          partial = Observation (Measurement (Instant balanceDate) 1) (Just "earlier")
+            Nothing Nothing Nothing Nothing Nothing
+          euros = Observation (Measurement (Instant balanceDate) 2)
+            Nothing Nothing Nothing Nothing Nothing Nothing
+      decoded operation payload `shouldReturn`
+        Map.fromList [("USD", [reported, partial, partial]), ("EUR", [euros])]
     it "keeps input names within their respective path segments" $ do
       cik <- starbucksCik
       expectGet "data.sec.gov" "/api/xbrl/companyconcept/CIK0000829224/custom%2Fname/Tag%3F%23.json"
@@ -317,7 +337,9 @@ spec = do
         `shouldSatisfy` isInvalidPayload)
         [prepareCompanyConcept chipotleCik (Concept "us-gaap" "Assets")
         ,prepareCompanyConcept cik (Concept "ifrs-full" "Assets")
-        ,prepareCompanyConcept cik (Concept "us-gaap" "NetIncomeLoss")]
+        ,prepareCompanyConcept cik (Concept "us-gaap" "NetIncomeLoss")
+        ,prepareCompanyConcept cik (Concept "US-GAAP" "Assets")
+        ,prepareCompanyConcept cik (Concept "us-gaap" "assets")]
 
   describe "company facts" $ do
     it "runs the documented discovery, duration and shares examples" $ do
@@ -335,6 +357,17 @@ spec = do
         [Measurement (Duration (fromGregorian 2023 10 2) balanceDate) 3760900000]
       measurements (Concept "dei" "EntityCommonStockSharesOutstanding") "shares" `shouldBe` Just
         [Measurement (Instant (fromGregorian 2024 11 13)) 1133800000]
+    it "keeps a shared tag distinct by taxonomy and preserves independent unit keys" $ do
+      cik <- starbucksCik
+      let payload =
+            "{\"cik\":829224,\"facts\":{" <>
+            "\"us-gaap\":{\"Assets\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":3}],\"EUR\":[]}}}," <>
+            "\"ifrs-full\":{\"Assets\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":4}]}}}}}"
+          observation value = Observation (Measurement (Instant balanceDate) value)
+            Nothing Nothing Nothing Nothing Nothing Nothing
+      decoded (prepareCompanyFacts cik) payload `shouldReturn` Map.fromList
+        [(Concept "us-gaap" "Assets", Map.fromList [("USD", [observation 3]), ("EUR", [])])
+        ,(Concept "ifrs-full" "Assets", Map.singleton "USD" [observation 4])]
     it "rejects facts returned for another issuer" $ do
       bytes <- fixture "companyfacts.json"
       interpretResponse (prepareCompanyFacts chipotleCik) status200 bytes
@@ -390,6 +423,16 @@ spec = do
         [Measurement (Duration (fromGregorian 2024 7 1) balanceDate) 0.8]
       interpretResponse (prepareFrame earnings "EUR-per-shares" quarter) status200 payload
         `shouldSatisfy` invalidPayloadContaining "unexpected uom"
+    it "leaves omitted count and row names absent and retains rows sharing an end date" $ do
+      cik <- starbucksCik
+      let operation = prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3I")
+          payload = "{\"taxonomy\":\"us-gaap\",\"tag\":\"Assets\",\"ccp\":\"CY2024Q3I\"," <>
+            "\"uom\":\"USD\",\"data\":[{\"cik\":1058090,\"accn\":\"chipotle\"," <>
+            "\"end\":\"2024-09-29\",\"val\":2},{\"cik\":829224,\"accn\":\"starbucks\"," <>
+            "\"end\":\"2024-09-29\",\"val\":1}]}"
+      decoded operation payload `shouldReturn` Frame "USD" Nothing
+        [FrameRow chipotleCik Nothing "chipotle" (Measurement (Instant balanceDate) 2)
+        ,FrameRow cik Nothing "starbucks" (Measurement (Instant balanceDate) 1)]
     it "checks the echoed taxonomy, tag, unit and calendar period" $ do
       bytes <- fixture "frames.json"
       let instant = framePeriod "CY2024Q3I"
@@ -399,9 +442,20 @@ spec = do
         ,prepareFrame (Concept "us-gaap" "AssetsCurrent") "USD" instant
         ,prepareFrame (Concept "us-gaap" "Assets") "EUR" instant
         ,prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3")]
-    it "rejects invalid calendar codes" $
-      map parseFramePeriod ["2024", "CY202", "CY２０２４", "CY2024I", "CY2024Q0", "CY2024Q5I", "CY2024Q1/"]
-        `shouldBe` replicate 7 Nothing
+    it "accepts all calendar suffixes at the four-digit year boundaries" $ do
+      let suffixes = "" : ["Q" <> quarter <> ending
+            | quarter <- ["1", "2", "3", "4"], ending <- ["", "I"]]
+          codes = [year <> suffix | year <- ["CY0000", "CY9999"], suffix <- suffixes]
+      mapM_ (\code -> do
+        Just period <- pure (parseFramePeriod code)
+        expectGet "data.sec.gov" ("/api/xbrl/frames/us-gaap/Assets/USD/" <> encodeUtf8 code <> ".json")
+          (operationRequest (prepareFrame (Concept "us-gaap" "Assets") "USD" period))) codes
+    it "rejects malformed, off-by-one, Unicode and trailing calendar input" $ do
+      let codes =
+            ["", "2024", "cy2024", "CY202", "CY02024", "CY２０２４", "CY202:", "CY/024"
+            ,"CY2024I", "CY2024Q", "CY2024Q0", "CY2024Q5", "CY2024Q5I", "CY2024Q١"
+            ,"CY2024Q10", "CY2024Q1i", "CY2024Q1/", "CY2024Q4II", "CY2024Q4I\n", " CY2024"]
+      zip codes (map parseFramePeriod codes) `shouldBe` [(code, Nothing) | code <- codes]
 
   describe "offline response errors" $ do
     it "checks the HTTP status before trying to decode JSON" $

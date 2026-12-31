@@ -319,7 +319,30 @@ parseMeasurement :: Object -> Parser Measurement
 parseMeasurement row = do
   start <- row .:? "start"
   end <- row .: "end"
-  Measurement (maybe (Instant end) (`Duration` end) start) <$> row .: "val"
+  makeMeasurement start end <$> row .: "val"
+
+{-@
+measure periodStart :: Period -> Maybe Day
+  periodStart (Instant end) = Nothing
+  periodStart (Duration start end) = Just start
+
+measure periodEnd :: Period -> Day
+  periodEnd (Instant end) = end
+  periodEnd (Duration start end) = end
+
+measure reportedPeriod :: Measurement -> Period
+  reportedPeriod (Measurement period value) = period
+
+measure reportedValue :: Measurement -> Scientific
+  reportedValue (Measurement period value) = value
+@-}
+
+{-@ makeMeasurement :: start:Maybe Day -> end:Day -> value:Scientific
+      -> {m:Measurement | periodStart (reportedPeriod m) = start &&
+                          periodEnd (reportedPeriod m) = end && reportedValue m = value} @-}
+makeMeasurement :: Maybe Day -> Day -> Scientific -> Measurement
+makeMeasurement Nothing end value = Measurement (Instant end) value
+makeMeasurement (Just start) end value = Measurement (Duration start end) value
 
 parseObservation :: Value -> Parser Observation
 parseObservation = withObject "observation" $ \row -> Observation
@@ -337,18 +360,53 @@ newtype FramePeriod = FramePeriod Text
 
 -- | Accept @CYyyyy@, @CYyyyyQq@ or @CYyyyyQqI@, with quarters 1 through 4.
 parseFramePeriod :: Text -> Maybe FramePeriod
-parseFramePeriod input = do
-  code <- T.stripPrefix "CY" input
-  let (year, suffix) = T.splitAt 4 code
-  if T.length year == 4 && T.all asciiDigit year && validQuarter suffix
-    then Just (FramePeriod input)
-    else Nothing
-  where
-    validQuarter "" = True
-    validQuarter suffix = case T.unpack suffix of
-      ['Q', q] -> q `elem` ("1234" :: String)
-      ['Q', q, 'I'] -> q `elem` ("1234" :: String)
-      _ -> False
+parseFramePeriod input
+  | validFrameCode (map ord (T.unpack input)) = Just (FramePeriod input)
+  | otherwise = Nothing
+
+-- The grammar is over code points. 67, 89, 81 and 73 denote C, Y, Q and I.
+{-@
+predicate FrameYearDigit N = 48 <= N && N <= 57
+predicate FrameQuarter N = 49 <= N && N <= 52
+predicate FrameSuffix S =
+  len S = 0 ||
+    (head S = 81 && FrameQuarter (head (tail S)) &&
+      (len S = 2 || (len S = 3 && head (tail (tail S)) = 73)))
+predicate FrameYearAndSuffix S =
+  len S >= 4 &&
+    FrameYearDigit (head S) && FrameYearDigit (head (tail S)) &&
+    FrameYearDigit (head (tail (tail S))) && FrameYearDigit (head (tail (tail (tail S)))) &&
+    FrameSuffix (tail (tail (tail (tail S))))
+@-}
+
+{-@ validFrameCode :: code:[Int]
+      -> {ok:Bool | ok <=> (len code >= 2 && head code = 67 && head (tail code) = 89 &&
+                             FrameYearAndSuffix (tail (tail code)))} @-}
+validFrameCode :: [Int] -> Bool
+validFrameCode (c : y : rest) = c == 67 && y == 89 && validFrameYearAndSuffix rest
+validFrameCode _ = False
+
+{-@ validFrameYearAndSuffix :: code:[Int] -> {ok:Bool | ok <=> FrameYearAndSuffix code} @-}
+validFrameYearAndSuffix :: [Int] -> Bool
+validFrameYearAndSuffix (a : b : c : d : suffix) =
+  frameYearDigit a && frameYearDigit b && frameYearDigit c && frameYearDigit d &&
+  validFrameSuffix suffix
+validFrameYearAndSuffix _ = False
+
+{-@ frameYearDigit :: digit:Int -> {ok:Bool | ok <=> FrameYearDigit digit} @-}
+frameYearDigit :: Int -> Bool
+frameYearDigit digit = 48 <= digit && digit <= 57
+
+{-@ validFrameSuffix :: suffix:[Int] -> {ok:Bool | ok <=> FrameSuffix suffix} @-}
+validFrameSuffix :: [Int] -> Bool
+validFrameSuffix [] = True
+validFrameSuffix [tag, q] = tag == 81 && validFrameQuarter q
+validFrameSuffix [tag, q, ending] = tag == 81 && validFrameQuarter q && ending == 73
+validFrameSuffix _ = False
+
+{-@ validFrameQuarter :: quarter:Int -> {ok:Bool | ok <=> FrameQuarter quarter} @-}
+validFrameQuarter :: Int -> Bool
+validFrameQuarter quarter = 49 <= quarter && quarter <= 52
 
 -- | Calendar-period results with the checked unit and rows in response order.
 data Frame = Frame

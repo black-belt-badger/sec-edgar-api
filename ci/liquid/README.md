@@ -251,3 +251,40 @@ continues to validate accessions and paths and to produce the existing
 candidate URLs. `OperationsSpec` and `DocumentIndexSpec` exercise these
 boundaries, including blank names and the recorded special-owner path.
 Further API-09 evidence and link resolution are outside this batch.
+
+## Pass 2 · Company Concept, Company Facts and Frames
+
+`parseFramePeriod` passes the input's code points to `validFrameCode`.
+The Boolean refinement accepts exactly `CY`, four ASCII digits and either
+an empty suffix, `Q1`–`Q4`, or `Q1I`–`Q4I`. The grammar covers year
+shape, including `0000` and `9999`. It makes no claim about calendar
+validity or data availability. The checker separately admits quarter 5 and
+allows an extra trailing code point after an instant suffix. Both
+mutations must fail at the changed implementation. `OperationsSpec`
+exercises `Text` unpacking, code-point conversion and original code
+forwarding into the request, with malformed, Unicode and trailing inputs.
+
+Company Concept, Company Facts and Frame rows share `parseMeasurement`.
+After decoding, `makeMeasurement` checks that the period projects back to
+the supplied optional start and required end, and that the measurement
+projects back to the supplied `Scientific`. For `Period`, only `Instant`
+projects an absent start and only `Duration` projects a present start.
+The checker swaps the two duration dates and requires a refinement
+mismatch. The proof treats decoded dates and decimals as supplied values.
+It does not cover Aeson decoding, `Day` validation, `Scientific`
+representation, or whether the reported dates describe the requested period.
+
+| Requirement | Offline evidence and boundary |
+| --- | --- |
+| API-10 | The recorded Concept example checks the GET and five comparative filings. A two-unit payload checks independent units, a later observation before earlier repeats, and all optional fields. Separate requests reject wrong issuer, taxonomy and tag, including case changes. |
+| API-11 | The recorded Facts example checks discovery and routing. A payload with the same tag under two taxonomies checks independent values, a present empty unit and an absent unit. A wrong issuer fails. |
+| API-12 | The two-unit Concept witness exercises a missing start, an explicit null start, a supplied start equal to the end and a long decimal. It compares all supplied and omitted observation fields. Recorded Facts and the ratio frame also exercise distinct duration endpoints. |
+| API-13 | The public calendar tests check the grammar and request route. Ratio tests use both supported input spellings, the URL spelling in requests and the slash spelling in responses. The decoder rejects wrong taxonomy, tag, unit or period. |
+| API-14 | The recorded frame has two ordered rows and reports `pts = 5752`. A second payload omits `pts` and row names and has two issuers sharing an end date. The example joins by issuer and accession, with a separate witness for a matching accession from the wrong issuer. |
+
+These public tests use the same prepared operations as callers. Case-sensitive
+echo comparison, ratio spelling, Aeson schema and traversal, Map indexing,
+array order and optional fields are runtime boundaries. Units are keys and
+optional values remain optional. The decoder supplies neither conversions
+nor an as-of selection among observations. Frame counts describe reported
+metadata and express no guarantee about completeness of the supplied rows.
