@@ -1,4 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-@ LIQUID "--reflection" @-}
+{-@ LIQUID "--ple-local" @-}
 
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
@@ -60,9 +62,9 @@ cikPaddingSpec n suffix
   | n == 0 = suffix
   | otherwise = '0' : cikPaddingSpec (n - 1) suffix
 
-{-@ ple prependCikZeros @-}
 {-@ prependCikZeros :: n:Nat -> suffix:String
       -> {out:String | len out == n + len suffix && out == cikPaddingSpec n suffix} / [n] @-}
+{-@ ple prependCikZeros @-}
 prependCikZeros :: Int -> String -> String
 prependCikZeros n suffix
   | n == 0 = suffix
