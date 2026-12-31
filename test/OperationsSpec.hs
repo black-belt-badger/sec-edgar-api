@@ -58,6 +58,20 @@ spec = do
         "{\"7\":{\"cik_str\":1.5,\"ticker\":\"A\",\"title\":\"A\"}}"
         `shouldSatisfy` isInvalidPayload
 
+    it "accepts the numeric CIK endpoints and rejects integers outside them" $ do
+      let tickerWithCik value = tickerRows
+            ["\"7\":{\"cik_str\":" <> value <> ",\"ticker\":\"A\",\"title\":\"A\"}"]
+      mapM_ (\(value, expected) -> do
+        table <- decoded prepareTickerTable (tickerWithCik value)
+        case lookupTicker "A" table of
+          UniqueMatch issuer -> renderCik (issuerCik issuer) `shouldBe` expected
+          _ -> expectationFailure "expected one ticker issuer")
+        [("1", "0000000001"), ("9999999999", "9999999999")]
+      mapM_ (\value ->
+        interpretResponse prepareTickerTable status200 (tickerWithCik value)
+          `shouldSatisfy` isInvalidPayload)
+        ["-1", "0", "10000000000"]
+
   describe "submissions" $ do
     it "runs the documented example with the lookup CIK and locates the 2024 10-K" $ do
       cik <- starbucksCik

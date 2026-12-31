@@ -41,12 +41,14 @@ case "${1:-}" in
   '') ;;
   *) fail 'usage: ci/check-liquid [--prepare]' ;;
 esac
+[[ -z $(git status --porcelain) ]] || fail 'verification requires a clean checkout'
+revision=$(git rev-parse HEAD)
 [[ -f $dist/prepared ]] || fail 'run ci/check-liquid --prepare first'
 inputs | diff -u "$dist/prepared" - || fail 'profile changed, repeat --prepare'
 
 work=$(mktemp -d "$dist/pass.XXXXXXXX")
 echo "Evidence: $work"
-git rev-parse HEAD > "$work/revision"
+printf '%s\n' "$revision" > "$work/revision"
 cp "$plan" "$dist/prepared" "$work/"
 sha256sum ci/check-liquid ci/liquid/{modules.tsv,contexts,behaviors.tsv,exclusions.tsv} "$(command -v z3)" > "$work/driver.sha256"
 git ls-files -co --exclude-standard -- '*.hs' '*.lhs' '*.hs-boot' '*.hsc' | sort -u > "$work/tracked"
@@ -77,7 +79,7 @@ cd "$work/source"
 discover=$(jq -er '.["install-plan"][] | select(.["component-name"]=="exe:hspec-discover") | .["bin-file"]' "$plan")
 [[ -x $discover ]] || fail 'missing test preprocessor'
 export PATH="$(dirname "$discover"):$PATH"
-store=$(cabal path --store-dir)
+store=$(cabal path --ignore-project --store-dir)
 compiler=$(ghc --info | awk -F'"' '$2=="Project Unit Id" {print $4}')
 db=(-package-env - -clear-package-db -global-package-db -package-db "$store/$compiler/package.db"
     -package-db "$dist/packagedb/ghc-9.10.3" -hide-all-packages)
@@ -196,6 +198,23 @@ run_context() {
       inside { print c "\t" m "\t" substr($0,3) }
     ' "$out/$mod.interface" >> "$out/exports.tsv"
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
+    if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
+      ((count > 0)) || fail 'numeric CIK refinement reported no constraints'
+      fault=$work/cik-counterexample
+      mkdir "$fault"
+      sed '/^numericCikInRange n = /s/n <= 9999999999/n < 9999999999/' "$file" > "$fault/Internal.hs"
+      grep -Fxq 'numericCikInRange n = 1 <= n && n < 9999999999' "$fault/Internal.hs" ||
+        fail 'numeric CIK fault was not injected'
+      printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/command"
+      if ghc "${flags[@]}" -outputdir "$fault" "$fault/Internal.hs" > "$fault/check.log" 2>&1; then
+        fail 'numeric CIK guard accepted an off-by-one implementation'
+      fi
+      grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
+        grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
+        grep -Fq 'numericCikInRange n = 1 <= n && n < 9999999999' "$fault/check.log" ||
+        fail 'wrong failure for the numeric CIK counterexample'
+      echo 'Numeric CIK refinement rejected the off-by-one implementation'
+    fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
       tee -a "$out/receipts.tsv"
   done < "$profile/modules.tsv"
@@ -248,4 +267,6 @@ if audit "$work/omitted.tsv" > "$work/omission.diff"; then fail 'omitted executa
 grep -q '^-exe:edgar-data[[:space:]]EdgarData' "$work/omission.diff" || fail 'wrong missing invocation'
 cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
-echo 'Activation complete. Omitted standalone edgar-data detected. No domain proof claimed.'
+[[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
+  fail 'checkout changed during verification'
+echo 'Activation and numeric CIK refinement checks complete. Omitted standalone edgar-data detected.'

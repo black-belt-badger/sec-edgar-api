@@ -119,3 +119,19 @@ plan, generated Cabal modules, third-party code and external shell tools
 are outside this profile. Record failed, stale or absent checks as gaps.
 The next handoff is Client activation, subject to maintainer review of
 the API evidence. Meaningful refinements follow the family activation pass.
+
+## Pass 2 · Numeric CIK guard
+
+The checked implementation is `numericCikInRange` in
+[`SEC.Edgar.Internal`](../../src/SEC/Edgar/Internal.hs). Its Boolean result
+is equivalent to membership in the closed interval 1 through 9,999,999,999.
+This bounds the decoder's integer input before decimal conversion. The
+ticker table and Frame rows share the numeric decoder. The checker changes
+the upper comparison to strict in an isolated copy and requires the intended
+refinement error at the guard.
+
+The proof covers the predicate after Aeson's numeric decoding. Decimal
+conversion, padding, textual parsing, and caller behavior have ordinary test
+coverage. A ticker associated with the wrong issuer could still satisfy
+the numeric refinement. `OperationsSpec` exercises both inclusive endpoints
+and out-of-range values through the public offline ticker operation.
