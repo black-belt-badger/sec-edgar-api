@@ -238,7 +238,7 @@ run_context() {
             diagnostic='  | otherwise = Just unpadded'
             ;;
           ascii-digit-counterexample)
-            edit='/^allCikAsciiDigits (c : rest)$/,+2s/code <= 57/code <= 58/'
+            edit='/^allCikAsciiDigits (c : rest) =$/,+2s/code <= 57/code <= 58/'
             changed='  in 48 <= code && code <= 58 && allCikAsciiDigits rest'
             diagnostic='  let code = ord c'
             ;;
