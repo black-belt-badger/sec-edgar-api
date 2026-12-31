@@ -344,14 +344,17 @@ spec = do
       let operation = prepareCompanyConcept cik (Concept "example-taxonomy" "CamelCaseTag")
       reports <- decoded operation
         ("{\"cik\":829224,\"taxonomy\":\"example-taxonomy\",\"tag\":\"CamelCaseTag\",\"units\":{" <>
-         "\"example-unit\":[{\"end\":\"2024-09-29\",\"val\":1.23456789012345678901,\"filed\":null}]}}")
+         "\"example-unit\":[{\"end\":\"2024-09-29\",\"val\":1.23456789012345678901,\"filed\":null}," <>
+         "{\"start\":\"2024-09-29\",\"end\":\"2024-09-29\",\"val\":2}]}}")
       reports `shouldBe` Map.singleton "example-unit"
         [Observation (Measurement (Instant balanceDate) (scientific 123456789012345678901 (-20)))
+          Nothing Nothing Nothing Nothing Nothing Nothing
+        ,Observation (Measurement (Duration balanceDate balanceDate) 2)
           Nothing Nothing Nothing Nothing Nothing Nothing]
-    it "keeps units separate and preserves repeated observations in supplied order" $ do
+    it "[concept-units] keeps signed decimals, supplied dates, provenance and ordered duplicates by unit" $ do
       cik <- starbucksCik
       let operation = prepareCompanyConcept cik (Concept "us-gaap" "Assets")
-          later = "{\"start\":\"2024-09-29\",\"end\":\"2024-09-29\",\"val\":9.87654321098765432109," <>
+          later = "{\"start\":\"2024-07-01\",\"end\":\"2024-09-29\",\"val\":-9.87654321098765432109," <>
             "\"accn\":\"later\",\"filed\":\"2025-11-14\",\"form\":\"10-K\"," <>
             "\"fy\":2024,\"fp\":\"FY\",\"frame\":\"CY2024Q3I\"}"
           earlier = "{\"start\":null,\"end\":\"2024-09-29\",\"val\":1,\"accn\":\"earlier\"}"
@@ -359,7 +362,8 @@ spec = do
             "\"USD\":[" <> later <> "," <> earlier <> "," <> earlier <> "]," <>
             "\"EUR\":[{\"end\":\"2024-09-29\",\"val\":2}]}}"
           reported = Observation
-            (Measurement (Duration balanceDate balanceDate) (scientific 987654321098765432109 (-20)))
+            (Measurement (Duration (fromGregorian 2024 7 1) balanceDate)
+              (scientific (-987654321098765432109) (-20)))
             (Just "later") (Just (fromGregorian 2025 11 14)) (Just "10-K")
             (Just 2024) (Just "FY") (Just "CY2024Q3I")
           partial = Observation (Measurement (Instant balanceDate) 1) (Just "earlier")
@@ -372,16 +376,21 @@ spec = do
       cik <- starbucksCik
       expectGet "data.sec.gov" "/api/xbrl/companyconcept/CIK0000829224/custom%2Fname/Tag%3F%23.json"
         (operationRequest (prepareCompanyConcept cik (Concept "custom/name" "Tag?#")))
-    it "checks the echoed filer, taxonomy and tag" $ do
+    forM_ [("concept-cik", pure chipotleCik, Concept "us-gaap" "Assets", "unexpected filer CIK")
+          ,("concept-taxonomy", starbucksCik, Concept "US-GAAP" "Assets", "unexpected taxonomy")
+          ,("concept-tag", starbucksCik, Concept "us-gaap" "assets", "unexpected tag")] $
+      \(caseId, loadIssuer, concept, diagnostic) -> it ("[" ++ caseId ++ "] rejects the mismatched echo") $ do
+        issuer <- loadIssuer
+        bytes <- fixture "companyconcept.json"
+        interpretResponse (prepareCompanyConcept issuer concept) status200 bytes
+          `shouldSatisfy` invalidPayloadContaining diagnostic
+    it "rejects unrelated concept names as well as case changes" $ do
       cik <- starbucksCik
       bytes <- fixture "companyconcept.json"
       mapM_ (\operation -> interpretResponse operation status200 bytes
         `shouldSatisfy` isInvalidPayload)
-        [prepareCompanyConcept chipotleCik (Concept "us-gaap" "Assets")
-        ,prepareCompanyConcept cik (Concept "ifrs-full" "Assets")
-        ,prepareCompanyConcept cik (Concept "us-gaap" "NetIncomeLoss")
-        ,prepareCompanyConcept cik (Concept "US-GAAP" "Assets")
-        ,prepareCompanyConcept cik (Concept "us-gaap" "assets")]
+        [prepareCompanyConcept cik (Concept "ifrs-full" "Assets")
+        ,prepareCompanyConcept cik (Concept "us-gaap" "NetIncomeLoss")]
 
   describe "company facts" $ do
     it "runs the documented discovery, duration and shares examples" $ do
@@ -399,24 +408,28 @@ spec = do
         [Measurement (Duration (fromGregorian 2023 10 2) balanceDate) 3760900000]
       measurements (Concept "dei" "EntityCommonStockSharesOutstanding") "shares" `shouldBe` Just
         [Measurement (Instant (fromGregorian 2024 11 13)) 1133800000]
-    it "keeps a shared tag distinct by taxonomy and preserves independent unit keys" $ do
+    it "[facts-groups] keeps taxonomy, tag and unit groups independent" $ do
       cik <- starbucksCik
       let payload =
             "{\"cik\":829224,\"facts\":{" <>
-            "\"us-gaap\":{\"Assets\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":3}],\"EUR\":[]}}}," <>
+            "\"us-gaap\":{\"Assets\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":3}],\"EUR\":[]}}," <>
+            "\"Liabilities\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":5}]}}}," <>
             "\"ifrs-full\":{\"Assets\":{\"units\":{\"USD\":[{\"end\":\"2024-09-29\",\"val\":4}]}}}}}"
           observation value = Observation (Measurement (Instant balanceDate) value)
             Nothing Nothing Nothing Nothing Nothing Nothing
       decoded (prepareCompanyFacts cik) payload `shouldReturn` Map.fromList
         [(Concept "us-gaap" "Assets", Map.fromList [("USD", [observation 3]), ("EUR", [])])
+        ,(Concept "us-gaap" "Liabilities", Map.singleton "USD" [observation 5])
         ,(Concept "ifrs-full" "Assets", Map.singleton "USD" [observation 4])]
-    it "rejects facts returned for another issuer" $ do
+    it "[facts-cik] rejects facts returned for another issuer" $ do
       bytes <- fixture "companyfacts.json"
       interpretResponse (prepareCompanyFacts chipotleCik) status200 bytes
-        `shouldSatisfy` isInvalidPayload
+        `shouldSatisfy` invalidPayloadContaining "unexpected filer CIK"
 
   describe "frames" $ do
-    it "runs the documented instant frame and joins the Starbucks row to its filing" $ do
+    let earnings = Concept "us-gaap" "EarningsPerShareBasic"
+        quarterPeriod = framePeriod "CY2024Q3"
+    it "[frame-count] runs the documented instant frame and joins the Starbucks row to its filing" $ do
       let period = framePeriod "CY2024Q3I"
       bytes <- fixture "frames.json"
       let (request, result) = framesExample period status200 bytes
@@ -441,63 +454,63 @@ spec = do
             (Measurement (Instant balanceDate) 1)
       frameSource cik filings row `shouldBe` Nothing
     it "uses the SEC ratio path spelling for annual and quarterly duration requests" $ do
-      let earnings = Concept "us-gaap" "EarningsPerShareBasic"
-          annual = prepareFrame earnings "USD-per-shares" (framePeriod "CY2024")
-          quarter = prepareFrame earnings "USD/shares" (framePeriod "CY2024Q3")
+      let annual = prepareFrame earnings "USD-per-shares" (framePeriod "CY2024")
+          quarter = prepareFrame earnings "USD/shares" quarterPeriod
       expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024.json"
         (operationRequest annual)
       expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024Q3.json"
         (operationRequest quarter)
-    it "returns the payload unit of a ratio frame and rejects a different ratio" $ do
-      let earnings = Concept "us-gaap" "EarningsPerShareBasic"
-          quarter = framePeriod "CY2024Q3"
-          routeSpelling = prepareFrame earnings "USD-per-shares" quarter
-          payloadSpelling = prepareFrame earnings "USD/shares" quarter
-          payload =
-            "{\"taxonomy\":\"us-gaap\",\"tag\":\"EarningsPerShareBasic\",\"ccp\":\"CY2024Q3\"," <>
-            "\"uom\":\"USD/shares\",\"pts\":4907,\"data\":[{\"cik\":829224,\"accn\":\"0000829224-24-000057\"," <>
-            "\"start\":\"2024-07-01\",\"end\":\"2024-09-29\",\"val\":0.8}]}"
-      frame <- decoded routeSpelling payload
-      decoded payloadSpelling payload `shouldReturn` frame
-      frameUnit frame `shouldBe` "USD/shares"
-      frameReportedCount frame `shouldBe` Just 4907
-      map frameMeasurement (frameRows frame) `shouldBe`
-        [Measurement (Duration (fromGregorian 2024 7 1) balanceDate) 0.8]
-      interpretResponse (prepareFrame earnings "EUR-per-shares" quarter) status200 payload
+    let ratioPayload =
+          "{\"taxonomy\":\"us-gaap\",\"tag\":\"EarningsPerShareBasic\",\"ccp\":\"CY2024Q3\"," <>
+          "\"uom\":\"USD/shares\",\"pts\":4907,\"data\":[{\"cik\":829224,\"accn\":\"0000829224-24-000057\"," <>
+          "\"start\":\"2024-07-01\",\"end\":\"2024-09-29\",\"val\":0.8}]}"
+    forM_ [("frame-ratio-wire", "USD-per-shares"), ("frame-ratio-payload", "USD/shares")] $
+      \(caseId, unit) -> it ("[" ++ caseId ++ "] uses the ratio path and returns the full payload") $ do
+        cik <- starbucksCik
+        let operation = prepareFrame earnings unit quarterPeriod
+        expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024Q3.json"
+          (operationRequest operation)
+        decoded operation ratioPayload `shouldReturn` Frame "USD/shares" (Just 4907)
+          [FrameRow cik Nothing "0000829224-24-000057"
+            (Measurement (Duration (fromGregorian 2024 7 1) balanceDate) (scientific 8 (-1)))]
+    it "rejects a different ratio" $
+      interpretResponse (prepareFrame earnings "EUR-per-shares" quarterPeriod) status200 ratioPayload
         `shouldSatisfy` invalidPayloadContaining "unexpected uom"
-    it "leaves omitted count and row names absent and retains rows sharing an end date" $ do
+    it "[frame-shared-date] leaves omitted count and names absent and keeps ordered rows sharing a date" $ do
       cik <- starbucksCik
       let operation = prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3I")
           payload = "{\"taxonomy\":\"us-gaap\",\"tag\":\"Assets\",\"ccp\":\"CY2024Q3I\"," <>
             "\"uom\":\"USD\",\"data\":[{\"cik\":1058090,\"accn\":\"chipotle\"," <>
             "\"end\":\"2024-09-29\",\"val\":2},{\"cik\":829224,\"accn\":\"starbucks\"," <>
             "\"end\":\"2024-09-29\",\"val\":1}]}"
+      expectGet "data.sec.gov" "/api/xbrl/frames/us-gaap/Assets/USD/CY2024Q3I.json" (operationRequest operation)
       decoded operation payload `shouldReturn` Frame "USD" Nothing
         [FrameRow chipotleCik Nothing "chipotle" (Measurement (Instant balanceDate) 2)
         ,FrameRow cik Nothing "starbucks" (Measurement (Instant balanceDate) 1)]
-    it "checks the echoed taxonomy, tag, unit and calendar period" $ do
-      bytes <- fixture "frames.json"
-      let instant = framePeriod "CY2024Q3I"
-      mapM_ (\operation -> interpretResponse operation status200 bytes
-        `shouldSatisfy` isInvalidPayload)
-        [prepareFrame (Concept "ifrs-full" "Assets") "USD" instant
-        ,prepareFrame (Concept "us-gaap" "AssetsCurrent") "USD" instant
-        ,prepareFrame (Concept "us-gaap" "Assets") "EUR" instant
-        ,prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3")]
-    it "accepts all calendar suffixes at the four-digit year boundaries" $ do
-      let suffixes = "" : ["Q" <> quarter <> ending
-            | quarter <- ["1", "2", "3", "4"], ending <- ["", "I"]]
-          codes = [year <> suffix | year <- ["CY0000", "CY9999"], suffix <- suffixes]
-      mapM_ (\code -> do
+    let instant = framePeriod "CY2024Q3I"
+    forM_ [("frame-taxonomy", prepareFrame (Concept "ifrs-full" "Assets") "USD" instant, "unexpected taxonomy")
+          ,("frame-tag", prepareFrame (Concept "us-gaap" "AssetsCurrent") "USD" instant, "unexpected tag")
+          ,("frame-unit", prepareFrame (Concept "us-gaap" "Assets") "EUR" instant, "unexpected uom")
+          ,("frame-period", prepareFrame (Concept "us-gaap" "Assets") "USD" quarterPeriod, "unexpected ccp")] $
+      \(caseId, operation, diagnostic) -> it ("[" ++ caseId ++ "] rejects the mismatched echo") $ do
+        bytes <- fixture "frames.json"
+        interpretResponse operation status200 bytes `shouldSatisfy` invalidPayloadContaining diagnostic
+    let suffixes = "" : ["Q" <> q <> ending
+            | q <- ["1", "2", "3", "4"], ending <- ["", "I"]]
+        codes = [year <> suffix | year <- ["CY0000", "CY9999"], suffix <- suffixes]
+    forM_ codes $ \code ->
+      it ("[period " ++ T.unpack code ++ "] keeps the accepted spelling in the GET path") $ do
         Just period <- pure (parseFramePeriod code)
         expectGet "data.sec.gov" ("/api/xbrl/frames/us-gaap/Assets/USD/" <> encodeUtf8 code <> ".json")
-          (operationRequest (prepareFrame (Concept "us-gaap" "Assets") "USD" period))) codes
-    it "rejects malformed, off-by-one, Unicode and trailing calendar input" $ do
-      let codes =
-            ["", "2024", "cy2024", "CY202", "CY02024", "CY２０２４", "CY202:", "CY/024"
-            ,"CY2024I", "CY2024Q", "CY2024Q0", "CY2024Q5", "CY2024Q5I", "CY2024Q١"
-            ,"CY2024Q10", "CY2024Q1i", "CY2024Q1/", "CY2024Q4II", "CY2024Q4I\n", " CY2024"]
-      zip codes (map parseFramePeriod codes) `shouldBe` [(code, Nothing) | code <- codes]
+          (operationRequest (prepareFrame (Concept "us-gaap" "Assets") "USD" period))
+    forM_ ["", "cy2024", "CY202", "CY02024", "CY２０２４", "CY2024I", "CY2024Q0",
+           "CY2024Q5", "CY2024Q1i", "CY2024Q4II"] $ \code ->
+      it ("[period " ++ T.unpack code ++ "] refuses the code") $
+        parseFramePeriod code `shouldBe` Nothing
+    it "rejects other malformed and trailing calendar input" $ do
+      let invalid = ["2024", "CY202:", "CY/024", "CY2024Q", "CY2024Q5I", "CY2024Q١",
+            "CY2024Q10", "CY2024Q1/", "CY2024Q4I\n", " CY2024"]
+      zip invalid (map parseFramePeriod invalid) `shouldBe` [(code, Nothing) | code <- invalid]
 
   describe "offline response errors" $ do
     it "checks the HTTP status before trying to decode JSON" $
