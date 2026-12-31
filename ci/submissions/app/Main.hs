@@ -8,6 +8,7 @@ import qualified Data.Aeson.KeyMap as KeyMap
 import Data.Aeson.Types (Parser, parseEither)
 import qualified Data.ByteString.Char8 as BS
 import qualified Data.ByteString.Lazy.Char8 as LBS
+import Data.Char (ord)
 import Data.List (inits, zipWith4)
 import Data.Text (Text)
 import qualified Data.Text as Text
@@ -65,10 +66,7 @@ reject result = die ("Unexpected TLC result (" ++ show (exitCode result) ++ ")\n
 replay :: Model -> String -> String -> String -> FilePath -> [Int] -> IO ()
 replay model start step property fixture lengths = do
   result <- check model start step [property]
-  let errors = filter ("Error:" `BS.isPrefixOf`) (BS.lines (diagnostics result))
-  unless (exitCode result == ExitFailure 12 && errors ==
-    [BS.pack ("Error: Invariant " ++ property ++ " is violated."), "Error: The behavior up to this point is:"]) $
-    reject result
+  requireViolation property result
   let path = "examples/responses/submissions-" ++ fixture ++ ".json"
       invalid message = die (path ++ ": " ++ message)
   bytes <- BS.readFile path
@@ -87,7 +85,8 @@ main = do
   case args of
     [] -> checkSubmissions
     ["--request-response"] -> checkRequestResponse
-    _ -> die "Usage: check-submissions [--request-response]"
+    ["--cik-ticker"] -> checkCikTicker
+    _ -> die "Usage: check-submissions [--request-response | --cik-ticker]"
 
 checkSubmissions :: IO ()
 checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
@@ -127,8 +126,7 @@ checkRequestResponse = withCompiledModel "design/request-response/RequestRespons
 checkViolation :: Model -> String -> String -> (Text, Int, Text) -> Text -> IO Value
 checkViolation model step property (operation, code, body) answer = do
   result <- check model "init" step [property]
-  let errors = filter ("Error:" `BS.isPrefixOf`) (BS.lines (diagnostics result))
-      expectedInput = object ["operation" .= operation, "code" .= code, "body" .= body]
+  let expectedInput = object ["operation" .= operation, "code" .= code, "body" .= body]
       parseState = withObject "request/response state" $ \fields -> do
         observedInput <- fields .: "input"
         done <- fields .: "done"
@@ -136,9 +134,7 @@ checkViolation model step property (operation, code, body) answer = do
           then fields .: "target" >>= withObject "request target" (.: "host")
           else fields .: "result"
         pure (observedInput, done, observed)
-  unless (exitCode result == ExitFailure 12 && errors ==
-    [BS.pack ("Error: Invariant " ++ property ++ " is violated."), "Error: The behavior up to this point is:"]) $
-    reject result
+  requireViolation property result
   trace <- maybe (reject result) pure (traceJSON result)
   states <- either die pure (eitherDecodeStrict' trace >>= parseEither traceStates)
   observed <- either die pure (traverse (parseEither parseState) states)
@@ -147,3 +143,66 @@ checkViolation model step property (operation, code, body) answer = do
     [_, terminal] | observed == [(expectedInput, False, initial), (expectedInput, True, answer)] ->
       pure terminal
     _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+
+requireViolation :: String -> Result -> IO ()
+requireViolation property result = do
+  let errors = filter ("Error:" `BS.isPrefixOf`) (BS.lines (diagnostics result))
+  unless (exitCode result == ExitFailure 12 && errors ==
+    [BS.pack ("Error: Invariant " ++ property ++ " is violated."), "Error: The behavior up to this point is:"]) $
+    reject result
+
+type CikTickerResult = (Text, [Int], [Integer])
+
+checkCikTicker :: IO ()
+checkCikTicker = withCompiledModel "design/cik-ticker/CikTicker.qnt" $ \model -> do
+  result <- check model "init" "step" ["textNormalization", "numericBoundary", "tickerLookup"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 90 60 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(trigger, property, caseId, good, bad) -> do
+    let reachability = "no" ++ trigger ++ "Trigger"
+        fault = "wrong" ++ trigger
+    allowed <- checkCikTickerTrace model "step" reachability caseId good
+    faulty <- checkCikTickerTrace model fault property caseId bad
+    putStrLn ("Reachable " ++ trigger ++ " and rejected " ++ fault ++ " at " ++ property)
+    LBS.putStrLn (encode (object ["allowed" .= allowed, "faulty" .= faulty]))
+  putStrLn "All CIK/ticker checks passed"
+  where
+    controls :: [(String, String, Text, CikTickerResult, CikTickerResult)]
+    controls =
+      [ ("RawWidth", "textNormalization", "eleven-leading-zero", ("RejectedCik", [], []), rendered "0000000002")
+      , ("Suffix", "textNormalization", "suffix-padded", rendered "0001020300", rendered "0001020301")
+      , ("NumericMaximum", "numericBoundary", "numeric-maximum", unique 9999999999, invalid)
+      , ("FoldZ", "tickerLookup", "ascii-edges", unique 7, ("NoMatch", [], []))
+      , ("Prefix", "tickerLookup", "prefix", ("NoMatch", [], []), ambiguous [7,8,9])
+      , ("Duplicate", "tickerLookup", "duplicate-cik", unique 7, ambiguous [7,7])
+      , ("Distinct", "tickerLookup", "distinct-ciks", ambiguous [7,8], unique 7)
+      , ("Malformed", "tickerLookup", "malformed-required", invalid, unique 7)
+      ]
+    rendered value = ("Cik", map ord value, [])
+    unique cik = ("UniqueMatch", [], [cik])
+    ambiguous ciks = ("AmbiguousMatch", [], ciks)
+    invalid = ("InvalidPayload", [], [])
+
+checkCikTickerTrace :: Model -> String -> String -> Text -> CikTickerResult -> IO Value
+checkCikTickerTrace model step property caseId answer = do
+  result <- check model "init" step [property]
+  requireViolation property result
+  trace <- maybe (reject result) pure (traceJSON result)
+  states <- either die pure (eitherDecodeStrict' trace >>= parseEither traceStates)
+  observed <- either die pure (traverse (parseEither parseState) states)
+  case states of
+    [_, terminal] | observed == [(caseId, False, ("Pending", [], [])), (caseId, True, answer)] ->
+      pure terminal
+    _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+  where
+    parseState = withObject "CIK/ticker state" $ \fields -> do
+      observedId <- fields .: "id"
+      done <- fields .: "done"
+      observed <- fields .: "result" >>= withObject "CIK/ticker result" (\output -> do
+        issuers <- output .: "ciks" >>= traverse parseCikNumber
+        (,,) <$> output .: "kind" <*> output .: "digits" <*> pure issuers)
+      pure (observedId, done, observed)
+    parseCikNumber = withObject "CIK number" $ \fields ->
+      (\billions remainder -> billions * 1000000000 + remainder)
+        <$> fields .: "billions" <*> fields .: "remainder"

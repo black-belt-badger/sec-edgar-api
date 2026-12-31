@@ -5,7 +5,7 @@ module OperationsSpec (spec) where
 import Control.Monad (forM_)
 import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy.Char8 as Bytes
-import Data.List (isInfixOf)
+import Data.List (isInfixOf, sort)
 import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Map.Strict as Map
 import Data.Scientific (scientific)
@@ -45,8 +45,7 @@ spec = do
       lookupTicker "Ä" table `shouldSatisfy` isUnique
       lookupTicker " BRK.B" table `shouldBe` NoMatch
     it "folds A and Z inside a symbol while preserving adjacent punctuation and non-ASCII" $ do
-      table <- decoded prepareTickerTable $ tickerRows
-        ["\"1\":{\"cik_str\":7,\"ticker\":\"@AZ[\\u00c4\",\"title\":\"Issuer\"}"]
+      table <- decoded prepareTickerTable (tickerRows tickerEdgeRows)
       Just cik <- pure (parseCik "7")
       lookupTicker "@az[Ä" table `shouldBe` UniqueMatch (Issuer cik "@AZ[Ä" "Issuer")
       mapM_ (\ticker -> lookupTicker ticker table `shouldBe` NoMatch)
@@ -55,8 +54,7 @@ spec = do
       table <- decoded prepareTickerTable $ tickerRows
         ["\"17\":{\"cik_str\":8,\"ticker\":\"ABC\",\"title\":\"First\"}"
         ,"\"9\":{\"cik_str\":8,\"ticker\":\"abc\",\"title\":\"Second\"}"]
-      Just cik <- pure (parseCik "8")
-      lookupTicker "abc" table `shouldBe` UniqueMatch (Issuer cik "ABC" "First")
+      observeTicker (lookupTicker "abc" table) `shouldBe` ("UniqueMatch", ["0000000008"])
     it "returns the same collision candidates regardless of object-key order" $ property $
       forAll (shuffle collision) $ \rows ->
         let lookupIn = fmap (lookupTicker "BrK.B") .
@@ -81,6 +79,34 @@ spec = do
         interpretResponse prepareTickerTable status200 (tickerWithCik value)
           `shouldSatisfy` isInvalidPayload)
         ["-1", "0", "10000000000"]
+
+  describe "Pass 3 CIK numeric ticker rows" $
+    forM_
+      [ ("numeric-negative", "-1", refusedCatalogue)
+      , ("numeric-zero", "0", refusedCatalogue)
+      , ("numeric-minimum", "1", ("UniqueMatch", ["0000000001"]))
+      , ("numeric-maximum", "9999999999", ("UniqueMatch", ["9999999999"]))
+      , ("numeric-overflow", "10000000000", refusedCatalogue)
+      ] $ \(caseId, value, expected) ->
+        it caseId $ expectTickerCase
+          ["\"7\":{\"cik_str\":" <> value <> ",\"ticker\":\"A\",\"title\":\"A\"}"] "a" expected
+
+  describe "Pass 3 ticker lookup" $
+    forM_
+      [ ("empty-catalogue", [], "brk.b", ("NoMatch", []))
+      , ("ascii-edges", tickerEdgeRows, "@az[Ä", ("UniqueMatch", ["0000000007"]))
+      , ("punctuation-before-a", tickerEdgeRows, "`az[Ä", ("NoMatch", []))
+      , ("punctuation-after-z", tickerEdgeRows, "@az{Ä", ("NoMatch", []))
+      , ("non-ascii-case", tickerEdgeRows, "@az[ä", ("NoMatch", []))
+      , ("punctuation-key", brkRows, "brk-b", ("UniqueMatch", ["0000000009"]))
+      , ("prefix", brkRows, "brk", ("NoMatch", []))
+      , ("leading-space", brkRows, " brk.b", ("NoMatch", []))
+      , ("trailing-space", brkRows, "brk.b ", ("NoMatch", []))
+      , ("duplicate-cik", [brkDotRow, brkDuplicateRow], "brk.b", ("UniqueMatch", ["0000000007"]))
+      , ("distinct-ciks", brkRows, "BrK.b", ("AmbiguousMatch", ["0000000007", "0000000008"]))
+      , ("malformed-required", [brkDotRow, "\"2\":{\"cik_str\":8,\"ticker\":\"B\"}"], "brk.b", refusedCatalogue)
+      ] $ \(caseId, rows, query, expected) ->
+        it caseId $ expectTickerCase rows query expected
 
   describe "submissions" $ do
     it "runs the documented example with the lookup CIK and locates the 2024 10-K" $ do
@@ -604,14 +630,39 @@ framePeriod = maybe (error "invalid fixture calendar period") id . parseFramePer
 tickerRows :: [Bytes.ByteString] -> Bytes.ByteString
 tickerRows rows = "{" <> Bytes.intercalate "," rows <> "}"
 
+refusedCatalogue :: (String, [Text])
+refusedCatalogue = ("InvalidPayload", [])
+
+expectTickerCase :: [Bytes.ByteString] -> Text -> (String, [Text]) -> Expectation
+expectTickerCase rows query expected =
+  case interpretResponse prepareTickerTable status200 (tickerRows rows) of
+    Left (InvalidPayload _) -> refusedCatalogue `shouldBe` expected
+    Left other -> expectationFailure ("Unexpected ticker operation error " ++ show other)
+    Right table -> observeTicker (lookupTicker query table) `shouldBe` expected
+
+observeTicker :: TickerMatch -> (String, [Text])
+observeTicker NoMatch = ("NoMatch", [])
+observeTicker (UniqueMatch issuer) = ("UniqueMatch", [renderCik (issuerCik issuer)])
+observeTicker (AmbiguousMatch issuers) =
+  ("AmbiguousMatch", sort (map (renderCik . issuerCik) (NonEmpty.toList issuers)))
+
 collision :: [Bytes.ByteString]
-collision =
-  ["\"10\":{\"cik_str\":7,\"ticker\":\"BRK.B\",\"title\":\"Issuer One\"}"
+collision = brkRows ++ ["\"11\":{\"cik_str\":9,\"ticker\":\"\\u00c4\",\"title\":\"Non-ASCII Ticker\"}"]
+
+tickerEdgeRows :: [Bytes.ByteString]
+tickerEdgeRows = ["\"1\":{\"cik_str\":7,\"ticker\":\"@AZ[\\u00c4\",\"title\":\"Issuer\"}"]
+
+brkRows :: [Bytes.ByteString]
+brkRows =
+  [brkDotRow
   ,"\"2\":{\"cik_str\":8,\"ticker\":\"brk.b\",\"title\":\"Issuer Two\"}"
-  ,"\"74\":{\"cik_str\":7,\"ticker\":\"brk.b\",\"title\":\"Same CIK\"}"
+  ,brkDuplicateRow
   ,"\"9\":{\"cik_str\":9,\"ticker\":\"BRK-B\",\"title\":\"Other Ticker\"}"
-  ,"\"11\":{\"cik_str\":9,\"ticker\":\"\\u00c4\",\"title\":\"Non-ASCII Ticker\"}"
   ]
+
+brkDotRow, brkDuplicateRow :: Bytes.ByteString
+brkDotRow = "\"10\":{\"cik_str\":7,\"ticker\":\"BRK.B\",\"title\":\"Issuer One\"}"
+brkDuplicateRow = "\"74\":{\"cik_str\":7,\"ticker\":\"brk.b\",\"title\":\"Same CIK\"}"
 
 isCollision :: TickerMatch -> Bool
 isCollision (AmbiguousMatch issuers) =
