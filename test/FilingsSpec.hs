@@ -52,6 +52,9 @@ spec = do
       let invalid = ["", "0", "0000000000", "00000000001", "99999999999",
                      "+1", "-1", " 1", "1\n", "1/", "1:", "１２３", "١", "1٢"]
       map parseCik invalid `shouldBe` map (const Nothing) invalid
+    it "rejects whitespace before, within and after CIK digits" $ do
+      let invalid = [" 2", "2 ", "0000000002 ", "0 2", "\t2", "2\t"]
+      mapM_ (\input -> (input, parseCik input) `shouldBe` (input, Nothing)) invalid
 
 -- Sample each width equally so comparisons regularly span different lengths.
 cikNumber :: Gen Integer
