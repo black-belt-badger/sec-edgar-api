@@ -61,10 +61,17 @@ data Filing = Filing
   , documentUrl :: Maybe Text
   } deriving (Eq, Show)
 
+-- Check the numeric CIK range before converting the integer to decimal text.
+{-@ numericCikInRange :: n:Integer -> {ok:Bool | ok <=> (1 <= n && n <= 9999999999)} @-}
+numericCikInRange :: Integer -> Bool
+numericCikInRange n = 1 <= n && n <= 9999999999
+
 parseNumericCik :: Value -> Parser Cik
 parseNumericCik value = do
   number <- parseJSON value :: Parser Integer
-  maybe (fail "invalid numeric CIK") pure (parseCik (T.pack (show number)))
+  if numericCikInRange number
+    then maybe (fail "invalid numeric CIK") pure (parseCik (T.pack (show number)))
+    else fail "invalid numeric CIK"
 
 checkFiler :: Cik -> Value -> Parser ()
 checkFiler cik reported = do
