@@ -178,3 +178,19 @@ The checker rejects two faulty versions of the actual worker. One leaves a
 leading zero and one overwrites the first suffix digit. The proof covers
 character lists. `FilingsSpec` exercises the `Text` boundary, including
 internal and trailing zeros, rejection of all zeros, and the raw input width.
+
+## Pass 2 · CIK input acceptance
+
+`parseCik` passes up to eleven raw characters to `parseCikDigits`. Eleven
+characters are enough to reject every overlong input without traversing
+the rest of the text. Liquid Haskell checks that the worker succeeds
+exactly when the raw length is one to ten, every character has a code
+point from 48 through 57, and the checked zero-stripper returns a
+nonempty suffix. With the suffix proof above, this means at least one
+digit is nonzero.
+
+The checker rejects mutations that raise the width limit, admit the colon
+after ASCII nine, or accept an all-zero result. The contract treats
+`ord` as the code-point operation and checks comparisons on its result.
+`FilingsSpec` exercises the public conversion boundary, including the
+eleven-character cutoff, non-ASCII digits and the positive endpoints.

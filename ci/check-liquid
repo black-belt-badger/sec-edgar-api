@@ -201,7 +201,8 @@ run_context() {
     if [[ $context == lib && $mod == SEC.Edgar.Internal ]]; then
       ((count > 0)) || fail 'CIK refinements reported no constraints'
       for control in cik-counterexample padding-counterexample fill-counterexample suffix-counterexample \
-          leading-zero-counterexample parse-suffix-counterexample; do
+          leading-zero-counterexample parse-suffix-counterexample \
+          raw-width-counterexample ascii-digit-counterexample zero-cik-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         case $control in
@@ -228,6 +229,18 @@ run_context() {
           parse-suffix-counterexample)
             edit="/^stripCikZeros digits@/,+2s/otherwise = digits/otherwise = '1' : rest/"
             changed="  | otherwise = '1' : rest"
+            ;;
+          raw-width-counterexample)
+            edit='/^  | null input || length input > 10 /s/length input > 10/length input > 11/'
+            changed='  | null input || length input > 11 || not (allCikAsciiDigits input) = Nothing'
+            ;;
+          ascii-digit-counterexample)
+            edit='/^allCikAsciiDigits (c : rest)$/,+2s/code <= 57/code <= 58/'
+            changed='  in 48 <= code && code <= 58 && allCikAsciiDigits rest'
+            ;;
+          zero-cik-counterexample)
+            edit='/^  | null unpadded = Nothing$/s/Nothing/Just unpadded/'
+            changed='  | null unpadded = Just unpadded'
             ;;
         esac
         sed "$edit" "$file" > "$fault/Internal.hs"

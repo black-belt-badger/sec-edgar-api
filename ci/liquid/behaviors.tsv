@@ -6,6 +6,7 @@ API-02.r2	Operations.interpretResponse	200 with wrong issuer or invalid index	In
 API-02.r2	Operations.interpretResponse	206 on complete operation	InvalidPayload	Accept a partial response	DocumentIndexSpec
 API-03.r1	Internal.parseCik	2 and 0000000002	Same positive CIK	Distinct map keys	OperationsSpec
 API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits	Nothing	Accepted CIK	OperationsSpec
+API-03.r1	Internal.parseCikDigits	Positive ASCII input at widths 1 and 10; raw width 11, punctuation or zero	Accept exactly positive 1–10 digit ASCII input	Accept 11 digits, colon or zero	FilingsSpec and raw-width-counterexample and ascii-digit-counterexample and zero-cik-counterexample
 API-03.r1	Internal.stripCikZeros	0001020300	Remove only the leading zeros and keep 1020300	Leave a leading zero or overwrite a suffix digit	FilingsSpec and leading-zero-counterexample and parse-suffix-counterexample
 API-03.r1	Internal.renderCik	CIKs 10 and 2	Ten positions, unpadded lexical Ord	Numeric Ord	OperationsSpec
 API-03.r1	Internal.padCikDigits	CIK widths 1 through 10	Length ten and leading zeros with the original suffix	One-short padding or incorrect fill	FilingsSpec and padding-counterexample/check.log

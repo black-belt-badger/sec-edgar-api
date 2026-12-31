@@ -4,7 +4,7 @@
 
 module SEC.Edgar.Internal
   ( Cik, parseCik, renderCik
-  , cikPaddingSpec
+  , cikAsciiDigits, cikPaddingSpec
   , Filing, accession, form, filedOn, documentUrl, filingIssuer, archiveDirectory, legacyIndexPath, withDocumentUrl
   , parseSubmissions, parseFilingRows, parseNumericCik, checkFiler
   ) where
@@ -12,7 +12,7 @@ module SEC.Edgar.Internal
 import Control.Applicative ((<|>))
 import Data.Aeson (parseJSON, withObject, (.:))
 import Data.Aeson.Types (Object, Parser, Value)
-import Data.Char (isAsciiLower, isAsciiUpper)
+import Data.Char (isAsciiLower, isAsciiUpper, ord)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time.Calendar (Day)
@@ -43,11 +43,40 @@ digit c = c >= '0' && c <= '9'
 
 -- | Accept one to ten ASCII digits for a positive Central Index Key.
 parseCik :: Text -> Maybe Cik
-parseCik input
-  | T.null input || T.length input > 10 || not (T.all digit input) = Nothing
-  | T.null unpadded = Nothing
-  | otherwise = Just (Cik unpadded)
-  where unpadded = T.pack (stripCikZeros (T.unpack input))
+-- Keep an eleventh character so the worker can reject overlong input.
+parseCik input = Cik . T.pack <$> parseCikDigits (take 11 (T.unpack input))
+
+{-@ opaque-reflect ord @-}
+{-@ reflect cikAsciiDigits @-}
+cikAsciiDigits :: String -> Bool
+cikAsciiDigits [] = True
+cikAsciiDigits (c : rest) =
+  let code = ord c
+  in 48 <= code && code <= 57 && cikAsciiDigits rest
+
+{-@
+measure cikAccepted :: Maybe a -> Bool
+  cikAccepted (Just value) = true
+  cikAccepted Nothing = false
+@-}
+
+{-@ allCikAsciiDigits :: input:String -> {ok:Bool | ok <=> cikAsciiDigits input} @-}
+{-@ ple allCikAsciiDigits @-}
+allCikAsciiDigits :: String -> Bool
+allCikAsciiDigits [] = True
+allCikAsciiDigits (c : rest) =
+  let code = ord c
+  in 48 <= code && code <= 57 && allCikAsciiDigits rest
+
+{-@ parseCikDigits :: input:String
+      -> {out:Maybe String | cikAccepted out <=>
+          (0 < len input && len input <= 10 && cikAsciiDigits input && len (stripCikZeros input) > 0)} @-}
+parseCikDigits :: String -> Maybe String
+parseCikDigits input
+  | null input || length input > 10 || not (allCikAsciiDigits input) = Nothing
+  | null unpadded = Nothing
+  | otherwise = Just unpadded
+  where unpadded = stripCikZeros input
 
 -- | Render ten ASCII digits padded with leading zeros for SEC data routes.
 renderCik :: Cik -> Text
@@ -64,6 +93,7 @@ cikPaddingSpec n suffix
 
 -- The original list is exactly the removed zeros followed by the result.
 -- A nonempty result cannot be obtained by prefixing its tail with a zero.
+{-@ reflect stripCikZeros @-}
 {-@ stripCikZeros :: input:String
       -> {out:String | len out <= len input
                     && (len out > 0 => out /= cikPaddingSpec 1 (tail out))
