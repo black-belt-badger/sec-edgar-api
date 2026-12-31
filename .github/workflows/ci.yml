@@ -36,7 +36,7 @@ jobs:
             ~/.cache/quint-tlc
             ~/.stack/snapshots
           key: submissions-quint-tlc-linux-amd64-ghc-9.10.3-stack-3.11.1-${{ hashFiles('ci/submissions/stack.yaml.lock', 'ci/submissions/package.yaml') }}
-      - name: Check Submissions and history fixtures, request/response and CIK/ticker cases
+      - name: Check Submissions, request/response, CIK/ticker, history and XBRL models
         env:
           EXPECTED_SHA: ${{ matrix.revision == 'head' && github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -46,6 +46,7 @@ jobs:
           ./ci/check-submissions --request-response
           ./ci/check-submissions --cik-ticker
           ./ci/check-submissions --submissions-history
+          ./ci/check-submissions --xbrl
   verify:
     name: GHC ${{ matrix.ghc }} (${{ matrix.revision }})
     runs-on: ubuntu-24.04

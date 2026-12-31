@@ -87,7 +87,8 @@ main = do
     ["--request-response"] -> checkRequestResponse
     ["--cik-ticker"] -> checkCikTicker
     ["--submissions-history"] -> checkSubmissionsHistory
-    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history]"
+    ["--xbrl"] -> checkXbrl
+    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history | --xbrl]"
 
 checkSubmissions :: IO ()
 checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
@@ -274,3 +275,53 @@ checkHistoryTrace model start step property caseId operation expected = do
         (,,,,) <$> output .: "kind" <*> output .: "filename"
           <*> pure (map fst rows) <*> pure (map snd rows) <*> output .: "names")
       pure (c, done, result)
+
+checkXbrl :: IO ()
+checkXbrl = withCompiledModel "design/xbrl/Xbrl.qnt" $ \model -> do
+  result <- check model "init" "step" ["operationContract"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 90 60 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(start, fault, caseId, allowedKind, faultyKind) -> do
+    (initial, allowed, allowedResult) <- trace model start "step" "unfinished" caseId allowedKind
+    (faultInitial, faulty, faultyResult) <- trace model start fault "operationContract" caseId faultyKind
+    unless (initial == faultInitial && allowedResult /= faultyResult) $
+      die ("Unexpected mutation outcome for " ++ Text.unpack caseId ++ " / " ++ fault)
+    putStrLn ("Reachable " ++ Text.unpack caseId ++ " and rejected " ++ fault)
+    LBS.putStrLn (encode (object ["allowed" .= allowed, "faulty" .= faulty]))
+  putStrLn "All XBRL checks passed"
+  where
+    controls =
+      [ ("conceptCikInit", "wrongCik", "concept-cik", "InvalidPayload", "Success")
+      , ("conceptTaxonomyInit", "wrongTaxonomy", "concept-taxonomy", "InvalidPayload", "Success")
+      , ("conceptUnitsInit", "wrongDuplicates", "concept-units", "Success", "Success")
+      , ("factsGroupsInit", "wrongFacts", "facts-groups", "Success", "Success")
+      , ("factsCikInit", "wrongCik", "facts-cik", "InvalidPayload", "Success")
+      , ("conceptUnitsInit", "wrongDates", "concept-units", "Success", "Success")
+      , ("conceptUnitsInit", "wrongValue", "concept-units", "Success", "Success")
+      , ("conceptUnitsInit", "wrongProvenance", "concept-units", "Success", "Success")
+      , ("fifthQuarterInit", "wrongQuarter", "CY2024Q5", "InvalidPeriod", "Success")
+      , ("trailingInit", "wrongTrailing", "CY2024Q4II", "InvalidPeriod", "Success")
+      , ("frameUnitInit", "wrongEcho", "frame-unit", "InvalidPayload", "Success")
+      , ("ratioInit", "wrongWire", "frame-ratio-wire", "Success", "Success")
+      , ("countInit", "wrongCount", "frame-count", "Success", "Success")
+      , ("sharedDateInit", "wrongRows", "frame-shared-date", "Success", "Success")
+      ]
+
+    trace model start step property caseId expectedKind = do
+      result <- check model start step [property]
+      requireViolation property result
+      bytes <- maybe (reject result) pure (traceJSON result)
+      states <- either die pure (eitherDecodeStrict' bytes >>= parseEither traceStates)
+      observed <- either die pure (traverse (parseEither parseState) states)
+      case (states, observed) of
+        ([initial, terminal], [(before, False, "Pending", _), (after, True, kind, output)])
+          | before == caseId && after == caseId && kind == expectedKind ->
+            pure (initial, terminal, output)
+        _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+
+    parseState :: Value -> Parser (Text, Bool, Text, Value)
+    parseState = withObject "XBRL state" $ \fields -> do
+      output <- fields .: "result"
+      kind <- withObject "XBRL result" (.: "kind") output
+      (,,,) <$> fields .: "input" <*> fields .: "done" <*> pure kind <*> pure output
