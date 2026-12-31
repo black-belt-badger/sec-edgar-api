@@ -2,6 +2,7 @@
 
 module FilingsSpec (spec) where
 
+import Control.Monad (forM_)
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import SEC.Edgar
@@ -55,6 +56,27 @@ spec = do
     it "rejects whitespace before, within and after CIK digits" $ do
       let invalid = [" 2", "2 ", "0000000002 ", "0 2", "\t2", "2\t"]
       mapM_ (\input -> (input, parseCik input) `shouldBe` (input, Nothing)) invalid
+
+  describe "Pass 3 CIK text" $
+    forM_
+      [ ("empty", "", Nothing)
+      , ("zero", "0", Nothing)
+      , ("padded-zero", "0000000000", Nothing)
+      , ("one", "1", Just "0000000001")
+      , ("two", "2", Just "0000000002")
+      , ("two-padded", "0000000002", Just "0000000002")
+      , ("suffix", "1020300", Just "0001020300")
+      , ("suffix-padded", "0001020300", Just "0001020300")
+      , ("eleven-leading-zero", "00000000002", Nothing)
+      , ("eleven-nonzero", "99999999999", Nothing)
+      , ("max-text", "9999999999", Just "9999999999")
+      , ("colon", "1:", Nothing)
+      , ("non-ascii-digit", "1٢", Nothing)
+      ] $ \(caseId, input, expected) ->
+        it caseId $ do
+          let observed = parseCik input
+          fmap renderCik observed `shouldBe` expected
+          observed `shouldBe` (expected >>= parseCik)
 
 -- Sample each width equally so comparisons regularly span different lengths.
 cikNumber :: Gen Integer

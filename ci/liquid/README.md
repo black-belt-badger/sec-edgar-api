@@ -225,6 +225,15 @@ throwing-body checks observe non-evaluation at the Haskell boundary.
 See the linked case tables for the distinctions between model and runtime
 evidence. The Pass 2 refinements and their controls still apply.
 
+## Pass 3 · CIK normalization and ticker lookup
+
+The [bounded Quint model and offline replay](../../design/cik-ticker/README.md)
+cover API-03.r1 and API-04.r1 with 13 text inputs, five numeric catalogue
+boundaries and 12 ticker cases. Model checks cover reachable triggers and
+named faults. The existing Hspec suites independently exercise the same IDs
+through the public API. The lexical `Ord Cik` and JSON conversion witnesses
+remain runtime checks alongside the Pass 2 refinements.
+
 ## Pass 2 · Submissions and filing alignment
 
 [Internal.parseFilingRows](../../src/SEC/Edgar/Internal.hs) reads the four
