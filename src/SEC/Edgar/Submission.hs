@@ -68,9 +68,26 @@ type Result a = Either String a
 parseSubmission :: Text -> L.ByteString -> Result Submission
 parseSubmission expected bytes = do
   (signed, count, rest) <- submissionHeader expected bytes
-  docs <- collect signed [] Set.empty rest
-  unless (length docs == count) (Left "document count mismatch")
+  collected <- collect signed [] Set.empty rest
+  docs <- checkDocumentCount count collected
   pure (Submission expected docs)
+
+{-@ measure documentCountAccepted :: Either e a -> Bool {
+      documentCountAccepted (Left message) = False;
+      documentCountAccepted (Right value) = True;
+    } @-}
+
+{-@ measure countedDocuments :: Either e a -> a {
+      countedDocuments (Right value) = value;
+    } @-}
+
+{-@ checkDocumentCount :: count:Int -> docs:[a] -> {v:Either String [a] |
+      (documentCountAccepted v <=> len docs == count)
+      && (documentCountAccepted v => countedDocuments v == docs)} @-}
+checkDocumentCount :: Int -> [a] -> Either String [a]
+checkDocumentCount count docs
+  | length docs == count = Right docs
+  | otherwise = Left "document count mismatch"
 
 collect :: Bool -> [SubmissionDocument] -> Set.Set Int -> [B.ByteString] -> Result [SubmissionDocument]
 collect signed acc seen rows = case dropWhile (B.null . clean) rows of

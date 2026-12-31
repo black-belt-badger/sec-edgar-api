@@ -57,13 +57,15 @@ API-15.r2	DocumentIndex.one	Candidate list after HTML matching	Succeed exactly f
 API-16.r2	Operations.prepareCompleteSubmissionIndex	Blank primary and flat or nested advertised complete text path	Bind a matching accession, participant path and positive size on HTTP 200	Require a primary URL or accept incomplete status	DocumentIndexSpec (runtime)
 API-16.r2	DocumentIndex.completeLink	Wrong accession, unrelated participant, missing or duplicate matching row, or invalid size text	Reject the complete text link	Guess a target or admit invalid size text	DocumentIndexSpec (runtime); shared DocumentIndex.one refinement
 API-16.r2	DocumentIndex.validIndexedSize	Raw decimal width and decoded Integer	Accept widths 1 through 19 with a strictly positive value	Accept width 20 or size zero	Liquid refinement, index-width-counterexample and index-zero-counterexample; DocumentIndexSpec (runtime text boundary)
-API-17.r1	Operations.prepareCompleteSubmission	Matching 200, size and header	Original decoded bytes	Require full enumeration here	Client ReadFilingSpec
-API-17.r1	Operations.prepareCompleteSubmission	Short bytes or mismatched header	InvalidPayload	Return partial contents	DocumentIndexSpec
-API-18.r1	Submission.parseSubmission	Repeated exhibit type with sequence gaps	Keep all in source order	Deduplicate by type	SubmissionSpec
-API-18.r1	Submission.parseSubmission	Nested block, duplicate sequence or wrong count	Left	Return partial list	SubmissionSpec
-API-19.r1	Submission.selectDocument	Absent sequence after successful parse	Nothing	Parse failure	SubmissionSpec
-API-19.r1	Submission.documentBlock	Indented close, page after TEXT	Exact wrapped bytes	Normalize or truncate	SubmissionSpec
-API-19.r1	Submission.documentText	Mixed endings and opaque bytes	Only intervening bytes	Decode attachment or include markers	SubmissionSpec
+API-17.r1	Operations.prepareCompleteSubmission	Matching 200, indexed decoded size and header but no documents	Original decoded bytes	Require full enumeration here	DocumentIndexSpec (runtime)
+API-17.r1	Operations.prepareCompleteSubmission	206 at exact size, or 200 with a short or long body	InvalidPayload	Admit partial status or inexact size	completeResponseSize (refinement); DocumentIndexSpec (runtime)
+API-17.r1	Submission.Header.checkSubmissionHeader	Exact-size response with mismatched document filename, header filename, accession field or zero count	InvalidPayload from the operation	Skip a header check	DocumentIndexSpec (runtime)
+API-18.r1	Submission.parseSubmission	Repeated exhibit type, nonascending sequences with gaps	Keep all in source order	Deduplicate by type or sort by sequence	SubmissionSpec (runtime); ReplaySubmission.hs (recordings)
+API-18.r1	Submission.parseSubmission	Declared count above or below the collected count	Left; a matching count returns the whole collected list	Accept an undercount or discard collected documents	checkDocumentCount (refinement); SubmissionSpec (runtime)
+API-18.r1	Submission.parseSubmission	Nested DOCUMENT or TEXT, duplicate sequence, missing close or inconsistent envelope	Left	Return an earlier valid block after a later failure	SubmissionSpec (runtime)
+API-19.r1	Submission.selectDocument	Present sequence and an absent sequence within a gap	Matching document and Nothing	Use list position or infer consecutive numbers	SubmissionSpec (runtime); ReplaySubmission.hs (present sequences)
+API-19.r1	Submission.documentBlock	Indented close, page after TEXT, unterminated final submission line	Exact wrapped bytes	Normalize or truncate	SubmissionSpec (runtime); ReplaySubmission.hs (recorded slices)
+API-19.r1	Submission.documentText	Mixed endings, opaque bytes and dash escaping	Only intervening bytes	Decode attachment, strip escaping or include markers	SubmissionSpec (runtime); ReplaySubmission.hs (recorded lengths)
 LOCAL.test	test:spec	Generated driver and changed examples	Run discovered specs	Omit a spec	ci/Verify.hs
 LOCAL.example	exe:edgar-data	Installed public library	Standalone executable	Depend on hidden modules	consumer-data
 LOCAL.consumer	consumer-history	Two ordered history files	Check request and accession	Use checkout internals	ci/Verify.hs

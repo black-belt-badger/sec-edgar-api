@@ -6,14 +6,16 @@ import Control.Monad (forM_, unless)
 import Data.Aeson (encode, object, (.=))
 import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy as L
+import qualified Data.ByteString.Lazy.Char8 as LC
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
 import Network.HTTP.Types.Header (hUserAgent)
-import Network.HTTP.Types.Status (status200, status206, status404)
+import Network.HTTP.Types.Status (mkStatus, status200, status206, status404)
 import SEC.Edgar
 import SEC.Edgar.Operations
+import SEC.Edgar.Submission (parseSubmission)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldSatisfy)
 
 -- Issuer, accession, form, filing date and archive owner from the ledger.
@@ -108,15 +110,32 @@ spec = describe "legacy primary documents" $ do
     completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
     interpretResponse op status206 html `shouldSatisfy` invalid
     let download = prepareCompleteSubmission link
-        header = "<SEC-DOCUMENT>0000021344-96-000006.txt\n" <>
-          "<SEC-HEADER>0000021344-96-000006.hdr.sgml\nACCESSION NUMBER: 0000021344-96-000006\n" <>
-          "PUBLIC DOCUMENT COUNT: 1\n</SEC-HEADER>\n"
-        -- Use the recorded index byte count with a synthetic checked header.
-        bytes = header <> L.replicate (528013 - L.length header) 32
+        header document headerName reported count =
+          "<SEC-DOCUMENT>" <> document <> ".txt\r\n" <>
+          "<SEC-HEADER>" <> headerName <> ".hdr.sgml\nACCESSION NUMBER: " <> reported <>
+          "\nPUBLIC DOCUMENT COUNT: " <> count <> "\n</SEC-HEADER>\n"
+        name = "0000021344-96-000006"
+        other = "0000021344-96-000007"
+        -- Use the recorded index size, with opaque bytes after a valid header.
+        withIndexedLength prefix = prefix <> "\0\xff" <>
+          LC.replicate (528013 - L.length prefix - 2) ' '
+        bytes = withIndexedLength (header name name name "1")
+        incomplete = Left (InvalidPayload "incomplete submission response")
     expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest download)
     interpretResponse download status200 bytes `shouldBe` Right bytes
-    interpretResponse download status206 bytes `shouldSatisfy` invalid
-    interpretResponse download status200 "truncated" `shouldSatisfy` invalid
+    interpretResponse download (mkStatus 200 "Custom reason") bytes `shouldBe` Right bytes
+    parseSubmission acc bytes `shouldBe` Left "expected DOCUMENT or end of submission"
+    interpretResponse download status404 "truncated"
+      `shouldBe` Left (UnsuccessfulStatus status404)
+    interpretResponse download status206 bytes `shouldBe` incomplete
+    interpretResponse download status200 (L.take 528012 bytes) `shouldBe` incomplete
+    interpretResponse download status200 (bytes <> " ") `shouldBe` incomplete
+    forM_ [(header other name name "1", "unexpected SEC-DOCUMENT accession"),
+           (header name other name "1", "missing SEC-HEADER"),
+           (header name name other "1", "unexpected header accession"),
+           (header name name name "0", "decimal field out of range")] $ \(prefix, diagnostic) ->
+      interpretResponse download status200 (withIndexedLength prefix)
+        `shouldBe` Left (InvalidPayload diagnostic)
   it "checks the complete-text row and advertised participant for a subject filing" $ do
     let acc = "0000017283-01-000271"
     filing <- row "829224" acc "SC 13G/A" "2001-02-12" "0001.txt"

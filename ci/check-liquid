@@ -309,12 +309,40 @@ run_context() {
         echo "Rejected $control at the expected implementation site"
       done
     fi
+    if [[ $context == lib && $mod == SEC.Edgar.Submission ]]; then
+      ((count > 0)) || fail 'submission refinements reported no constraints'
+      for control in submission-count-counterexample submission-result-counterexample; do
+        fault=$work/$control
+        mkdir "$fault"
+        case $control in
+          submission-count-counterexample)
+            edit='/^  | length docs == count = Right docs$/s/==/<=/'
+            changed='  | length docs <= count = Right docs'
+            ;;
+          submission-result-counterexample)
+            edit='/^  | length docs == count = Right docs$/s/Right docs/Right []/'
+            changed='  | length docs == count = Right []'
+            ;;
+        esac
+        sed "$edit" "$file" > "$fault/Submission.hs"
+        grep -Fxq "$changed" "$fault/Submission.hs" &&
+          ! cmp -s "$file" "$fault/Submission.hs" || fail "fault was not injected for $control"
+        printf '%q ' ghc "${flags[@]}" -ohi "$fault/Submission.hi" "$fault/Submission.hs" > "$fault/command"
+        if ghc "${flags[@]}" -ohi "$fault/Submission.hi" "$fault/Submission.hs" > "$fault/check.log" 2>&1; then
+          fail "incorrect implementation accepted for $control"
+        fi
+        grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
+          grep -Fq 'Liquid Type Mismatch' "$fault/check.log" &&
+          grep -Fq "| $changed" "$fault/check.log" || fail "wrong failure for $control"
+        echo "Rejected $control at the expected implementation site"
+      done
+    fi
     if [[ $context == lib && $mod == SEC.Edgar.Operations ]]; then
       ((count > 0)) || fail 'operation refinements reported no constraints'
       for control in get-method-counterexample get-routing-counterexample \
           response-status-counterexample ticker-fold-counterexample \
           measurement-dates-counterexample frame-quarter-counterexample \
-          frame-trailing-counterexample; do
+          frame-trailing-counterexample complete-status-counterexample complete-size-counterexample; do
         fault=$work/$control
         mkdir "$fault"
         case $control in
@@ -351,6 +379,16 @@ run_context() {
           frame-trailing-counterexample)
             changed='validFrameSuffix [tag, q, ending, _] = tag == 81 && validFrameQuarter q && ending == 73'
             edit="/^validFrameSuffix _ = False$/i $changed"
+            diagnostic=$changed
+            ;;
+          complete-status-counterexample)
+            edit='/^completeResponseSize code actual indexed = /s/code == 200/(code == 200 || code == 206)/'
+            changed='completeResponseSize code actual indexed = (code == 200 || code == 206) && actual == indexed'
+            diagnostic=$changed
+            ;;
+          complete-size-counterexample)
+            edit='/^completeResponseSize code actual indexed = /s/actual == indexed/actual <= indexed/'
+            changed='completeResponseSize code actual indexed = code == 200 && actual <= indexed'
             diagnostic=$changed
             ;;
         esac
