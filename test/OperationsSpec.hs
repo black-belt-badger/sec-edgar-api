@@ -185,16 +185,21 @@ spec = do
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
       filings <- decoded (prepareSubmissions cik) (submissions columns)
       map documentUrl filings `shouldBe` [Nothing]
-    it "requires three ASCII accession fields of widths ten, two and six even for blank primaries" $ do
-      cik <- starbucksCik
-      let decode number = interpretResponse (prepareSubmissions cik) status200 $
+    context "requires three ASCII accession fields of widths ten, two and six even for blank primaries" $ do
+      let decode cik number = interpretResponse (prepareSubmissions cik) status200 $
             submissions [Bytes.fromStrict (encodeUtf8 ("[\"" <> number <> "\"]")),
                          "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
-      filings <- requireRight (decode "0000000000-00-000000")
-      map (\f -> (accession f, documentUrl f)) filings `shouldBe` [("0000000000-00-000000", Nothing)]
-      mapM_ (\number -> decode number `shouldSatisfy` invalidPayloadContaining "invalid accession number")
-        ["000000000-00-000000", "0000000000-0-000000", "0000000000-00-00000",
-         "0000000000-00-000000-0", "0000000000-00-00000a", "0000000000-00-00000１"]
+      it "blank" $ do
+        cik <- starbucksCik
+        filings <- requireRight (decode cik "0000000000-00-000000")
+        map (\f -> (accession f, documentUrl f)) filings `shouldBe` [("0000000000-00-000000", Nothing)]
+        map (fmap (const ()) . preparePrimaryDocumentIndex) filings `shouldBe` [Nothing]
+      mapM_ (\(label, number) -> it label $ do
+        cik <- starbucksCik
+        decode cik number `shouldSatisfy` invalidPayloadContaining "invalid accession number")
+        [("short-prefix", "000000000-00-000000"), ("short-year", "0000000000-0-000000"),
+         ("short-serial", "0000000000-00-00000"), ("extra-field", "0000000000-00-000000-0"),
+         ("letter", "0000000000-00-00000a"), ("nonascii-accession", "0000000000-00-00000１")]
     it "rejects any unequal consumed column length" $ do
       cik <- starbucksCik
       let columns = ["[\"0000829224-24-000057\"]", "[\"10-K\"]", "[\"2024-11-20\"]", "[\"\"]"]
@@ -213,6 +218,13 @@ spec = do
       mapM_ (\document -> decode document `shouldSatisfy` invalidPayloadContaining "invalid archive document path")
         ["[\"../elsewhere\"]", "[\"a%2fb\"]", "[\"/elsewhere\"]", "[\"https://other.invalid/doc\"]",
          "[\"nested//file.htm\"]", "[\"nested/./file.htm\"]", "[\"nested/\"]", "[\"nested/file name.htm\"]"]
+    it "[invalid-segment] rejects a parent segment in the primary name" $ do
+      Just cik <- pure (parseCik "789019")
+      let payload = "{\"cik\":789019,\"filings\":{\"recent\":{" <>
+            "\"accessionNumber\":[\"0001032210-99-001374\"],\"form\":[\"DEF 14A\"]," <>
+            "\"filingDate\":[\"1999-09-28\"],\"primaryDocument\":[\"../elsewhere\"]}}}"
+      interpretResponse (prepareSubmissions cik) status200 payload
+        `shouldSatisfy` invalidPayloadContaining "invalid archive document path"
     it "rejects an echoed CIK for a different filer" $ do
       bytes <- fixture "submissions.json"
       interpretResponse (prepareSubmissions chipotleCik) status200 bytes

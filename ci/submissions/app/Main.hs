@@ -88,7 +88,8 @@ main = do
     ["--cik-ticker"] -> checkCikTicker
     ["--submissions-history"] -> checkSubmissionsHistory
     ["--xbrl"] -> checkXbrl
-    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history | --xbrl]"
+    ["--document-index"] -> checkDocumentIndex
+    _ -> die "Usage: check-submissions [--request-response | --cik-ticker | --submissions-history | --xbrl | --document-index]"
 
 checkSubmissions :: IO ()
 checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
@@ -325,3 +326,72 @@ checkXbrl = withCompiledModel "design/xbrl/Xbrl.qnt" $ \model -> do
       output <- fields .: "result"
       kind <- withObject "XBRL result" (.: "kind") output
       (,,,) <$> fields .: "input" <*> fields .: "done" <*> pure kind <*> pure output
+
+checkDocumentIndex :: IO ()
+checkDocumentIndex = withCompiledModel "design/document-index/DocumentIndex.qnt" $ \model -> do
+  result <- check model "init" "step" ["operationContract"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 123 82 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(start, fault, caseId, good, bad) -> do
+    allowed <- trace model start "step" "unfinished" caseId good
+    faulty <- trace model start fault "operationContract" caseId bad
+    putStrLn ("Reachable " ++ Text.unpack caseId ++ " and rejected " ++ fault)
+    LBS.putStrLn (encode (object ["allowed" .= allowed, "faulty" .= faulty]))
+  putStrLn "All document index checks passed"
+  where
+    controls =
+      [ ("nonasciiInit", "wrongAscii", "nonascii-accession",
+          invalid [], output "Filing" "0000000000-00-00000１" [] [] [])
+      , ("correctionInit", "wrongCorrection", "ownership-form",
+          subjectFiling subjectRequest ["829224", subjectFolder, "0001.txt"],
+          subjectFiling subjectRequest ownerTarget)
+      , ("subjectInit", "wrongRequest", "ownership",
+          subjectFiling subjectRequest ownerTarget,
+          subjectFiling ["17283", subjectFolder, subjectIndex] ownerTarget)
+      , ("primaryDuplicateInit", "wrongUniqueness", "primary-duplicate", invalid legacyRequest,
+          output "Primary" "0000021344-00-000024" legacyRequest
+            ["21344", "000002134400000024", "0000021344-00-000024-0001.txt"] [])
+      , ("primaryParticipantInit", "wrongCompanyLink", "primary-company-link", invalid legacyRequest,
+          output "Primary" "0000021344-00-000024" legacyRequest
+            ["21344", "000002134400000024", "0000021344-00-000024-0001.txt"] [])
+      , ("partialInit", "wrongStatus", "complete-partial", invalid flatRequest, flatResult)
+      , ("independentInit", "wrongPrimaryDependency", "complete-flat", flatResult, invalid flatRequest)
+      , ("completeDuplicateInit", "wrongUniqueness", "complete-duplicate",
+          invalid subjectRequest, subjectComplete [9, 5, 7, 1])
+      , ("wideInit", "wrongWidth", "size-wide", invalid subjectRequest, subjectComplete [1])
+      , ("zeroInit", "wrongZero", "size-zero", invalid subjectRequest, subjectComplete [0])
+      ]
+    subjectFolder = "000001728301000271"
+    subjectIndex = "0000017283-01-000271-index.htm"
+    subjectRequest = ["829224", subjectFolder, subjectIndex]
+    ownerTarget = ["17283", subjectFolder, "0000017283-01-000271-0001.txt"]
+    legacyRequest = ["21344", "000002134400000024", "0000021344-00-000024-index.htm"]
+    flatRequest = ["21344", "000002134496000006", "0000021344-96-000006-index.htm"]
+    flatResult = output "Complete" "0000021344-96-000006" flatRequest
+      ["21344", "0000021344-96-000006.txt"] [5, 2, 8, 0, 1, 3]
+    subjectFiling request target = output "Filing" "0000017283-01-000271" request target []
+    subjectComplete = output "Complete" "0000017283-01-000271" subjectRequest
+      ["17283", subjectFolder, "0000017283-01-000271.txt"]
+    invalid request = output "InvalidPayload" "" request [] []
+
+    output :: Text -> Text -> [Text] -> [Text] -> [Int] -> Value
+    output kind number request target digits = object
+      ["kind" .= kind, "accession" .= number, "request" .= request, "target" .= target, "size" .= digits]
+
+    trace :: Model -> String -> String -> String -> Text -> Value -> IO Value
+    trace model start next property caseId expected = do
+      result <- check model start next [property]
+      requireViolation property result
+      bytes <- maybe (reject result) pure (traceJSON result)
+      states <- either die pure (eitherDecodeStrict' bytes >>= parseEither traceStates)
+      observed <- either die pure (traverse (parseEither parseState) states)
+      case (states, observed) of
+        ([_, terminal], [(before, False, initial), (after, True, final)])
+          | before == caseId && after == caseId
+            && initial == output "Pending" "" [] [] [] && final == expected -> pure terminal
+        _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))
+
+    parseState :: Value -> Parser (Text, Bool, Value)
+    parseState = withObject "document index state" $ \fields ->
+      (,,) <$> fields .: "input" <*> fields .: "done" <*> fields .: "result"
