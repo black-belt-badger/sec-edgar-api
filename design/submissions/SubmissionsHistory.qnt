@@ -34,8 +34,21 @@ module SubmissionsHistory {
   action begin(c: Case): bool = all {
     input' = c, done' = false, result' = answer("Pending", "", [], []),
   }
-  action init = {
-    nondet c = cases.oneOf()
+  pure val namedCases = Set(
+    { id: "files-missing", operation: "recent" },
+    { id: "wrong-empty-root", operation: "index" },
+    { id: "short-recent", operation: "recent" },
+    { id: "files-null", operation: "index" },
+    { id: "bad-later", operation: "index" },
+    { id: "foreign-name", operation: "index" },
+    { id: "duplicates", operation: "index" },
+    { id: "echo-match", operation: "historical" },
+    { id: "echo-absent", operation: "historical" },
+    { id: "echo-null", operation: "historical" },
+    { id: "short-history", operation: "historical" }
+  )
+  action boundedInit = {
+    nondet c = cases.exclude(namedCases).oneOf()
     begin(c)
   }
   action witness(id: str, op: str): bool = {
@@ -53,7 +66,9 @@ module SubmissionsHistory {
   action optionalInit = witness("echo-absent", "historical")
   action echoInit = witness("echo-null", "historical")
   action historyShapeInit = witness("short-history", "historical")
-  action urlInit = witness("echo-absent", "historical")
+  action init = any {
+    boundedInit, recentInit, identityInit, recentShapeInit, arrayInit, laterInit, nameInit, orderInit, targetInit, optionalInit, echoInit, historyShapeInit
+  }
 
   // Reuse the complete same-day rows and the short-document-column pattern
   // from Submissions. Here columns are already typed and values are valid.

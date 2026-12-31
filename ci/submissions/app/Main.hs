@@ -239,7 +239,7 @@ checkSubmissionsHistory = withCompiledModel "design/submissions/SubmissionsHisto
       , ("echoInit", "wrongEcho", "echo-null", "historical", refused older, historical older "829224")
       , ("historyShapeInit", "wrongHistoryShape", "short-history", "historical", refused older,
           success older ["0000000123-20-000002"] ["829224"] [])
-      , ("urlInit", "wrongUrl", "echo-absent", "historical", historical older "829224", historical older "123")
+      , ("optionalInit", "wrongUrl", "echo-absent", "historical", historical older "829224", historical older "123")
       ]
     root = "CIK0000000123.json"
     first = "CIK0000000123-submissions-001.json"
