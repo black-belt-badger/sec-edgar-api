@@ -290,8 +290,9 @@ run_context() {
         sed "$edit" "$file" > "$fault/Operations.hs"
         grep -Fxq "$changed" "$fault/Operations.hs" &&
           ! cmp -s "$file" "$fault/Operations.hs" || fail "fault was not injected for $control"
-        printf '%q ' ghc "${flags[@]}" -outputdir "$fault" "$fault/Operations.hs" > "$fault/command"
-        if ghc "${flags[@]}" -outputdir "$fault" "$fault/Operations.hs" > "$fault/check.log" 2>&1; then
+        # Keep the library interfaces on GHC's home-module search path.
+        printf '%q ' ghc "${flags[@]}" -ohi "$fault/Operations.hi" "$fault/Operations.hs" > "$fault/command"
+        if ghc "${flags[@]}" -ohi "$fault/Operations.hi" "$fault/Operations.hs" > "$fault/check.log" 2>&1; then
           fail "incorrect implementation accepted for $control"
         fi
         grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' "$fault/check.log" &&
