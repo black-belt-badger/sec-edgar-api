@@ -131,33 +131,48 @@ spec = describe "legacy primary documents" $ do
     Right other <- pure (interpretResponse op status200 adjacent)
     completeSubmissionUrl other `shouldBe` completeSubmissionUrl link
     other `shouldNotBe` link
-  it "resolves the advertised flat complete text for a filing with an empty primary name" $ do
-    (op, html) <- completeIndexFixture
-    expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
-      (operationRequest op)
-    Right link <- pure (interpretResponse op status200 html)
-    completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
-    interpretResponse op status206 html `shouldSatisfy` invalid
-    let download = prepareCompleteSubmission link
-        name = "0000021344-96-000006"
+  context "complete submission fetch from the recorded flat index" $ do
+    let name = "0000021344-96-000006"
         other = "0000021344-96-000007"
         bytes = completeBytes
         incomplete = Left (InvalidPayload "incomplete submission response")
-    expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest download)
-    interpretResponse download status200 bytes `shouldBe` Right bytes
-    interpretResponse download (mkStatus 200 "Custom reason") bytes `shouldBe` Right bytes
-    parseSubmission (decodeUtf8 (L.toStrict name)) bytes `shouldBe` Left "expected DOCUMENT or end of submission"
-    interpretResponse download status404 "truncated"
-      `shouldBe` Left (UnsuccessfulStatus status404)
-    interpretResponse download status206 bytes `shouldBe` incomplete
-    interpretResponse download status200 (L.take 528012 bytes) `shouldBe` incomplete
-    interpretResponse download status200 (bytes <> " ") `shouldBe` incomplete
-    forM_ [(completeHeader other name name "1", "unexpected SEC-DOCUMENT accession"),
-           (completeHeader name other name "1", "missing SEC-HEADER"),
-           (completeHeader name name other "1", "unexpected header accession"),
-           (completeHeader name name name "0", "decimal field out of range")] $ \(prefix, diagnostic) ->
-      interpretResponse download status200 (withIndexedLength prefix)
-        `shouldBe` Left (InvalidPayload diagnostic)
+    it "[fetch-opaque] prepares the advertised GET and returns exact bytes before enumeration" $ do
+      (op, html) <- completeIndexFixture
+      expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
+        (operationRequest op)
+      Right link <- pure (interpretResponse op status200 html)
+      completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
+      interpretResponse op status206 html `shouldSatisfy` invalid
+      let download = prepareCompleteSubmission link
+      expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest download)
+      interpretResponse download status200 bytes `shouldBe` Right bytes
+      interpretResponse download (mkStatus 200 "Custom reason") bytes `shouldBe` Right bytes
+      parseSubmission (decodeUtf8 (L.toStrict name)) bytes `shouldBe` Left "expected DOCUMENT or end of submission"
+    it "[fetch-status] classifies 404 without forcing the body" $ do
+      download <- completeTextFixture
+      interpretResponse download status404 "truncated" `shouldBe` Left (UnsuccessfulStatus status404)
+      interpretResponse download status404 (error "404 forced the response body")
+        `shouldBe` Left (UnsuccessfulStatus status404)
+    forM_ [ ("[fetch-partial] rejects 206 at exact length", status206, bytes)
+          , ("[fetch-short] rejects one byte below the indexed length", status200, L.take 528012 bytes)
+          , ("[fetch-long] rejects one byte above the indexed length", status200, bytes <> " ")
+          ] $ \(label, status, supplied) ->
+      it label $ do
+        download <- completeTextFixture
+        interpretResponse download status supplied `shouldBe` incomplete
+    forM_ [ ("[fetch-document] rejects a different SEC-DOCUMENT accession",
+              completeHeader other name name "1", "unexpected SEC-DOCUMENT accession")
+          , ("[fetch-header] rejects a different SEC-HEADER accession",
+              completeHeader name other name "1", "missing SEC-HEADER")
+          , ("[fetch-accession] rejects a different reported accession",
+              completeHeader name name other "1", "unexpected header accession")
+          , ("[fetch-count] rejects zero public documents", completeHeader name name name "0",
+              "decimal field out of range")
+          ] $ \(label, prefix, diagnostic) ->
+      it label $ do
+        download <- completeTextFixture
+        interpretResponse download status200 (withIndexedLength prefix)
+          `shouldBe` Left (InvalidPayload diagnostic)
   it "[complete-partial] rejects a complete-index response with HTTP 206" $ do
     (op, html) <- completeIndexFixture
     interpretResponse op status206 html `shouldBe` Left (InvalidPayload "incomplete filing index")
