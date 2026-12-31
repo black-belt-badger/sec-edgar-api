@@ -12,11 +12,11 @@ import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
 import Network.HTTP.Types.Header (hUserAgent)
-import Network.HTTP.Types.Status (mkStatus, status200, status206, status404)
+import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status404)
 import SEC.Edgar
 import SEC.Edgar.Operations
 import SEC.Edgar.Submission (parseSubmission)
-import Test.Hspec (Spec, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldSatisfy)
+import Test.Hspec (Spec, context, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldSatisfy)
 
 -- Issuer, accession, form, filing date and archive owner from the ledger.
 cases :: [(Text, Text, Text, Text, Text)]
@@ -100,40 +100,30 @@ spec = describe "legacy primary documents" $ do
     documentUrl blank `shouldBe` Nothing
     fmap (const ()) (preparePrimaryDocumentIndex blank) `shouldBe` Nothing
   it "resolves the advertised flat complete text for a filing with an empty primary name" $ do
-    let acc = "0000021344-96-000006"
-    filing <- row "21344" acc "10-K405" "1996-03-14" ""
-    html <- indexBytes acc
-    let op = prepareCompleteSubmissionIndex filing
+    (op, html) <- completeIndexFixture
     expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
       (operationRequest op)
     Right link <- pure (interpretResponse op status200 html)
     completeSubmissionUrl link `shouldBe` "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
     interpretResponse op status206 html `shouldSatisfy` invalid
     let download = prepareCompleteSubmission link
-        header document headerName reported count =
-          "<SEC-DOCUMENT>" <> document <> ".txt\r\n" <>
-          "<SEC-HEADER>" <> headerName <> ".hdr.sgml\nACCESSION NUMBER: " <> reported <>
-          "\nPUBLIC DOCUMENT COUNT: " <> count <> "\n</SEC-HEADER>\n"
         name = "0000021344-96-000006"
         other = "0000021344-96-000007"
-        -- Use the recorded index size, with opaque bytes after a valid header.
-        withIndexedLength prefix = prefix <> "\0\xff" <>
-          LC.replicate (528013 - L.length prefix - 2) ' '
-        bytes = withIndexedLength (header name name name "1")
+        bytes = completeBytes
         incomplete = Left (InvalidPayload "incomplete submission response")
     expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest download)
     interpretResponse download status200 bytes `shouldBe` Right bytes
     interpretResponse download (mkStatus 200 "Custom reason") bytes `shouldBe` Right bytes
-    parseSubmission acc bytes `shouldBe` Left "expected DOCUMENT or end of submission"
+    parseSubmission (decodeUtf8 (L.toStrict name)) bytes `shouldBe` Left "expected DOCUMENT or end of submission"
     interpretResponse download status404 "truncated"
       `shouldBe` Left (UnsuccessfulStatus status404)
     interpretResponse download status206 bytes `shouldBe` incomplete
     interpretResponse download status200 (L.take 528012 bytes) `shouldBe` incomplete
     interpretResponse download status200 (bytes <> " ") `shouldBe` incomplete
-    forM_ [(header other name name "1", "unexpected SEC-DOCUMENT accession"),
-           (header name other name "1", "missing SEC-HEADER"),
-           (header name name other "1", "unexpected header accession"),
-           (header name name name "0", "decimal field out of range")] $ \(prefix, diagnostic) ->
+    forM_ [(completeHeader other name name "1", "unexpected SEC-DOCUMENT accession"),
+           (completeHeader name other name "1", "missing SEC-HEADER"),
+           (completeHeader name name other "1", "unexpected header accession"),
+           (completeHeader name name name "0", "decimal field out of range")] $ \(prefix, diagnostic) ->
       interpretResponse download status200 (withIndexedLength prefix)
         `shouldBe` Left (InvalidPayload diagnostic)
   it "checks the complete-text row and advertised participant for a subject filing" $ do
@@ -167,9 +157,93 @@ spec = describe "legacy primary documents" $ do
     readSize "0001" `shouldBe` Right smallest
     forM_ ["", "0", "000", "-1", "1.5", "1 5", "１", T.replicate 19 "0" <> "1"] $ \size ->
       readSize size `shouldBe` Left (InvalidPayload "unexpected complete submission path or size")
+
+  describe "Pass 3 archive requests" $ do
+    it "primary-index" $ do
+      (op, _) <- primaryIndexFixture
+      expectArchiveGet "/Archives/edgar/data/21344/000002134400000024/0000021344-00-000024-index.htm"
+        (operationRequest op)
+    it "complete-index" $ do
+      (op, _) <- completeIndexFixture
+      expectArchiveGet "/Archives/edgar/data/21344/000002134496000006/0000021344-96-000006-index.htm"
+        (operationRequest op)
+    it "complete-text" $ do
+      op <- completeTextFixture
+      expectArchiveGet "/Archives/edgar/data/21344/0000021344-96-000006.txt" (operationRequest op)
+  describe "Pass 3 archive responses" $
+    forM_ [(199, False), (200, True), (206, True), (299, True), (300, False), (429, False)] $
+      \(code, accepted) -> context (show (code :: Int)) $ do
+        let status = mkStatus code "Pass 3 replay"
+            primaryUrl = Just "https://www.sec.gov/Archives/edgar/data/21344/000002134400000024/0000021344-00-000024-0001.txt"
+            completeUrl = "https://www.sec.gov/Archives/edgar/data/21344/0000021344-96-000006.txt"
+        it "primary / valid" $ do
+          (op, html) <- primaryIndexFixture
+          checkArchiveCase accepted status (Just primaryUrl) (documentUrl <$> interpretResponse op status html)
+        it "primary / schema" $ do
+          (op, _) <- primaryIndexFixture
+          checkArchiveCase accepted status Nothing (interpretResponse op status "<html></html>")
+        it "complete-index / valid" $ do
+          (op, html) <- completeIndexFixture
+          let expected = if code == 200 then Just completeUrl else Nothing
+          checkArchiveCase accepted status expected (completeSubmissionUrl <$> interpretResponse op status html)
+        it "complete-index / schema" $ do
+          (op, _) <- completeIndexFixture
+          checkArchiveCase accepted status Nothing (interpretResponse op status "<html></html>")
+        it "complete-text / valid" $ do
+          op <- completeTextFixture
+          let expected = if code == 200 then Just completeBytes else Nothing
+          checkArchiveCase accepted status expected (interpretResponse op status completeBytes)
+        it "complete-text / schema" $ do
+          op <- completeTextFixture
+          checkArchiveCase accepted status Nothing (interpretResponse op status (L.take 528012 completeBytes))
   where
     invalid (Left (InvalidPayload _)) = True
     invalid _ = False
+
+checkArchiveCase :: (Eq a, Show a) => Bool -> Status -> Maybe a -> Either OperationError a -> IO ()
+checkArchiveCase accepted status expected observed
+  | not accepted = observed `shouldBe` Left (UnsuccessfulStatus status)
+  | Just value <- expected = observed `shouldBe` Right value
+  | otherwise = observed `shouldSatisfy` invalidPayload
+  where
+    invalidPayload (Left (InvalidPayload _)) = True
+    invalidPayload _ = False
+
+primaryIndexFixture :: IO (Operation Filing, L.ByteString)
+primaryIndexFixture = do
+  let acc = "0000021344-00-000024"
+  filing <- row "21344" acc "10-Q" "2000-07-27" "0001.txt"
+  Just op <- pure (preparePrimaryDocumentIndex filing)
+  html <- indexBytes acc
+  pure (op, html)
+
+completeIndexFixture :: IO (Operation CompleteSubmissionLink, L.ByteString)
+completeIndexFixture = do
+  let acc = "0000021344-96-000006"
+  filing <- row "21344" acc "10-K405" "1996-03-14" ""
+  html <- indexBytes acc
+  pure (prepareCompleteSubmissionIndex filing, html)
+
+completeTextFixture :: IO (Operation L.ByteString)
+completeTextFixture = do
+  (op, html) <- completeIndexFixture
+  Right link <- pure (interpretResponse op status200 html)
+  pure (prepareCompleteSubmission link)
+
+completeHeader :: L.ByteString -> L.ByteString -> L.ByteString -> L.ByteString -> L.ByteString
+completeHeader document headerName reported count =
+  "<SEC-DOCUMENT>" <> document <> ".txt\r\n" <>
+  "<SEC-HEADER>" <> headerName <> ".hdr.sgml\nACCESSION NUMBER: " <> reported <>
+  "\nPUBLIC DOCUMENT COUNT: " <> count <> "\n</SEC-HEADER>\n"
+
+withIndexedLength :: L.ByteString -> L.ByteString
+withIndexedLength prefix =
+  -- Use the recorded index size, with opaque bytes after a valid header.
+  prefix <> "\0\xff" <> LC.replicate (528013 - L.length prefix - 2) ' '
+
+completeBytes :: L.ByteString
+completeBytes = withIndexedLength (completeHeader name name name "1")
+  where name = "0000021344-96-000006"
 
 expectArchiveGet :: ByteString -> Request -> IO ()
 expectArchiveGet route request = do

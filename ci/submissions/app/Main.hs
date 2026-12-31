@@ -2,7 +2,7 @@
 
 module Main (main) where
 
-import Control.Monad (unless)
+import Control.Monad (forM_, unless)
 import Data.Aeson (Value(Object), eitherDecodeStrict', encode, object, withObject, (.:), (.=))
 import qualified Data.Aeson.KeyMap as KeyMap
 import Data.Aeson.Types (Parser, parseEither)
@@ -11,6 +11,7 @@ import qualified Data.ByteString.Lazy.Char8 as LBS
 import Data.List (inits, zipWith4)
 import Data.Text (Text)
 import qualified Data.Text as Text
+import System.Environment (getArgs)
 import System.Exit (ExitCode(..), die)
 import Verification.Quint
 
@@ -81,7 +82,15 @@ replay model start step property fixture lengths = do
   LBS.putStrLn ("Accepted rows: " <> encode rows)
 
 main :: IO ()
-main = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
+main = do
+  args <- getArgs
+  case args of
+    [] -> checkSubmissions
+    ["--request-response"] -> checkRequestResponse
+    _ -> die "Usage: check-submissions [--request-response]"
+
+checkSubmissions :: IO ()
+checkSubmissions = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
   result <- check model "init" "step" ["issuerMatches","equalLengths","validRows","allOrNothing","sourceOrder","ownDocument"]
   unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 55375 37537 0) &&
           "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
@@ -89,3 +98,52 @@ main = withCompiledModel "design/submissions/Submissions.qnt" $ \model -> do
   replay model "sameDayInit" "step" "noSameDay" "same-day" [3,3,3,3]
   replay model "shortInit" "faultyStep" "equalLengths" "misaligned" [3,3,3,2]
   putStrLn "All submissions checks passed"
+
+checkRequestResponse :: IO ()
+checkRequestResponse = withCompiledModel "design/request-response/RequestResponse.qnt" $ \model -> do
+  result <- check model "init" "step"
+    ["requestPrepared", "statusFirst", "jsonClassification", "primaryClassification", "completeClassification"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 216 144 0) &&
+          "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject result
+  forM_ controls $ \(trigger, fault, property, input, good, bad) -> do
+    trace <- checkViolation model "step" ("no" ++ trigger ++ "Trigger") input good
+    faulty <- checkViolation model fault property input bad
+    putStrLn ("Reachable " ++ trigger ++ " and rejected " ++ fault ++ " at " ++ property)
+    LBS.putStrLn (encode (object ["allowed" .= trace, "faulty" .= faulty]))
+  putStrLn "All request/response checks passed"
+  where
+    controls :: [(String, String, String, (Text, Int, Text), Text, Text)]
+    controls =
+      [ ("Route", "wrongRoute", "requestPrepared", ("concept-escaped", 0, "request"), "data.sec.gov", "www.sec.gov")
+      , ("Precedence", "wrongPrecedence", "statusFirst", ("json", 429, "malformed"), "UnsuccessfulStatus", "InvalidJson")
+      , ("UpperBound", "wrongUpperBound", "statusFirst", ("json", 299, "valid"), "Success", "UnsuccessfulStatus")
+      , ("Json", "wrongJson", "jsonClassification", ("json", 200, "malformed"), "InvalidJson", "InvalidPayload")
+      , ("Primary", "wrongPrimary", "primaryClassification", ("primary", 206, "valid"), "Success", "InvalidPayload")
+      , ("CompleteIndex", "wrongCompleteIndex", "completeClassification", ("complete-index", 206, "valid"), "InvalidPayload", "Success")
+      , ("CompleteText", "wrongCompleteText", "completeClassification", ("complete-text", 206, "valid"), "InvalidPayload", "Success")
+      ]
+
+checkViolation :: Model -> String -> String -> (Text, Int, Text) -> Text -> IO Value
+checkViolation model step property (operation, code, body) answer = do
+  result <- check model "init" step [property]
+  let errors = filter ("Error:" `BS.isPrefixOf`) (BS.lines (diagnostics result))
+      expectedInput = object ["operation" .= operation, "code" .= code, "body" .= body]
+      parseState = withObject "request/response state" $ \fields -> do
+        observedInput <- fields .: "input"
+        done <- fields .: "done"
+        observed <- if body == "request"
+          then fields .: "target" >>= withObject "request target" (.: "host")
+          else fields .: "result"
+        pure (observedInput, done, observed)
+  unless (exitCode result == ExitFailure 12 && errors ==
+    [BS.pack ("Error: Invariant " ++ property ++ " is violated."), "Error: The behavior up to this point is:"]) $
+    reject result
+  trace <- maybe (reject result) pure (traceJSON result)
+  states <- either die pure (eitherDecodeStrict' trace >>= parseEither traceStates)
+  observed <- either die pure (traverse (parseEither parseState) states)
+  let initial = if body == "request" then "" else "pending"
+  case states of
+    [_, terminal] | observed == [(expectedInput, False, initial), (expectedInput, True, answer)] ->
+      pure terminal
+    _ -> die ("Unexpected " ++ property ++ " trace: " ++ LBS.unpack (encode states))

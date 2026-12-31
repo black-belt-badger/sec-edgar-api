@@ -1,14 +1,14 @@
 ID	Owner	Input or event	Expected observation	Forbidden observation	Witness
-API-01.r1	Operations.getTarget	Prepare a request for the supplied authority and route	GET, TLS, port 443, authority and path forwarded exactly	Wrong method or swapped routing	get-method-counterexample and get-routing-counterexample
-API-01.r1	Operations.operationRequest	Prepare ticker, data and archive requests	HTTPS GET to each expected authority and path with no User-Agent	Transport, wrong route or automatic identity	OperationsSpec and DocumentIndexSpec
-API-02.r2	Operations.selectResponse	Codes outside or inside the closed interval 200–299	Select the status error or decoder result respectively	Reject 299 or select the decoder on failure	response-status-counterexample and OperationsSpec
-API-02.r2	Operations.interpretResponse	429 with HTML or 199, 300 or 429 with a body that throws if forced	UnsuccessfulStatus without evaluating the body	Body error wins	OperationsSpec
-API-02.r2	Operations.get	200 with invalid JSON	InvalidJson	Schema error	OperationsSpec
-API-02.r2	Operations.get	200 with wrong JSON shape or issuer	InvalidPayload	InvalidJson or success	OperationsSpec
-API-02.r2	Operations.get	206 with valid ticker JSON	Decoder success	Globally reject 206	OperationsSpec
-API-02.r2	Operations.preparePrimaryDocumentIndex	206 with valid index, or 200 with invalid index	Decoder success on the valid input, InvalidPayload on the bad index	Globally reject 206 or classify HTML as JSON	DocumentIndexSpec
-API-02.r2	Operations.prepareCompleteSubmissionIndex	206 with an otherwise valid complete index	InvalidPayload	Accept a partial response	DocumentIndexSpec
-API-02.r2	Operations.prepareCompleteSubmission	206 with matching header and byte length	InvalidPayload	Accept a partial response	DocumentIndexSpec
+API-01.r1	Operations.getTarget	Prepare a request for the supplied authority and route	GET, TLS, port 443, authority and path forwarded exactly	Wrong method or swapped routing	get-method-counterexample and get-routing-counterexample; Pass 3 requestPrepared
+API-01.r1	Operations.operationRequest	Prepare ticker, data and archive requests	HTTPS GET to each expected authority and path with no User-Agent	Transport, wrong route or automatic identity	OperationsSpec and DocumentIndexSpec; Pass 3 requestPrepared
+API-02.r2	Operations.selectResponse	Codes outside or inside the closed interval 200–299	Select the status error or decoder result respectively	Reject 299 or select the decoder on failure	response-status-counterexample and OperationsSpec; Pass 3 statusFirst
+API-02.r2	Operations.interpretResponse	429 with HTML or 199, 300 or 429 with a body that throws if forced	UnsuccessfulStatus without evaluating the body	Body error wins	OperationsSpec; Pass 3 statusFirst (status only; laziness in Hspec)
+API-02.r2	Operations.get	200 with invalid JSON	InvalidJson	Schema error	OperationsSpec; Pass 3 jsonClassification
+API-02.r2	Operations.get	200 with wrong JSON shape or issuer	InvalidPayload	InvalidJson or success	OperationsSpec; Pass 3 jsonClassification
+API-02.r2	Operations.get	206 with valid ticker JSON	Decoder success	Globally reject 206	OperationsSpec; Pass 3 statusFirst and jsonClassification
+API-02.r2	Operations.preparePrimaryDocumentIndex	206 with valid index, or 200 with invalid index	Decoder success on the valid input, InvalidPayload on the bad index	Globally reject 206 or classify HTML as JSON	DocumentIndexSpec; Pass 3 primaryClassification
+API-02.r2	Operations.prepareCompleteSubmissionIndex	206 with an otherwise valid complete index	InvalidPayload	Accept a partial response	DocumentIndexSpec; Pass 3 completeClassification
+API-02.r2	Operations.prepareCompleteSubmission	206 with matching header and byte length	InvalidPayload	Accept a partial response	DocumentIndexSpec; Pass 3 completeClassification
 API-03.r1	Internal.parseCik	2 and 0000000002	Same positive CIK	Distinct map keys	FilingsSpec
 API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits	Nothing	Accepted CIK	FilingsSpec
 API-03.r1	Internal.parseCikDigits	Positive ASCII input at widths 1 and 10; raw width 11, punctuation or zero	Accept exactly positive 1–10 digit ASCII input	Accept 11 digits, colon or zero	FilingsSpec and raw-width-counterexample and ascii-digit-counterexample and zero-cik-counterexample

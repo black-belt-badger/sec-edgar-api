@@ -2,6 +2,7 @@
 
 module OperationsSpec (spec) where
 
+import Control.Monad (forM_)
 import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy.Char8 as Bytes
 import Data.List (isInfixOf)
@@ -18,7 +19,7 @@ import EdgarData
   )
 import Network.HTTP.Client (Request, host, method, path, port, queryString, requestHeaders, secure)
 import Network.HTTP.Types.Header (hUserAgent)
-import Network.HTTP.Types.Status (mkStatus, status200, status206, status404, status429)
+import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status404, status429)
 import SEC.Edgar (Cik, accession, documentUrl, filedOn, form, parseCik, renderCik)
 import SEC.Edgar.Operations
 import qualified SubmissionHistory as History
@@ -487,14 +488,97 @@ spec = do
       interpretResponse prepareTickerTable status200 "[]"
         `shouldSatisfy` isInvalidPayload
 
+  describe "Pass 3 requests" $ do
+    let catalogue = "www.sec.gov"
+        dataHost = "data.sec.gov"
+        get destination route = expectGet destination route . operationRequest
+    it "ticker" $
+      get catalogue "/files/company_tickers.json" prepareTickerTable
+    it "submissions" $ do
+      Just cik <- pure (parseCik "829224")
+      get dataHost "/submissions/CIK0000829224.json" (prepareSubmissions cik)
+    it "history-index" $ do
+      Just cik <- pure (parseCik "829224")
+      get dataHost "/submissions/CIK0000829224.json" (prepareSubmissionsIndex cik)
+    it "history-file" $ do
+      Just cik <- pure (parseCik "829224")
+      index <- History.indexExample cik
+      [_, second] <- pure (indexFiles index)
+      get dataHost "/submissions/CIK0000829224-submissions-002.json" (prepareHistoricalFile second)
+    it "facts" $ do
+      Just cik <- pure (parseCik "829224")
+      get dataHost "/api/xbrl/companyfacts/CIK0000829224.json" (prepareCompanyFacts cik)
+    it "concept" $ do
+      Just cik <- pure (parseCik "829224")
+      get dataHost "/api/xbrl/companyconcept/CIK0000829224/us-gaap/Assets.json"
+        (prepareCompanyConcept cik (Concept "us-gaap" "Assets"))
+    it "concept-escaped" $ do
+      Just cik <- pure (parseCik "829224")
+      get dataHost "/api/xbrl/companyconcept/CIK0000829224/custom%2Fname/Tag%3F%23.json"
+        (prepareCompanyConcept cik (Concept "custom/name" "Tag?#"))
+    it "frame" $
+      get dataHost "/api/xbrl/frames/us-gaap/Assets/USD/CY2024Q3I.json"
+        (prepareFrame (Concept "us-gaap" "Assets") "USD" (framePeriod "CY2024Q3I"))
+    it "frame-compound" $
+      get dataHost "/api/xbrl/frames/us-gaap/EarningsPerShareBasic/USD-per-shares/CY2024Q3.json"
+        (prepareFrame (Concept "us-gaap" "EarningsPerShareBasic") "USD/shares" (framePeriod "CY2024Q3"))
+    it "detects the wrong concept-escaped authority" $ do
+      Just cik <- pure (parseCik "829224")
+      let request = operationRequest (prepareCompanyConcept cik (Concept "custom/name" "Tag?#"))
+      -- The same request-field comparison distinguishes a substituted host.
+      let expected = ("GET", True, dataHost, 443,
+                      "/api/xbrl/companyconcept/CIK0000829224/custom%2Fname/Tag%3F%23.json", "")
+      requestFields request `shouldBe` expected
+      requestFields (request { host = catalogue }) `shouldNotBe` expected
+
+  describe "Pass 3 json" $ do
+    forM_ [(199, False), (200, True), (206, True), (299, True), (300, False), (429, False)] $
+      \(code, accepted) -> context (show (code :: Int)) $ do
+        let status = mkStatus code "Pass 3 replay"
+        it "valid" $ do
+          bytes <- fixture "company_tickers.json"
+          Just cik <- pure (parseCik "829224")
+          let observed = lookupTicker "SBUX" <$> interpretResponse prepareTickerTable status bytes
+          if accepted
+            then observed `shouldBe` Right (UniqueMatch (Issuer cik "SBUX" "STARBUCKS CORP"))
+            else observed `shouldBe` Left (UnsuccessfulStatus status)
+        it "malformed" $
+          checkJsonCase accepted status isInvalidJson prepareTickerTable "{"
+        it "schema" $
+          checkJsonCase accepted status isInvalidPayload prepareTickerTable "[]"
+        it "issuer" $ do
+          bytes <- fixture "submissions.json"
+          checkJsonCase accepted status isInvalidPayload (prepareSubmissions chipotleCik) bytes
+    it "does not force the body for 199, 300 or 429" $
+      forM_ [199, 300, 429] $ \code -> do
+        let status = mkStatus code "Unsuccessful"
+        interpretResponse prepareTickerTable status (error "Pass 3 body evaluated")
+          `shouldBe` Left (UnsuccessfulStatus status)
+    it "detects the wrong decoder class for malformed JSON at 200" $ do
+      let observed = interpretResponse prepareTickerTable status200 "{"
+          faulty = case observed of
+            Left (InvalidJson diagnostic) -> Left (InvalidPayload diagnostic)
+            other -> other
+      observed `shouldSatisfy` isInvalidJson
+      isInvalidJson faulty `shouldBe` False
+
+checkJsonCase :: (Eq a, Show a) => Bool -> Status -> (Either OperationError a -> Bool)
+  -> Operation a -> Bytes.ByteString -> Expectation
+checkJsonCase accepted status check op bytes =
+  let observed = interpretResponse op status bytes
+  in if accepted then observed `shouldSatisfy` check else observed `shouldBe` Left (UnsuccessfulStatus status)
+
 fixture :: FilePath -> IO Bytes.ByteString
 fixture name = Bytes.readFile ("examples/responses/" ++ name)
 
 expectGet :: ByteString -> ByteString -> Request -> Expectation
 expectGet destination route request = do
-  (method request, secure request, host request, port request, path request, queryString request)
-    `shouldBe` ("GET", True, destination, 443, route, "")
+  requestFields request `shouldBe` ("GET", True, destination, 443, route, "")
   lookup hUserAgent (requestHeaders request) `shouldBe` Nothing
+
+requestFields :: Request -> (ByteString, Bool, ByteString, Int, ByteString, ByteString)
+requestFields request =
+  (method request, secure request, host request, port request, path request, queryString request)
 
 requireRight :: Show e => Either e a -> IO a
 requireRight = either (fail . show) pure
