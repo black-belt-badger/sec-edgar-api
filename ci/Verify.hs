@@ -60,9 +60,7 @@ main = do
   let inventory = work </> "expected-files.txt"
   writeFile inventory (unlines expectedFiles)
   let archiveChecker = work </> "review-archive"
-  stack ["exec", "--package", "zlib", "--", "ghc", "--make", "-Wall", "-Wcompat", "-Werror",
-         "-package=zlib", "-ici", "-outputdir", work </> "archive-checker-objects",
-         "-o", archiveChecker, "ci/ReviewArchive.hs"]
+  callProcess "bash" ["ci/review-archive", "--build-executable", archiveChecker]
   let archives = [stackArchive, cabalArchive]
       top = dropExtension . dropExtension . takeFileName
   -- Admit both distributions before handing them to the inventory scanner.

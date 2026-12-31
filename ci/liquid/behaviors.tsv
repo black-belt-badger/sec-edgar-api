@@ -75,6 +75,7 @@ LOCAL.archive	archive	Invalid TAR or read over budget	Refuse admission	Stage unc
 LOCAL.verify	verify	Checkout and both sdists	Run builds and consumers	Accept missing archive	ci/Verify.hs
 LOCAL.guard	guard	Tracked tree and both distributions	Match zero Python inventory	Skip a distribution	ci/PythonGuard.hs
 LOCAL.forward	forward-review	Archive arguments	Delegate to reviewed entry point	Change exit status	scripts/ReviewArchive.hs
+LOCAL.forward	archive-launcher	Archive arguments	Delegate to the Stack-backed checker	Change exit status	ci/ReviewArchive.hs
 LOCAL.forward	forward-verify	Compiler argument	Delegate to matrix verifier	Change exit status	scripts/Verify.hs
 LOCAL.activation	ci/check-liquid	Omitted example or false positive refinement	Reject at intended context or binding	Accept GHC success alone	omission.diff and control logs
 LOCAL.manual	manual-history	Minimal documented dependency set	Compile SubmissionHistory	Depend on test-only units	manual/README.md

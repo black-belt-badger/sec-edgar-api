@@ -13,6 +13,13 @@ source-repository-package
   tag: cc4356b55854d5daab1cca5e33d0de0033c88d1b
   subdir: quint-tlc
 
+-- A distinct URL keeps Cabal from reusing a shallow checkout at the Quint pin.
+source-repository-package
+  type: git
+  location: https://github.com/black-belt-badger/haskell-verification-tools
+  tag: b1518eeb1f51e141ad119fe646b0c6c77e325efa
+  subdir: source-archive
+
 -- Avoid optimizing the large checker itself during cold provisioning.
 package liquid-fixpoint
   optimization: False
