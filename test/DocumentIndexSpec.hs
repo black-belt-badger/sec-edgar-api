@@ -55,7 +55,8 @@ spec = describe "legacy primary documents" $ do
           , ("primary-label", ">0001.txt</a>", ">unrelated</a>")
           , ("primary-anchor", ">0001.txt</a>", "></a>0001.txt")
           , ("primary-header", "</strong> " <> acc, "</strong> 0000021344-00-000023")
-          , ("primary-company-link", "0000021344 (see all", "0000000007 (see all")
+          , ("primary-company-link", "CIK=0000021344&amp;action=getcompany", "CIK=0000000007&amp;action=getcompany")
+          , ("primary-company-display", "0000021344 (see all", "0000000007 (see all")
           , ("primary-participant", "/data/21344/", "/data/7/")
           , ("primary-folder", "000002134400000024/", "000002134400000023/")
           , ("primary-filename", "000024-0001.txt", "000024-0002.txt")
@@ -68,9 +69,11 @@ spec = describe "legacy primary documents" $ do
           (operationRequest op)
         html <- replaceIndex before after bytes
         let observed = interpretResponse op status200 html
-        if label == "primary-duplicate" || label == "primary-no-sequence"
-          then observed `shouldBe` Left (InvalidPayload "missing or ambiguous filing index sequence 1")
-          else observed `shouldSatisfy` invalid
+        case label of
+          "primary-company-link" -> observed `shouldBe` Left (InvalidPayload "issuer missing from filing index")
+          _ | label == "primary-duplicate" || label == "primary-no-sequence" ->
+                observed `shouldBe` Left (InvalidPayload "missing or ambiguous filing index sequence 1")
+            | otherwise -> observed `shouldSatisfy` invalid
   context "resolves a new accession only with matching index evidence" $ do
     let old = "0000021344-00-000024"
         new = "0000021344-00-000025"
