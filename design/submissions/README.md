@@ -21,7 +21,7 @@ The [workflow](../../.github/workflows/ci.yml) runs this separately from
 the Haskell build and tests.
 
 The [tools-only Stack project](../../ci/submissions/stack.yaml) pins
-[`quint-tlc` at `cc4356b`](https://github.com/black-belt-badger/haskell-verification-tools/tree/cc4356b55854d5daab1cca5e33d0de0033c88d1b/quint-tlc).
+[`quint-tlc` at `1123271`](https://github.com/black-belt-badger/haskell-verification-tools/tree/11232715bd78db23b829c31a31bfcd56319689dd/quint-tlc).
 The lock records the package tree. The verifier uses the threaded runtime for
 the runner's bounded subprocess waits. With `EXPECTED_SHA` set, the launcher
 checks the exact revision and working tree before Stack can run Hpack.
