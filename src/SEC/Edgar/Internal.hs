@@ -70,7 +70,8 @@ prependCikZeros n suffix
 
 {-@ padCikDigits :: digits:[Char]
       -> {out:[Char] | len out == (if len digits <= 10 then 10 else len digits)
-                    && out == cikPaddingSpec (if len digits < 10 then 10 - len digits else 0) digits} @-}
+                    && (len digits < 10 => out == cikPaddingSpec (10 - len digits) digits)
+                    && (len digits >= 10 => out == cikPaddingSpec 0 digits)} @-}
 padCikDigits :: String -> String
 padCikDigits digits = prependCikZeros (max 0 (10 - length digits)) digits
 
