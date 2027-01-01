@@ -2,6 +2,7 @@
 
 module DocumentIndexSpec (spec) where
 
+import Control.Exception (ErrorCall(..), evaluate, throw)
 import Control.Monad (forM_, unless, (>=>))
 import Data.Aeson (encode, object, (.=))
 import Data.ByteString (ByteString)
@@ -16,7 +17,7 @@ import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status
 import SEC.Edgar
 import SEC.Edgar.Operations
 import SEC.Edgar.Submission (parseSubmission)
-import Test.Hspec (Spec, context, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldSatisfy)
+import Test.Hspec (Spec, context, describe, errorCall, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldSatisfy, shouldThrow)
 
 -- Issuer, accession, form, filing date and archive owner from the ledger.
 cases :: [(Text, Text, Text, Text, Text)]
@@ -186,7 +187,10 @@ spec = describe "legacy primary documents" $ do
     it "[fetch-status] classifies 404 without forcing the body" $ do
       download <- completeTextFixture
       interpretResponse download status404 "truncated" `shouldBe` Left (UnsuccessfulStatus status404)
-      interpretResponse download status404 (error "404 forced the response body")
+      let message = "404 forced the response body"
+          body = throw (ErrorCall message) :: L.ByteString
+      evaluate body `shouldThrow` errorCall message
+      interpretResponse download status404 body
         `shouldBe` Left (UnsuccessfulStatus status404)
     forM_ [ ("[fetch-partial] rejects 206 at exact length", status206, bytes)
           , ("[fetch-short] rejects one byte below the indexed length", status200, L.take 528012 bytes)
