@@ -54,7 +54,9 @@ Selected cases · `document-index primary-plain primary-prefixed primary-duplica
 
 `design/document-index/README.md` · 57 path and index cases in a finite model. Check actual bytes with Hspec.
 
-Checkout replay · `./ci/check-submissions --document-index`
+Model replay · `./ci/check-submissions --document-index`
+
+Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 

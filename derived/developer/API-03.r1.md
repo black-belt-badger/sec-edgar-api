@@ -44,7 +44,9 @@ Selected cases · `cik-ticker two two-padded non-ascii-digit zero`
 
 `design/cik-ticker/README.md` · 30 identity cases in a finite model. Check actual bytes with Hspec.
 
-Checkout replay · `./ci/check-submissions --cik-ticker`
+Model replay · `./ci/check-submissions --cik-ticker`
+
+Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 

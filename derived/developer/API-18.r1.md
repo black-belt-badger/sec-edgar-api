@@ -78,7 +78,9 @@ Selected cases · `complete-submission parse-order parse-count-short parse-dupli
 
 `design/complete-submission/README.md` · 26 fetch and extraction cases in a finite model. Check actual bytes with Hspec.
 
-Checkout replay · `./ci/check-submissions --complete-submission`
+Model replay · `./ci/check-submissions --complete-submission`
+
+Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 

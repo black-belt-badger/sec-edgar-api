@@ -60,7 +60,9 @@ Selected cases · `xbrl frame-ratio-wire frame-ratio-payload frame-period frame-
 
 `design/xbrl/README.md` · 30 concept, facts and frame cases in a finite model. Check actual bytes with Hspec.
 
-Checkout replay · `./ci/check-submissions --xbrl`
+Model replay · `./ci/check-submissions --xbrl`
+
+Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 

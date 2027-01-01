@@ -18,7 +18,9 @@ Selected cases · `request-response ticker`
 
 `design/request-response/README.md` · 72 request and status cases in a finite model. Check actual bytes with Hspec.
 
-Checkout replay · `./ci/check-submissions --request-response`
+Model replay · `./ci/check-submissions --request-response`
+
+Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 
