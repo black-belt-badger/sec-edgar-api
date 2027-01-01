@@ -96,8 +96,16 @@ async function renderedAnchors() {
     const path = join(docs, page)
     if (!fs.existsSync(path)) {
       const mod = page.slice(0, -5).replaceAll('-', '.')
+      const intro = '<div id="description"><div class="doc">' +
+        '<code>derived/user/index.md</code> for offline tasks and ' +
+        '<code>derived/developer/index.md</code> for declaration owners.' +
+        (mod === 'SEC.Edgar.Operations'
+          ? '<code>manual/README.md</code> <code>examples/EdgarData.hs</code> <code>examples/responses/</code>'
+          : '') +
+        '</div></div>'
+      const ticker = mod === 'SEC.Edgar.Operations' ? '<code>www.sec.gov/files/company_tickers.json</code>' : ''
       fs.writeFileSync(path, '<title>' + mod + '</title><div id="package-header"><span class="caption">' +
-        run.name + '-' + run.version + '</span></div>')
+        run.name + '-' + run.version + '</span></div>' + intro + ticker)
     }
     fs.appendFileSync(path,
       '<p class="src">' + prefix + '<a id="' + id + '" class="def">' + id.slice(2) + '</a></p>\n')
@@ -106,6 +114,18 @@ async function renderedAnchors() {
   const [left, right] = ['preparePrimaryDocumentIndex', 'prepareCompleteSubmissionIndex']
   const path = join(docs, 'SEC-Edgar-Operations.html')
   const saved = fs.readFileSync(path, 'utf8')
+  async function brokenPath(expected, replacement, diagnostic) {
+    assert.ok(saved.includes(expected))
+    fs.writeFileSync(path, saved.replace(expected, replacement))
+    await invoke(args, diagnostic)
+    fs.writeFileSync(path, saved)
+  }
+  const problem = 'wrong Haddock path ' + path.slice(docs.length + 1) + ' expected '
+  await brokenPath('derived/user/index.md', 'derived<em>user</em>index.md', problem + 'derived/user/index.md')
+  await brokenPath('derived/developer/index.md', 'derived/user/index.md', problem + 'derived/developer/index.md')
+  await brokenPath('examples/responses/', 'examples<em>responses</em>', problem + 'examples/responses/')
+  await brokenPath('www.sec.gov/files/company_tickers.json', 'www.sec.govfilescompany_tickers.json',
+    'wrong Haddock ticker path')
   const a = 'id="v:' + left + '"'
   const b = 'id="v:' + right + '"'
   assert.ok(saved.includes(a) && saved.includes(b))

@@ -397,7 +397,7 @@ function checkLinks(root, names) {
 // The pinned Haddock emits compact and indented forms. A type follows a
 // keyword. Functions, fields and constructors have value anchors, even when
 // the constructor and its type have the same spelling.
-function checkHaddock(docs, run, routes) {
+function checkHaddock(docs, run, routes, members) {
   for (const mod of run.modules) {
     const page = mod.replaceAll('.', '-') + '.html'
     const html = file(join(docs, page)).toString().replace(/<!--[^]*?-->/g, '')
@@ -411,6 +411,25 @@ function checkHaddock(docs, run, routes) {
         index.filter(line => /^@(package|version) /.test(line)))
     } else {
       check(caption?.split(':')[0] === version, 'wrong Haddock package ' + page)
+    }
+    // Haddock treats unescaped slashes as emphasis even in inline code.
+    // Read the module description itself, not a path elsewhere on the page.
+    const intro = html.match(/<div id="description"\s*>([^]*?)<\/div\s*>/)?.[1]
+      ?.replace(/\s+>/g, '>').replace(/\s+/g, ' ')
+    function guide(path, role) {
+      check(members.includes(path) && intro?.includes('<code>' + path + '</code> for ' + role),
+        'wrong Haddock path ' + page + ' expected ' + path + ' for ' + role)
+    }
+    guide('derived/user/index.md', 'offline tasks')
+    guide('derived/developer/index.md', 'declaration owners')
+    if (mod === 'SEC.Edgar.Operations') {
+      for (const path of ['manual/README.md', 'examples/EdgarData.hs', 'examples/responses/']) {
+        const present = path.endsWith('/') ? members.some(p => p.startsWith(path)) : members.includes(path)
+        check(present && intro.includes('<code>' + path + '</code>'),
+          'wrong Haddock path ' + page + ' expected ' + path)
+      }
+      check(/<code\s*>www\.sec\.gov\/files\/company_tickers\.json<\/code\s*>/.test(html),
+        'wrong Haddock ticker path ' + page)
     }
     const ids = [...html.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m => m[1])
     const source = /<(?:p|dfn|td) class="src"\s*>\s*(?:<span class="keyword"\s*>(data|newtype|type|class)<\/span\s*>\s*)?<a id="([^"]+)" class="def"\s*>([^<]+)<\/a\s*>/g
@@ -437,7 +456,7 @@ function archive(root, run, pages, routes, docs) {
     check(hash(file(join(root, path))) === inputs[path], 'archive bytes ' + path)
   }
   const links = checkLinks(root, names)
-  if (docs) checkHaddock(docs, run, routes)
+  if (docs) checkHaddock(docs, run, routes, names)
   console.log('Verified', names.length, 'archive files,', links, 'local links,',
     docs ? routes.length + ' rendered anchors' : 'rendered anchors unchecked')
 }
@@ -484,7 +503,7 @@ function checkReplay(run) {
   check(hash(JSON.stringify(members)) ===
     '12472a2bbc8bcb7b0d633f9b9f270e084b4d451e9c900b0b05d294bb481b64d8', 'reviewed archive members differ')
   check(hash(JSON.stringify(inputs)) ===
-    '11057e52a4bfb00fff66a3e54c398d7177dffd1816a25016a18930dac1b58f2a', 'reviewed input inventory differs')
+    '075152debfbe79442b41dca34b11baca2968f6f230be8023e51f3c687eee61b5', 'reviewed input inventory differs')
   check(hash(JSON.stringify(edges)) ===
     'b97adf6562663d7e5a6b05f646f2209a716d3f28d179175f3858ab0c1ff82909', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===
