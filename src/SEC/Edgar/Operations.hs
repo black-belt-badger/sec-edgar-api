@@ -11,12 +11,12 @@
 -- In the source archive, start at @manual/README.md@ and run the Submissions
 -- quickstart with @examples/EdgarData.hs@. The five recorded inputs are under
 -- @examples\/responses\/@ with their
--- <https://github.com/black-belt-badger/sec-edgar-api/blob/5fb540bb558b923f6df2f5a29f87457e69fd9c70/examples/responses/README.md#capture-and-excerpt-boundaries SEC capture attribution>.
+-- <https://github.com/black-belt-badger/sec-edgar-api/blob/e529b469dcfe42ffada8db53f8dfd24ba17858bd/examples/responses/README.md#capture-and-excerpt-boundaries SEC capture attribution>.
 -- For live requests, use the
--- <https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/live-setup.md Client HTTPS walkthrough>.
+-- <https://github.com/black-belt-badger/sec-edgar-client/blob/536a995ae3acb287ab0a5f6e99bd359463b6a715/manual/live-setup.md Client HTTPS walkthrough>.
 --
--- In this source preview, see @derived\/user\/index.md@ for offline tasks and
--- @derived\/developer\/index.md@ for declaration owners. Hosted preview pending.
+-- In the source archive, see @derived\/user\/index.md@ for offline tasks and
+-- @derived\/developer\/index.md@ for declaration owners.
 module SEC.Edgar.Operations
   ( -- * Prepared requests and response handling
     Operation, operationRequest, interpretResponse, OperationError(..)

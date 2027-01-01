@@ -89,8 +89,8 @@ function checkOwners(owners, authority, declarations, support) {
 // the direct dependencies and their labels against the resolved units.
 function checkBuild(build) {
   const selected = [
-    ['edgar-data', 'sec-edgar-api', 'version 0.1.3.0',
-      'exe:edgar-data depends on sec-edgar-api-0.1.3.0-inplace'],
+    ['edgar-data', 'sec-edgar-api', 'version 0.1.3.1',
+      'exe:edgar-data depends on sec-edgar-api-0.1.3.1-inplace'],
     ['sec-edgar-api', 'aeson', 'version 2.3.3.0',
       'lib depends on aeson-2.3.3.0-45893609af7dc76f4b2f9db4c8c39569876b4eac0ac87d51e380a55b82ba7048'],
     ['sec-edgar-api', 'tagsoup', 'version 0.14.8',
@@ -226,11 +226,11 @@ function render(run, inv, tasks, events) {
   const links = (group, dir) => group.map(id => link(id, dir)).join(' · ')
   const taskLink = task => '[' + task.title + '](' + task.slug + '.md)'
   const header = 'Generated from ' + code('design/requirements/') + ' and ' + code(evidence) +
-    ' with ' + code(command) + '. ' + code(version) + ' source preview. Hosting pending.'
+    ' with ' + code(command) + '. ' + code(version) + ' source archive.'
   same('unsupported diagram edge', run.edges, events)
   diagram(events, pages, 'replay', 'Offline replay', run.boundary)
   diagram(run.build, pages, 'build', 'Selected profile dependencies',
-    'Source · profile plan SHA-256 ' + code(run.plan) +
+    'Source · ' + code(version) + ' profile plan SHA-256 ' + code(run.plan) +
     '. Arrows point from the consumer to a direct dependency. These are build units. They establish no runtime service boundary.')
   pages['user/index.md'] = [
     '# ' + run.question, run.intro,
@@ -248,14 +248,13 @@ function render(run, inv, tasks, events) {
       '## What to expect', task.answer, '## Reproduce from the archive root',
       run.setup, '```sh\n' + task.command + '\n```',
       'From ' + code(task.source) + ' in this archive', '```haskell\n' + snippet(task) + '\n```',
-      '### Recorded result', '```text\n' + task.output.join('\n') + '\n```',
+      '### Recorded result', 'Excerpt from the earlier replay at ' + code(run.proof) + '.', '```text\n' + task.output.join('\n') + '\n```',
       '## What could change the result?', task.failure,
       'Archive inputs include ' + task.files.map(code).join(', ') + '.',
+      'The linked model guides and ' + code('./ci/check-submissions') + ' require a Git checkout. Use the command above in the archive.',
       ...(examples.length ? [
         '### Example files',
-        'Open the paths below from the extracted archive root. The relative links also work ' +
-        'in the matching preview documentation bundle. The online source addresses are for ' +
-        'the version shown. Hosted preview checks are pending. The published archive may differ.',
+        'The relative links open the extracted files. The versioned online addresses require publication.',
         ...examples.map(p => '[' + p + '](../../' + p + ') · Online source ' + code(hackage + '/src/' + p))
       ] : []),
       '[All tasks](index.md) · [Owner index](../developer/index.md)'
@@ -277,8 +276,8 @@ function render(run, inv, tasks, events) {
       ...(related.length ? ['## Follow the declarations'] : []), ...related.map(([route, mod, name]) =>
         code(route) + ' → ' + code(mod + '.' + name)),
       '## Evidence and limits', 'Selected cases · ' + code(witness), model[group],
-      'Model replay · ' + code(run.commands[group]),
-      'Hspec runtime suite · ' + code('stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124'),
+      'Model replay (checkout only, including the model guide) · ' + code(run.commands[group]),
+      'Hspec runtime suite (archive or checkout) · ' + code('stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124'),
       run.limits,
       '[Evidence index](index.md) · [Reader tasks](../user/index.md)'
     ].join('\n\n')
@@ -288,7 +287,7 @@ function render(run, inv, tasks, events) {
     ...rows.map(row => row.join(' | '))].join('\n')
   pages['developer/index.md'] = [
     '# Review ' + version, '[Reader tasks](../user/index.md) · [Replay and boundaries](../diagrams/replay.md) · [Build dependencies](../diagrams/build.md)',
-    run.authority, run.scope, run.limits,
+    run.authority, run.limits,
     'The [manifest](../manifest.json) records input and output digests. Check the [requirements](../../design/requirements/requirements.tsv) against the original decisions before revising them.',
     '## Decisions', links(ids),
     '## Public declarations', 'Each route names the module that exposes the declaration. The next column names its definition. Haddock links are online only. Test these destinations against this build before publication.',
@@ -296,8 +295,9 @@ function render(run, inv, tasks, events) {
       const [, def,, group] = bindings.find(([via,, word]) => via === mod && word === name)
       return [code(mod), code(def + '.' + name), links(group), '[' + target.split('#')[1] + '](' + hackage + '/docs/' + target + ')']
     })),
-    '## Reviewed inputs', 'EARS checkpoint ' + code(run.ears) + '. Earlier offline run ' + code(run.proof) +
-      ' on ' + run.date + '. Profile plan SHA-256 ' + code(run.plan) + '. ' + run.tools,
+    '## Historical evidence', 'EARS checkpoint ' + code(run.ears) + '. Earlier offline run ' + code(run.proof) +
+      ' on ' + run.date + '. Earlier profile plan SHA-256 ' + code(run.proofPlan) + '. ' + run.tools,
+    run.scope,
     'These observations describe the stated inputs. Changed archives, new documentation and hosted access need separate checks. A zero constraint count shows activation only.',
     ...run.groups.map(([group]) => '**' + group + '** · ' + model[group]),
     '## Check the evidence in a checkout',
@@ -305,6 +305,7 @@ function render(run, inv, tasks, events) {
       ' for proof assumptions. Prepare locked tools separately. Pass the clean revision as ' + code('EXPECTED_SHA') + ' before replay.',
     '```sh\n' + run.steps.map(row => row[0]).join('\n') + '\n```',
     '## Declarations and contexts',
+    'The constraint counts below come from ' + code(run.proof) + '. See [BBB #167](https://github.com/black-belt-badger/black-belt-badger/issues/167) for release checks.',
     'The checkout records ' + code('design/evidence/declarations.tsv') + ' and ' + code('design/evidence/cases.tsv') +
       ' list ' + declarations.length + ' declaration records and ' + cases.length +
       ' group and case pairs. The branch ledger has ' + behavior.length + ' events. Check module membership separately in each invocation.',
@@ -503,11 +504,11 @@ function checkReplay(run) {
   check(hash(JSON.stringify(members)) ===
     '12472a2bbc8bcb7b0d633f9b9f270e084b4d451e9c900b0b05d294bb481b64d8', 'reviewed archive members differ')
   check(hash(JSON.stringify(inputs)) ===
-    '075152debfbe79442b41dca34b11baca2968f6f230be8023e51f3c687eee61b5', 'reviewed input inventory differs')
+    'fdf35b1a6a986c161db45a80b0f9152842056be051e798b5c3d1dbb06fff1a65', 'reviewed input inventory differs')
   check(hash(JSON.stringify(edges)) ===
     'b97adf6562663d7e5a6b05f646f2209a716d3f28d179175f3858ab0c1ff82909', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===
-    'f0cb36c20d569174b89ef2b23ca543df5af19542a445630b32d87fc5615928f5', 'reviewed receipt claims differ')
+    '199aa87fa9dfda81eb64697562e46d6bf0aaf465aac33c3bae20680ba17c4f51', 'reviewed receipt claims differ')
 }
 
 async function generate() {

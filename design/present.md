@@ -1,8 +1,9 @@
 # Current evidence · 1 January 2027
 
-[sec-edgar-api #108](https://github.com/black-belt-badger/sec-edgar-api/issues/108) is a source preview based on [the landed tree](https://github.com/black-belt-badger/sec-edgar-api/commit/892f15e51620d8788a1ae8442ea205a4f881eb67).
-Read the [decisions and limitations](../derived/developer/index.md) with
-the [offline examples](../derived/user/index.md). The last reviewed indexed
-version is [0.1.3.0](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0).
-The preview retains that version number. Its integration, hosted checks
-and publication are pending. Archive identity matters even at the same version.
+[API #109](https://github.com/black-belt-badger/sec-edgar-api/issues/109) prepares
+0.1.3.1 from the [landed #108 tree](https://github.com/black-belt-badger/sec-edgar-api/commit/e529b469dcfe42ffada8db53f8dfd24ba17858bd).
+Use the [offline tasks](../derived/user/index.md) and
+[declaration index](../derived/developer/index.md) in this archive.
+The earlier proof and model observations identify their own inputs.
+[BBB #167](https://github.com/black-belt-badger/black-belt-badger/issues/167)
+tracks the selected bytes, independent checks and publication separately.

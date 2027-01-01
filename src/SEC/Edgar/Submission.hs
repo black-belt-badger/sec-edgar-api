@@ -2,8 +2,8 @@
 
 -- | Offline extraction from line-delimited EDGAR complete submission text.
 --
--- In this source preview, see @derived\/user\/index.md@ for offline tasks and
--- @derived\/developer\/index.md@ for declaration owners. Hosted preview pending.
+-- In the source archive, see @derived\/user\/index.md@ for offline tasks and
+-- @derived\/developer\/index.md@ for declaration owners.
 module SEC.Edgar.Submission
   ( Submission, submissionAccession, submissionDocuments, parseSubmission
   , SubmissionDocument, sequenceNumber, documentType, filename, description

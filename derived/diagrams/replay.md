@@ -10,4 +10,4 @@ The consumer and decoder run in one process. A printed GET represents a prepared
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.1` source archive.

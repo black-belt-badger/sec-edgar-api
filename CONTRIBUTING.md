@@ -72,7 +72,7 @@ jq '.["install-plan"][] | select(.style == "local" or .["pkg-name"] == "sec-edga
 ```
 
 Only `edgar-data` should be local. Confirm the plan selects
-`sec-edgar-api-0.1.3.0` as a Hackage `repo-tar` and compare the tarball digest
+`sec-edgar-api-0.1.3.1` as a Hackage `repo-tar` and compare the tarball digest
 with the reviewed release archive. For unpublished changes use the local candidate
 as described below.
 
@@ -210,7 +210,7 @@ development headers (`zlib1g-dev` on Debian and Ubuntu).
 ```sh
 review_dir="$(mktemp -d)"
 cabal sdist --output-directory="$review_dir"
-sha256sum "$review_dir/sec-edgar-api-0.1.3.0.tar.gz"
+sha256sum "$review_dir/sec-edgar-api-0.1.3.1.tar.gz"
 ```
 
 Set `archive` to the artifact under review and `expected_sha256` to its
@@ -222,7 +222,7 @@ with room for the archive. From the same checkout, run this rehearsal.
   set -eu
   bash ci/review-archive \
     "$archive" "$expected_sha256" "$review_dir/source"
-  cd "$review_dir/source/sec-edgar-api-0.1.3.0"
+  cd "$review_dir/source/sec-edgar-api-0.1.3.1"
   stack --system-ghc --no-install-ghc --lock-file error-on-write \
     test --run-tests --rerun-tests --ghc-options="-Wall -Wcompat -Werror" \
     --test-arguments=--seed=9124 --haddock --no-haddock-deps
@@ -275,9 +275,12 @@ arguments to the corresponding entry points in `ci/`.
 
 ## Package and check Hackage documentation
 
-Rehearse with the published [API 0.1.3.0](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0)
-and [Client 0.1.3.0](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.0)
-source archives. Use the launcher and policy from this checkout for both
+For [API 0.1.3.1](https://github.com/black-belt-badger/sec-edgar-api/issues/109),
+use the selected source archive and a provisional local Client 0.1.3.1
+archive. Keep the companion separate from the API release. Record both
+digests and the exact local plan. The
+[previous paired rehearsal](https://github.com/black-belt-badger/sec-edgar-api/blob/e529b469dcfe42ffada8db53f8dfd24ba17858bd/CONTRIBUTING.md#package-and-check-hackage-documentation)
+uses the two published 0.1.3.0 archives. Use the launcher and policy from this checkout for both
 packages. The policy covers all three public API modules, including
 `SEC.Edgar.Submission`, and `SEC.Edgar.Client`. The original
 [0.1.0.0 fixture](https://github.com/black-belt-badger/haskell-verification-tools/blob/3343d41ea514df9a37af570ab24595cf23b74a38/checks/haddock/replay.sh)
@@ -302,8 +305,8 @@ create these relative symlinks so Cabal can find the generated interfaces
 on the second pass.
 
 ```sh
-ln -s sec-edgar-api-0.1.3.0-docs "$api_html/sec-edgar-api"
-ln -s sec-edgar-client-0.1.3.0-docs/client-internal "$client_internal_html/sec-edgar-client"
+ln -s sec-edgar-api-0.1.3.1-docs "$api_html/sec-edgar-api"
+ln -s sec-edgar-client-0.1.3.1-docs/client-internal "$client_internal_html/sec-edgar-client"
 cabal haddock --offline -j2 --haddock-for-hackage --haddock-option=--pretty-html all
 ```
 
@@ -319,7 +322,7 @@ Use `pack-checked` to check the policy against the selected public library
 before emitting each bundle. Run it from the paired Cabal project. Use the
 descriptor unpacked from the same source archive, a digest identifying that
 archive, and the target and compiler used for the Haddock build. The example
-uses `x86_64-linux`; set `target` to the actual build target. Neither 0.1.3.0
+uses `x86_64-linux`; set `target` to the actual build target. Neither 0.1.3.1
 descriptor declares Cabal flags.
 
 ```sh
@@ -329,7 +332,7 @@ compiler="ghc-$(ghc --numeric-version)"
 for locale in C C.utf8; do
   mkdir -p "$output/$locale"
   for package in sec-edgar-api sec-edgar-client; do
-    name="$package-0.1.3.0"
+    name="$package-0.1.3.1"
     set -- --base-version 4.20.2.0
     if [ "$package" = sec-edgar-client ]; then
       set -- "$@" --private-source "$client_internal_html/$name-docs/client-internal/src/SEC.Edgar.Client.Internal.html"
@@ -340,8 +343,8 @@ for locale in C C.utf8; do
       "$source" "dist-newstyle/$name-docs.tar.gz" "$output/$locale/$name-docs.tar.gz" "$@"
   done
   LC_ALL="$locale" bash "$tool" check \
-    "$output/$locale/sec-edgar-api-0.1.3.0-docs.tar.gz" \
-    "$output/$locale/sec-edgar-client-0.1.3.0-docs.tar.gz" --regression
+    "$output/$locale/sec-edgar-api-0.1.3.1-docs.tar.gz" \
+    "$output/$locale/sec-edgar-client-0.1.3.1-docs.tar.gz" --regression
 done
 ```
 
@@ -386,7 +389,15 @@ The replay uses local responses for all documentation requests.
 
 Pass `--live` explicitly to check the declared Hackage and GitHub URLs
 using anonymous HTTPS. This mode checks the live links without running
-the synthetic failure cases.
+the synthetic failure cases. Both modes target 0.1.3.0 only.
+
+For 0.1.3.1 check the README and changes independently at each
+[release gate](https://github.com/black-belt-badger/black-belt-badger/issues/167).
+Compare each linked revision with the corresponding archive file and
+check the rendered section. Test the guide paths from both unpackings.
+For the hosted package, check source files, Haddock anchors and source
+links separately. Record the final URLs and identify any routes that
+require permanent publication.
 
 ## Review and maintenance
 

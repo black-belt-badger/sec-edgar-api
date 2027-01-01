@@ -68,10 +68,10 @@
     "module": "exe:edgar-data\tEdgarData"
   },
   "name": "sec-edgar-api",
-  "version": "0.1.3.0",
+  "version": "0.1.3.1",
   "proof": "df97283e0e25f06a1f637f3231eef2ab400b6d1b",
   "ears": "8f5d635b7ea6fe9c76994858077969ac4c7f38f1",
-  "plan": "3f2c74598bd821a4a2e5f696d4608d56aad235a20165dfd1325360223667beb6",
+  "plan": "c30ee42e941e2f2d60add824f5aba33dbc6354c3067361828c3ff59ec78d4423",
   "steps": [
     [
       "ci/check-liquid --prepare",
@@ -290,12 +290,12 @@
     ".gitignore": "b5ae806f77c8daf5459aff0bfba0d48bdc5da10ec4d5190c5c939bb134b4ef53",
     ".python-guard.jsonl": "099f013904c29273e3968ba5787b370d7b10e868656195e1a7f44282248710d8",
     "AGENTS.md": "953fca1400651913aec3036911f5da89c86be98b7c049702997bd0d1a91406aa",
-    "CHANGELOG.md": "8b0a0ac50267ea033d88b1624162025e4f19513300bd1f1c77b95d506d027cb8",
+    "CHANGELOG.md": "d3a2c0b50ee3c75d5badd236868e5f7e9c56c8dde5319c58cca6021295790f3d",
     "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
-    "CONTRIBUTING.md": "65d41211ea95b1e5fc5c8388a6a66e202bd38c47211653be4cd0964757ecf68f",
+    "CONTRIBUTING.md": "da4c726665f747da50c730c1c3a2b1bba7d412e6f7f8246dc39b9891de17c2da",
     "GEMINI.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
     "LICENSE": "f4cdd6f91a7c824d17f86df0009df2f1d31fb073404b8ae7c2939740c56daef8",
-    "README.md": "2cb41873127ea068038a8921539cb13399dc57533522a74e8da57cc895754677",
+    "README.md": "15e9f4279703bb3f175dad2684592768b778e2d7a7049b95b3ca105f37f6cdf6",
     "SECURITY.md": "8f502de31770958611b7ad7bbbe67f001a2814e76117443e32c3851d7431dcb3",
     "WORKFLOW.md": "e4a209733fb813ffeb3d6e81354a8003c4351ee5157d044ac265b99be52d5bf6",
     "ci/ArchiveReview.hs": "299869ffc913defe335b376cd4a136dba0a68b6fc267755ad8700d1baefffa0b",
@@ -349,7 +349,7 @@
     "design/complete-submission/README.md": "d38ab46f9480ccea56b1c6e2856ff24c67e3573f888b5012b421353d678bf745",
     "design/document-index/DocumentIndex.qnt": "a6b84fb8bfc4bf7ea40feceb2ab3340be67452c99ef58a8fb32a2937b411c4b8",
     "design/document-index/README.md": "de1814d0b5d788450bd1be41570dcfc3886bb2a849898bcd93a3ceaded3fb5c3",
-    "design/evidence/README.md": "d91c93f1d58c407d87a7adf9d5748617021c1cd186441217979fcb0b5a666046",
+    "design/evidence/README.md": "9e5304dc84cbc2832087244674e3a42f30122f7a8013a14d3b91e245392f5f73",
     "design/evidence/authority.tsv": "3580b83eb5291d9da8aa87ae0cec33d8106253b9d85ab0c82cdca3ba3edcbf36",
     "design/evidence/cases.tsv": "427eb5806e2d1e1eddce31571a027a0302a1157652a764573fa39e0f5bbcdce9",
     "design/evidence/declarations.tsv": "c4afabfc42c7a3785507bc7659fcab7f472e69d57f62039b098e875ddfca4dca",
@@ -357,11 +357,11 @@
     "design/evidence/exports.tsv": "d4621db3904d652b37c7052071c51490b6fd0a0a5edfabbd1a766c5411361757",
     "design/evidence/obligations.tsv": "e7b135e4b4d9fbd18daeb56e3c7cb0b1d046ebe2ae0dc2f383f5173efa7c8398",
     "design/evidence/qualified.tsv": "dc30b04ebe469fbdb9198bcbf0f08bb4fb53fc8b041a1c1f5224471eed86d457",
-    "design/evidence/tasks.json": "b76456d681a838fca41816a8bfc65a638fca33cb091e4cae5e8aba85bb47562b",
+    "design/evidence/tasks.json": "d280c21dac4f16035e89a93e84c0de52745d523971823807be1a1a351f8f6e97",
     "design/evidence/trace.tsv": "93dd5061ee0397ab625886d846bea329146f7801fc06ba87760c38fc2be43ade",
     "design/future.md": "64660c4a41d5dc65e9dcf136d716af37c57a6be20431e0072af6bd47dc5d67b1",
     "design/past.md": "222780c5a51e014ce47dfcb5a869c3b7e61dda1d2f58b46438da573efbaa6a04",
-    "design/present.md": "8289c42736ffd13495b774f7ddee359762b82a63fbfdec044f5ed7f2e514cd26",
+    "design/present.md": "15689c3db44126363bf1629a8f780d772b9a0cf4d85b77c0bdbba687d05c473e",
     "design/request-response/README.md": "b47f28c39e213795408e77bd7ba10fe49d3483a81a5a5281d473672627d43319",
     "design/request-response/RequestResponse.qnt": "6d4911cdfdfbf4136b23ffcefbee1683a52d8495d13614060e26e24d0a5edf36",
     "design/requirements/README.md": "b7ac367fdd078605691bb41ed10bda1fba76c941170c872b64eb945983e30f55",
@@ -376,7 +376,7 @@
     "design/xbrl/Xbrl.qnt": "f7cfb747775286a2c96482e838174a15500437bc9d4eac41ff7a1ac739722d1e",
     "examples/EdgarData.hs": "c96ff34a1fbc7adec4c22666c959e9c72249350a62d28bf8dbbe43ce629a3f31",
     "examples/SubmissionHistory.hs": "7332dc00665790709be8a8b163032319c8dd432e56aedf8866364d2ac81e6273",
-    "examples/edgar-data.cabal": "b2fb3cd8081e8722cc7b9101b9c2031a0b53be8a10afcc2a035d384a7188ea32",
+    "examples/edgar-data.cabal": "683202007247066b815790d6ce2d05371210eb7e66d2bdbc5c81e2302c50db40",
     "examples/responses/CIK0000829224-submissions-001.json": "59ec83e2fa472bd90b1e8ccdf808d061b254272fe895c5f01c8f7ea1ee61e797",
     "examples/responses/CIK0000829224-submissions-002.json": "0a96f9953d9ebbed0a5066664144bb6c1e5ec62460e34b2edf825d93fa4c04d5",
     "examples/responses/README.md": "9db84ada765e5989f2795a33b26a94dbdf5c57a25b21772620ed7c1915353a50",
@@ -390,16 +390,16 @@
     "examples/responses/submissions-same-day.json": "214ced194203608f6f95fd4dcffb478ee4797199533a4b221e66f0ccb206f773",
     "examples/responses/submissions.json": "f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f",
     "examples/submission/ReplaySubmission.hs": "d81dc6e578b1d319952d93542d0e5154558f0fbe8617f86a694906baded0dc57",
-    "manual/README.md": "7a0c8c5e2fb8ce3d9945ff4ca17d4ef8bf67f215dde83a1a3de00aaa259e4399",
-    "package.yaml": "b00776e9c320c9d9271c33e15602cb2d7a1db95899a30e69830d4abe378e295a",
+    "manual/README.md": "ad4da04313e5bf6262e98f3583bfe2bd052f676093a9868102c2db1bb1e3f298",
+    "package.yaml": "e7954b96ed04e4b55d222b4da258b0c20a37ce2deb1113ccf7ffdda4fdb6bd36",
     "scripts/ReviewArchive.hs": "15ad3c48f00c9325940f39237e616eb3eef6118885fc5606b51365fb80a0e295",
     "scripts/Verify.hs": "b264b19bc96cacbc49455e8e1bb67704a616ca140db8a3ab9877ed140a632e9e",
-    "sec-edgar-api.cabal": "46541dcc80d8d2e506a6e8fd52e1860bb8ccc8e3a5a34891b774ceafc85c7cef",
-    "src/SEC/Edgar.hs": "d89c7b1efa2c806f1a5d3fa90542bf62e86df2dff6b373f0ddebf8efeeb2a34a",
+    "sec-edgar-api.cabal": "385692664dddb99d732fa39ebd38e8cb4c55b677f68614195b955f47a0d73cb0",
+    "src/SEC/Edgar.hs": "0a19f8e0bbc191463fd13131087b851604d0220156edd2748f9c063cf294431a",
     "src/SEC/Edgar/DocumentIndex.hs": "8a1c5ffe09ebcdc5fb8cfcb82a00a9bfc0341159b386b530bb24d39aa7c6d788",
     "src/SEC/Edgar/Internal.hs": "22a8725be1d21df4c9d8e25284054da742261e3e76c8967f3573da2224dfee0f",
-    "src/SEC/Edgar/Operations.hs": "b991cd0f3d48edf2847e9ae649070036395756e5b3e36118ac3ddf6c83280fd6",
-    "src/SEC/Edgar/Submission.hs": "b70ce5f6285ea565dabb34e3cd1116bfa2e2a7c0fd9333b0019c4527f23f17fd",
+    "src/SEC/Edgar/Operations.hs": "fddd91a9e9e0dbf0e60510208b6fe7685cdd0b5dd4a4b1b20d898833cf607334",
+    "src/SEC/Edgar/Submission.hs": "1c86ff6487a1cae3c8a3408f09b5c51a6e6c289193285234ebb8851856921102",
     "src/SEC/Edgar/Submission/Header.hs": "050e8ec4180beb54dedf29b3c94997fa0114781e9ab4aeb7ee311de7de97f94d",
     "stack.yaml": "a5713a90e4789b774b55fcc5888b9c983f63cee19df1ae1abfd79d8772090cb4",
     "stack.yaml.lock": "45f13d014146833d5cce5571b52d6a129958e62a2ab511fedc7c3ca2d5a5e213",
@@ -424,8 +424,8 @@
     [
       "edgar-data",
       "sec-edgar-api",
-      "version 0.1.3.0",
-      "exe:edgar-data depends on sec-edgar-api-0.1.3.0-inplace"
+      "version 0.1.3.1",
+      "exe:edgar-data depends on sec-edgar-api-0.1.3.1-inplace"
     ],
     [
       "sec-edgar-api",
@@ -439,5 +439,6 @@
       "version 0.14.8",
       "lib depends on tagsoup-0.14.8-d47d7bc21d055442fa12401568b2bddf5291b7c7682c4cd77de2feefff2865f6"
     ]
-  ]
+  ],
+  "proofPlan": "3f2c74598bd821a4a2e5f696d4608d56aad235a20165dfd1325360223667beb6"
 }
