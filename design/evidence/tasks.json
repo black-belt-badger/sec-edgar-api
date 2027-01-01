@@ -81,11 +81,12 @@
       "0000000123-20-000002",
       "0000829224-20-000001"
     ],
-    "failure": "An omitted list fails the index read while an empty array succeeds. A short column fails that whole file. This example prints earlier files as it goes. It cannot certify coverage of all filings.",
+    "failure": "An omitted list fails the index read while an empty array succeeds. [Replace file 002 in a temporary copy](../../manual/README.md#read-advertised-submissions-files) with `submissions-history-short.json`. The example prints the earlier rows and the GET for 002, then exits with `InvalidPayload` before printing either row from 002. The Client’s `filingHistory` returns the failure without a partial list. The advertised files cannot establish completeness.",
     "files": [
       "examples/responses/submissions-history.json",
       "examples/responses/CIK0000829224-submissions-001.json",
-      "examples/responses/CIK0000829224-submissions-002.json"
+      "examples/responses/CIK0000829224-submissions-002.json",
+      "examples/responses/submissions-history-short.json"
     ]
   }
 ]

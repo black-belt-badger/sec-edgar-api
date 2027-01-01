@@ -3,7 +3,7 @@
 ## Run as a downstream Cabal application
 
 Use GHC 9.10.3 and cabal-install 3.16.1.0. Start in the unpacked
-`sec-edgar-api-0.1.3.0` source directory. The [example
+`sec-edgar-api-0.1.3.1` source directory. The [example
 manifest](../examples/edgar-data.cabal) selects this exact API version.
 Copy the application and its recorded inputs to a fresh directory:
 
@@ -14,7 +14,10 @@ printf 'packages: .\n' > "$app/cabal.project"
 (cd "$app" && cabal build exe:edgar-data)
 ```
 
-This resolves the library from Hackage. With a populated cache, add
+This uses the Hackage index once 0.1.3.1 is indexed. For an unpacked
+candidate, include its root explicitly in the project before building.
+From that root, replace the `printf` above with
+`printf 'packages: . "%s"\n' "$PWD" > "$app/cabal.project"`. With a populated cache, add
 `--offline` to the build. Keep `app` set for the offline commands below.
 
 See [check the indexed example](../CONTRIBUTING.md#check-the-indexed-example)
@@ -137,8 +140,22 @@ which file supplied them.
 Use `historicalFileName` to identify a failed request. A 404 returns
 `UnsuccessfulStatus` and a [short column](../examples/responses/submissions-history-short.json)
 returns `InvalidPayload` for the entire file. Each operation handles one
-response. The Client controls traversal, pacing, overlap and how to report
-incomplete retrieval.
+response. To see the failure, run the same executable from a temporary
+directory with a shorter second file.
+
+```sh
+history="$PWD/.stack-work/history"
+work=$(mktemp -d)
+mkdir -p "$work/examples/responses"
+cp examples/responses/submissions-history.json examples/responses/CIK0000829224-submissions-001.json "$work/examples/responses/"
+cp examples/responses/submissions-history-short.json "$work/examples/responses/CIK0000829224-submissions-002.json"
+(cd "$work" && "$history")
+```
+
+The example exits with an error after printing the GET for file 002.
+The root and file 001 have already been printed. Neither row from 002
+appears. The [Client's `filingHistory`](https://github.com/black-belt-badger/sec-edgar-client/blob/536a995ae3acb287ab0a5f6e99bd359463b6a715/manual/filing-history.md#choose-the-scope)
+returns a failure without a partial list.
 
 ## Choose an operation
 
@@ -233,8 +250,8 @@ The pure API prepares the request and interprets the response. The separate
 pacing and primary-document retrieval. Use one client with `Client.execute`
 to send a prepared operation, or use `Client.recentFilings` and
 `Client.readPrimaryDocument` for filing retrieval.
-[Client live setup](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/live-setup.md) ·
-[Client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k)
+[Client live setup](https://github.com/black-belt-badger/sec-edgar-client/blob/536a995ae3acb287ab0a5f6e99bd359463b6a715/manual/live-setup.md) ·
+[Client filing walkthrough](https://github.com/black-belt-badger/sec-edgar-client/blob/536a995ae3acb287ab0a5f6e99bd359463b6a715/manual/read-filing.md#read-the-first-available-8-k)
 
 ### Legacy primary document links
 

@@ -34,6 +34,8 @@ fileExample file = fixture (T.unpack (historicalFileName file)) (prepareHistoric
 
 ### Recorded result
 
+Excerpt from the earlier replay at `df97283e0e25f06a1f637f3231eef2ab400b6d1b`.
+
 ```text
 GET https://data.sec.gov/submissions/CIK0000829224.json
 0000829224-25-000114
@@ -47,24 +49,28 @@ GET https://data.sec.gov/submissions/CIK0000829224-submissions-002.json
 
 ## What could change the result?
 
-An omitted list fails the index read while an empty array succeeds. A short column fails that whole file. This example prints earlier files as it goes. It cannot certify coverage of all filings.
+An omitted list fails the index read while an empty array succeeds. [Replace file 002 in a temporary copy](../../manual/README.md#read-advertised-submissions-files) with `submissions-history-short.json`. The example prints the earlier rows and the GET for 002, then exits with `InvalidPayload` before printing either row from 002. The Client’s `filingHistory` returns the failure without a partial list. The advertised files cannot establish completeness.
 
-Archive inputs include `examples/responses/submissions-history.json`, `examples/responses/CIK0000829224-submissions-001.json`, `examples/responses/CIK0000829224-submissions-002.json`.
+Archive inputs include `examples/responses/submissions-history.json`, `examples/responses/CIK0000829224-submissions-001.json`, `examples/responses/CIK0000829224-submissions-002.json`, `examples/responses/submissions-history-short.json`.
+
+The linked model guides and `./ci/check-submissions` require a Git checkout. Use the command above in the archive.
 
 ### Example files
 
-Open the paths below from the extracted archive root. The relative links also work in the matching preview documentation bundle. The online source addresses are for the version shown. Hosted preview checks are pending. The published archive may differ.
+The relative links open the extracted files. The versioned online addresses require publication.
 
-[examples/SubmissionHistory.hs](../../examples/SubmissionHistory.hs) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.0/src/examples/SubmissionHistory.hs`
+[examples/SubmissionHistory.hs](../../examples/SubmissionHistory.hs) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.1/src/examples/SubmissionHistory.hs`
 
-[examples/responses/submissions-history.json](../../examples/responses/submissions-history.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.0/src/examples/responses/submissions-history.json`
+[examples/responses/submissions-history.json](../../examples/responses/submissions-history.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.1/src/examples/responses/submissions-history.json`
 
-[examples/responses/CIK0000829224-submissions-001.json](../../examples/responses/CIK0000829224-submissions-001.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.0/src/examples/responses/CIK0000829224-submissions-001.json`
+[examples/responses/CIK0000829224-submissions-001.json](../../examples/responses/CIK0000829224-submissions-001.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.1/src/examples/responses/CIK0000829224-submissions-001.json`
 
-[examples/responses/CIK0000829224-submissions-002.json](../../examples/responses/CIK0000829224-submissions-002.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.0/src/examples/responses/CIK0000829224-submissions-002.json`
+[examples/responses/CIK0000829224-submissions-002.json](../../examples/responses/CIK0000829224-submissions-002.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.1/src/examples/responses/CIK0000829224-submissions-002.json`
+
+[examples/responses/submissions-history-short.json](../../examples/responses/submissions-history-short.json) · Online source `https://hackage-content.haskell.org/package/sec-edgar-api-0.1.3.1/src/examples/responses/submissions-history-short.json`
 
 [All tasks](index.md) · [Owner index](../developer/index.md)
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.1` source archive.

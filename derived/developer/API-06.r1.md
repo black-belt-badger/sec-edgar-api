@@ -60,9 +60,9 @@ Selected cases · `submissions-history empty-recent/recent short-recent/index sh
 
 `design/submissions/README.md` · 33 file cases in a finite model. Check actual bytes with Hspec.
 
-Model replay · `./ci/check-submissions --submissions-history`
+Model replay (checkout only, including the model guide) · `./ci/check-submissions --submissions-history`
 
-Hspec runtime suite · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
+Hspec runtime suite (archive or checkout) · `stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124`
 
 Selected refinements and finite replays leave parsing and byte handling to runtime checks. Individual document size is unresolved. No live availability follows.
 
@@ -70,4 +70,4 @@ Selected refinements and finite replays leave parsing and byte handling to runti
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.1` source archive.

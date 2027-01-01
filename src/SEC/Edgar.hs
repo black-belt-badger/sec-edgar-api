@@ -4,10 +4,10 @@
 -- The Submissions decoders construct opaque 'Filing' values from recent or
 -- historical rows. Use these accessors to select a filing and read its archive URL.
 -- For HTTPS execution and document retrieval, follow the
--- <https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k Client filing walkthrough>.
+-- <https://github.com/black-belt-badger/sec-edgar-client/blob/536a995ae3acb287ab0a5f6e99bd359463b6a715/manual/read-filing.md#read-the-first-available-8-k Client filing walkthrough>.
 --
--- In this source preview, see @derived\/user\/index.md@ for offline tasks and
--- @derived\/developer\/index.md@ for declaration owners. Hosted preview pending.
+-- In the source archive, see @derived\/user\/index.md@ for offline tasks and
+-- @derived\/developer\/index.md@ for declaration owners.
 module SEC.Edgar
   ( Cik, parseCik, renderCik
   , Filing, accession, form, filedOn, documentUrl

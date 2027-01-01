@@ -31,6 +31,8 @@ From `test/SubmissionSpec.hs` in this archive
 
 ### Recorded result
 
+Excerpt from the earlier replay at `df97283e0e25f06a1f637f3231eef2ab400b6d1b`.
+
 ```text
 [parse-order] preserves nonascending sequences, repeated type and optional fields [✔]
 [slice-exact] selects sequence 3 and preserves its complete block and exact payload [✔]
@@ -43,8 +45,10 @@ Sequence 4 returns `Nothing`. A malformed later block rejects the entire parse, 
 
 Archive inputs include `test/SubmissionSpec.hs`.
 
+The linked model guides and `./ci/check-submissions` require a Git checkout. Use the command above in the archive.
+
 [All tasks](index.md) · [Owner index](../developer/index.md)
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.1` source archive.

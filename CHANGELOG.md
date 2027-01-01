@@ -1,8 +1,14 @@
 # Development changelog
 
-## Unreleased
+## 0.1.3.1
 
-- Add an offline reading guide and a declaration index to the source archive. Clarify how InvalidPayload applies to index and complete text responses.
+- Follow the [offline guide](https://github.com/black-belt-badger/sec-edgar-api/blob/ec6389954aa9868476b79408029d0c29204b9b26/derived/user/index.md) in `derived/user/index.md` to
+  check a filing index, extract a document by sequence and replay a failure
+  in the second history file. The [declaration index](https://github.com/black-belt-badger/sec-edgar-api/blob/ec6389954aa9868476b79408029d0c29204b9b26/derived/developer/index.md)
+  in `derived/developer/index.md` connects public names to tests and limits.
+- Clarify when a filing index or complete submission yields `InvalidPayload`.
+  Add checks for ambiguous index rows, response status and exact byte counts.
+  The public interface and dependency bounds are unchanged.
 
 ## 0.1.3.0
 

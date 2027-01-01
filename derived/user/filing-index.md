@@ -33,6 +33,8 @@ From `test/DocumentIndexSpec.hs` in this archive
 
 ### Recorded result
 
+Excerpt from the earlier replay at `df97283e0e25f06a1f637f3231eef2ab400b6d1b`.
+
 ```text
 [ownership] [primary-owner] matches the recorded sequence-1 index href for 0000017283-01-000271 [✔]
 primary-no-table [✔]
@@ -47,8 +49,10 @@ Try removing the document table or corrupting the UTF-8. Both lookups reject the
 
 Archive inputs include `test/fixtures/filing-index/0000017283-01-000271.htm`, `test/fixtures/filing-index/0000021344-96-000006.htm`.
 
+The linked model guides and `./ci/check-submissions` require a Git checkout. Use the command above in the archive.
+
 [All tasks](index.md) · [Owner index](../developer/index.md)
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-api-0.1.3.1` source archive.
