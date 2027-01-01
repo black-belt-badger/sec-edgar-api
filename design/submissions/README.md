@@ -199,12 +199,13 @@ product and the stepwise rejection of an accumulated prefix.
 | --- | --- | --- |
 | Recent and index | `files-empty`, `files-missing`, `files-null`, `files-object` | Recent succeeds on all four. The index accepts the explicit empty array. |
 | Recent and index | `bad-later`, `foreign-name`, `short-name`, `unicode-name` | Recent returns its complete rows. The index rejects all four, including the valid first descriptor. |
+| Index only | `metadata` | Vary only count and dates. The same descriptors still prepare GETs for 002, 001, 002. |
 | Recent and index | `duplicates` | Both return the same recent rows. The index returns 002, 001, 002 in that order. |
 | Recent and index | `wrong-root`, `wrong-empty-root`, `empty-recent`, `short-recent` | A wrong issuer and a short document column reject the whole result. Matching issuer and four empty columns succeed. |
 | Historical | `echo-absent`, `echo-match`, `echo-wrong`, `echo-null` | The GET keeps the second advertised filename. An absent or matching echo allows both rows. A wrong or null echo rejects the whole result. |
 | Historical | `short-history`, `nested-history` | A short document column or root-shaped body rejects the whole result. |
 
-Each root case runs both operations for CIK 123 against a bounded echo of
+Except for the index-only pair, each root case runs both operations for CIK 123 against a bounded echo of
 123 or 829224. Descriptor lists have zero to three entries. Filename
 inputs represent the padded issuer and suffix code points with the fixed
 `CIK…-submissions-….json` framing. A missing descriptor name is a
@@ -216,9 +217,9 @@ URL. The model checks the exact target basename under the fixed
 issuer, and whether the whole result succeeds. The public replay also
 checks concrete GET fields and full document URL strings.
 
-The full bounded check expects 32 initial cases, 15 successful results and
+The full bounded check expects 33 initial cases, 16 successful results and
 17 payload rejections. Each initial state has one successor, and each
-terminal state repeats unchanged. This gives 96 generated states, 64
+terminal state repeats unchanged. This gives 99 generated states, 66
 distinct states and an empty queue. These are expected TLC counts. The
 test driver requires completion and the exact counts.
 
@@ -236,6 +237,7 @@ allowed transition violates `unfinished`. The faulty transition violates
 | Index with `files-null` | Treat null as an empty array. |
 | Index with `bad-later` | Skip the malformed later descriptor. |
 | Index with `foreign-name` | Allow a filename for another issuer. |
+| Index with `metadata` | Drop all descriptors when the advertised count changes to zero. |
 | Index with `duplicates` | Retain only the first occurrence of each name. |
 | Historical with `echo-match` | Request the first advertised filename. |
 | Historical with `echo-absent` | Require an echoed CIK. |
@@ -244,7 +246,7 @@ allowed transition violates `unfinished`. The faulty transition violates
 | Historical with `echo-absent` | Use the accession prefix for the document issuer. |
 
 The ["Pass 3 Submissions history replay" Hspec group](../../test/OperationsSpec.hs)
-runs each of the 32 cases at HTTP 200. It uses the two original Submissions
+runs each of the 33 cases at HTTP 200. It uses the two original Submissions
 fixtures, the history index and its second response, and the short history
 fixture. The group supplies metadata variants locally and checks expected
 observations written independently of the model evaluator.
@@ -263,7 +265,7 @@ The existing history tests also cover 404, malformed JSON and invalid
 historical accessions and paths. The separate request/response model and
 replay retain the numeric status boundaries and error classification.
 
-### Worker measurements
+### Historical measurements before the metadata case
 
 The offline candidate replay used GHC 9.10.3 and Cabal 3.16.1.0 with the
 checked-in maintainer plan. The 32 matched examples and the complete 215

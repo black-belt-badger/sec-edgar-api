@@ -1,0 +1,91 @@
+[
+  {
+    "slug": "filing-index",
+    "title": "Choose the primary document or the complete filing",
+    "prompt": "A filing displays 0001.txt. Which link is safe to use, and what if the primary name is blank?",
+    "answer": "For the recorded Starbucks SC 13G/A (issuer 829224, accession 0000017283-01-000271), the sequence-1 link points to owner 17283. Only five exact tuples receive a correction without a lookup. An ordinary or nested name gives a candidate. A blank name gives no primary URL.\n\nTo check an original 0001.txt, use `preparePrimaryDocumentIndex`. Verify one matching sequence-1 row. For complete text, even with a blank name, use `prepareCompleteSubmissionIndex` and the unique complete row instead. Each decision is independent. The API prepares requests. Here the tests supply the index bytes.\n\nFor example, the blank-name 1996 fixture resolves to `0000021344-96-000006.txt`. Use the link with `prepareCompleteSubmission`. Require HTTP 200 for both complete operations and the indexed length and matching header for the body. Continue to [extract a sequence](extraction.md).",
+    "ids": [
+      "API-09.r2",
+      "API-15.r1",
+      "API-16.r1",
+      "API-17.r1",
+      "API-02.r2"
+    ],
+    "command": "stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124",
+    "source": "test/DocumentIndexSpec.hs",
+    "start": "  it \"[complete-flat] resolves the advertised flat link with a blank primary\" $ do",
+    "count": 6,
+    "digest": "a4d93d22303ec1b912778d31746286c506a06462b0ec16e2b8e5e7f11b618b04",
+    "output": [
+      "[ownership] [primary-owner] matches the recorded sequence-1 index href for 0000017283-01-000271 [✔]",
+      "primary-no-table [✔]",
+      "complete-bad-utf8 [✔]",
+      "[complete-flat] resolves the advertised flat link with a blank primary [✔]",
+      "[fetch-opaque] prepares the advertised GET and returns exact bytes before enumeration [✔]"
+    ],
+    "failure": "Try removing the document table or corrupting the UTF-8. Both lookups reject the bad index as `InvalidPayload`. The intact response succeeds. A valid primary row cannot replace missing complete evidence. The individual size remains unresolved. In one observation the index showed 7,682 bytes, the original block 7,691 and its text 7,477.",
+    "files": [
+      "test/fixtures/filing-index/0000017283-01-000271.htm",
+      "test/fixtures/filing-index/0000021344-96-000006.htm"
+    ]
+  },
+  {
+    "slug": "extraction",
+    "title": "Extract one sequence without changing the bytes",
+    "prompt": "If sequences arrive as 7 then 3, does asking for 4 give the fourth block?",
+    "answer": "Use `parseSubmission` with the expected accession and unchanged bytes. Inspect `submissionDocuments` in source order. `selectDocument 3` finds sequence 3. `documentBlock` includes the wrapper and line endings. `documentText` preserves the bytes inside the TEXT markers. The fixture is assembled locally in the spec.",
+    "ids": [
+      "API-18.r1",
+      "API-19.r1",
+      "USE-03"
+    ],
+    "command": "stack --system-ghc --no-install-ghc --lock-file error-on-write test --test-arguments=--seed=9124",
+    "source": "test/SubmissionSpec.hs",
+    "start": "  it \"[slice-exact] selects sequence 3 and preserves its complete block and exact payload\" $ do",
+    "count": 8,
+    "digest": "cbc772c70017240bf3ce88c0634c730a59b69d5aba86767bb1626cc85a0a4d6b",
+    "output": [
+      "[parse-order] preserves nonascending sequences, repeated type and optional fields [✔]",
+      "[slice-exact] selects sequence 3 and preserves its complete block and exact payload [✔]",
+      "[slice-gap] returns no document for sequence 4 [✔]"
+    ],
+    "failure": "Sequence 4 returns `Nothing`. A malformed later block rejects the entire parse, even after a successful fetch. The separate historical 104-block study needs external recordings. This example needs none.",
+    "files": [
+      "test/SubmissionSpec.hs"
+    ]
+  },
+  {
+    "slug": "history",
+    "title": "Look beyond recent filings",
+    "prompt": "Can a missing list of older files mean the same thing as an empty list?",
+    "answer": "For recent rows alone, use `prepareSubmissions`. For history, `prepareSubmissionsIndex` requires a list. Follow `indexFiles` in order with `prepareHistoricalFile`. Counts and dates do not choose the files. The example prints prepared URLs and reads synthetic history from disk. The target 0000829224-20-000001 occurs only in file 002.",
+    "ids": [
+      "API-05.r1",
+      "API-06.r1",
+      "API-07.r1",
+      "API-08.r1",
+      "USE-03"
+    ],
+    "command": "stack --system-ghc --no-install-ghc --lock-file error-on-write build sec-edgar-api:lib\nstack --system-ghc --no-install-ghc --lock-file error-on-write exec -- \\\n  ghc --make -i -hide-all-packages -Wall -Werror -package base -package bytestring \\\n    -package text -package http-client -package http-types -package sec-edgar-api \\\n    -main-is SubmissionHistory -outputdir .stack-work/history-objects \\\n    -o .stack-work/history examples/SubmissionHistory.hs\n.stack-work/history",
+    "source": "examples/SubmissionHistory.hs",
+    "start": "indexExample :: Cik -> IO SubmissionsIndex",
+    "count": 5,
+    "digest": "e634ce31d1957f95576043cd7ae91ed3bb2cca06b0163b75cf57720b113f9def",
+    "output": [
+      "GET https://data.sec.gov/submissions/CIK0000829224.json",
+      "0000829224-25-000114",
+      "0000829224-24-000057",
+      "GET https://data.sec.gov/submissions/CIK0000829224-submissions-001.json",
+      "0000829224-23-000001",
+      "GET https://data.sec.gov/submissions/CIK0000829224-submissions-002.json",
+      "0000000123-20-000002",
+      "0000829224-20-000001"
+    ],
+    "failure": "An omitted list fails the index read while an empty array succeeds. A short column fails that whole file. This example prints earlier files as it goes. It cannot certify coverage of all filings.",
+    "files": [
+      "examples/responses/submissions-history.json",
+      "examples/responses/CIK0000829224-submissions-001.json",
+      "examples/responses/CIK0000829224-submissions-002.json"
+    ]
+  }
+]

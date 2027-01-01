@@ -21,7 +21,14 @@ module DocumentIndex {
     "complete-header", "complete-participant", "complete-filename", "complete-missing",
     "complete-duplicate", "size-one", "size-max", "size-padded", "size-zero", "size-wide",
     "size-nonascii", "size-empty")
+  pure val primaryEnvelope = Set("primary-no-accession", "primary-two-accessions",
+    "primary-no-table", "primary-two-tables", "primary-no-headings", "primary-two-headings",
+    "primary-wrong-columns", "primary-bad-utf8")
+  pure val completeEnvelope = Set("complete-no-accession", "complete-two-accessions",
+    "complete-no-table", "complete-two-tables", "complete-no-headings", "complete-two-headings",
+    "complete-wrong-columns", "complete-bad-utf8")
   pure val cases = filingCases.union(primaryCases).union(completeCases)
+    .union(primaryEnvelope).union(completeEnvelope)
 
   pure def outcome(kind: str, accession: str, request: List[str], target: List[str], digits: List[int]): Result =
     { kind: kind, accession: accession, request: request, target: target, size: digits }
@@ -40,8 +47,10 @@ module DocumentIndex {
   action independentInit = begin("complete-flat")
   action completeDuplicateInit = begin("complete-duplicate")
   action wideInit = begin("size-wide")
+  action headingsInit = begin("primary-two-headings")
+  action encodingInit = begin("complete-bad-utf8")
   action zeroInit = begin("size-zero")
-  pure val witnesses = Set("nonascii-accession", "ownership-form", "ownership", "primary-duplicate",
+  pure val witnesses = Set("primary-two-headings", "complete-bad-utf8", "nonascii-accession", "ownership-form", "ownership", "primary-duplicate",
     "primary-company-link", "complete-partial", "complete-flat", "complete-duplicate", "size-wide", "size-zero")
   action otherCasesInit = {
     nondet id = cases.exclude(witnesses).oneOf()
@@ -49,7 +58,7 @@ module DocumentIndex {
   }
   action init = any {
     otherCasesInit, nonasciiInit, correctionInit, subjectInit, primaryDuplicateInit, primaryParticipantInit,
-    partialInit, independentInit, completeDuplicateInit, wideInit, zeroInit,
+    partialInit, independentInit, completeDuplicateInit, wideInit, zeroInit, headingsInit, encodingInit,
   }
 
   pure val subject = { number: "0000017283-01-000271", folder: "000001728301000271",
@@ -118,13 +127,31 @@ module DocumentIndex {
   pure def unique(count: int, fault: str): bool =
     count == 1 or (count > 1 and fault == "choose-first")
 
+  // Cardinalities after tokenization. A missing table and a missing
+  // header row are separate observations even when both prevent selection.
+  pure def envelope(id: str, fault: str): bool = {
+    val headers = if (Set("primary-no-accession", "complete-no-accession").contains(id)) 0
+      else if (Set("primary-two-accessions", "complete-two-accessions").contains(id)) 2 else 1
+    val tables = if (Set("primary-no-table", "complete-no-table").contains(id)) 0
+      else if (Set("primary-two-tables", "complete-two-tables").contains(id)) 2 else 1
+    val headings = if (Set("primary-no-headings", "complete-no-headings").contains(id)) 0
+      else if (Set("primary-two-headings", "complete-two-headings").contains(id)) 2 else 1
+    val utf8 = not(Set("primary-bad-utf8", "complete-bad-utf8").contains(id))
+    val columns = not(Set("primary-wrong-columns", "complete-wrong-columns").contains(id))
+    and {
+      utf8 or fault == "ignore-encoding", columns,
+      headers == 1, tables == 1, unique(headings, fault),
+    }
+  }
+
   pure def primaryIndex(id: str, fault: str): Result = {
-    val f = if (id == "primary-owner") ownership
+    val subjectCase = id == "primary-owner" or primaryEnvelope.contains(id)
+    val f = if (subjectCase) ownership
       else if (Set("primary-prefixed", "primary-plain").contains(id)) { ...legacyFiling, acc: newer }
       else legacyFiling
     val header = if (id == "primary-header") "0000021344-00-000023" else f.acc.number
-    val owner = if (id == "primary-owner") "17283" else if (id == "primary-participant") "7" else f.issuer
-    val ps = if (id == "primary-owner") [participant("17283"), participant("829224")]
+    val owner = if (subjectCase) "17283" else if (id == "primary-participant") "7" else f.issuer
+    val ps = if (subjectCase) [participant("17283"), participant("829224")]
       else if (id == "primary-company-link") [{ displayed: "21344", linked: "7" }]
       else [participant(f.issuer)]
     val t = { owner: owner,
@@ -136,12 +163,12 @@ module DocumentIndex {
       label: if (id == "primary-label") "unrelated" else "0001.txt", target: t }
     val exhibit = { sequence: if (id == "primary-duplicate") 1 else 2, form: "EX-12",
       label: "0002.txt", target: { ...t, filename: "0000021344-00-000024-0002.txt" } }
-    val rows = if (id == "primary-owner") [first] else [first, exhibit]
+    val rows = if (subjectCase) [first] else [first, exhibit]
     val candidates = rows.foldl([], (selected, r) =>
       if (r.sequence == 1) selected.append(r) else selected)
     val request = indexPath(f, f.issuer)
     val rejected = outcome("InvalidPayload", "", request, [], [])
-    if (header != f.acc.number or not(advertised(ps, f.issuer, fault)) or
+    if (not(envelope(id, fault)) or header != f.acc.number or not(advertised(ps, f.issuer, fault)) or
         not(unique(candidates.length(), fault))) rejected
     else {
       val r = candidates[0]
@@ -168,7 +195,7 @@ module DocumentIndex {
   pure def completeIndex(id: str, fault: str): Result = {
     val flatPath = Set("complete-flat", "complete-partial").contains(id)
     val f = if (flatPath) { ...blankFiling, issuer: "21344", acc: flat, form: "10-K405" }
-      else if (id == "complete-nested") ownership else { ...ownership, primary: [] }
+      else if (id == "complete-nested" or completeEnvelope.contains(id)) ownership else { ...ownership, primary: [] }
     val status = if (id == "complete-partial") 206 else 200
     val header = if (id == "complete-header") "0000017283-01-000270" else f.acc.number
     val ps = if (flatPath) [participant("21344")] else [participant("17283"), participant("829224")]
@@ -185,7 +212,7 @@ module DocumentIndex {
     if (and {
       status == 200 or fault == "allow-partial",
       f.primary != [] or fault != "require-primary",
-      header == f.acc.number, advertised(ps, f.issuer, fault), unique(candidates.length(), fault),
+      envelope(id, fault), header == f.acc.number, advertised(ps, f.issuer, fault), unique(candidates.length(), fault),
     }) {
       val r = candidates[0]
       val digits = r.size.foldl([], (ds, c) =>
@@ -203,7 +230,8 @@ module DocumentIndex {
   action decide(fault: str): bool = all {
     input' = input, done' = true,
     result' = if (done) result else if (filingCases.contains(input)) filing(input, fault)
-      else if (primaryCases.contains(input)) primaryIndex(input, fault) else completeIndex(input, fault),
+      else if (primaryCases.contains(input) or primaryEnvelope.contains(input)) primaryIndex(input, fault)
+      else completeIndex(input, fault),
   }
   action step = decide("")
   action wrongAscii = decide("skip-ascii")
@@ -214,6 +242,7 @@ module DocumentIndex {
   action wrongStatus = decide("allow-partial")
   action wrongPrimaryDependency = decide("require-primary")
   action wrongWidth = decide("allow-wide")
+  action wrongEncoding = decide("ignore-encoding")
   action wrongZero = decide("allow-zero")
 
   // Read expected suffixes directly from the offline outcomes, independent of evidence selection.
@@ -246,7 +275,8 @@ module DocumentIndex {
       [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
     else if (id == "complete-partial") outcome("InvalidPayload", "", flatRequest, [], [])
     else if (primaryCases.contains(id)) outcome("InvalidPayload", "", legacyRequest, [], [])
-    else if (completeCases.contains(id)) outcome("InvalidPayload", "", subjectRequest, [], [])
+    else if (completeCases.contains(id) or primaryEnvelope.contains(id) or completeEnvelope.contains(id))
+      outcome("InvalidPayload", "", subjectRequest, [], [])
     else invalidFiling
 
   val operationContract = not(done) or result == expected(input)

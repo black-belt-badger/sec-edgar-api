@@ -94,6 +94,44 @@ extra-doc-files:
     manual/README.md
     design/architecture.md
     examples/responses/README.md
+    design/past.md
+    design/present.md
+    design/future.md
+    design/requirements/requirements.tsv
+    derived/manifest.json
+    derived/user/extraction.md
+    derived/user/filing-index.md
+    derived/user/history.md
+    derived/user/index.md
+    derived/developer/API-01.r1.md
+    derived/developer/API-02.r2.md
+    derived/developer/API-03.r1.md
+    derived/developer/API-04.r1.md
+    derived/developer/API-05.r1.md
+    derived/developer/API-06.r1.md
+    derived/developer/API-07.r1.md
+    derived/developer/API-08.r1.md
+    derived/developer/API-09.r2.md
+    derived/developer/API-10.r1.md
+    derived/developer/API-11.r1.md
+    derived/developer/API-12.r1.md
+    derived/developer/API-13.r1.md
+    derived/developer/API-14.r1.md
+    derived/developer/API-15.r1.md
+    derived/developer/API-16.r1.md
+    derived/developer/API-17.r1.md
+    derived/developer/API-18.r1.md
+    derived/developer/API-19.r1.md
+    derived/developer/index.md
+    derived/developer/USE-01.md
+    derived/developer/USE-02.md
+    derived/developer/USE-03.md
+    derived/diagrams/build.md
+    derived/diagrams/replay.md
+    derived/diagrams/build.svg
+    derived/diagrams/replay.svg
+    derived/diagrams/build.puml
+    derived/diagrams/replay.puml
 
 source-repository head
   type: git

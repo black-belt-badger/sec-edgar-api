@@ -1,0 +1,90 @@
+ID	Owner	Input or event
+API-01.r1	Operations.getTarget	Prepare a request for the supplied authority and route
+API-01.r1	Operations.operationRequest	Prepare ticker, data and archive requests
+API-02.r2	Operations.selectResponse	Codes outside or inside the closed interval 200–299
+API-02.r2	Operations.interpretResponse	429 with HTML or 199, 300 or 429 with a body that throws if forced
+API-02.r2	Operations.get	200 with invalid JSON
+API-02.r2	Operations.get	200 with wrong JSON shape or issuer
+API-02.r2	Operations.get	206 with valid ticker JSON
+API-02.r2	Operations.preparePrimaryDocumentIndex	206 with valid index, or 200 with invalid index
+API-02.r2	Operations.prepareCompleteSubmissionIndex	206 with an otherwise valid complete index
+API-02.r2	Operations.prepareCompleteSubmission	206 with matching header and byte length
+API-03.r1	Internal.parseCik	2 and 0000000002
+API-03.r1	Internal.parseCik	Zero, non-ASCII digit or 11 digits
+API-03.r1	Internal.parseCikDigits	Positive ASCII input at widths 1 and 10; raw width 11, punctuation or zero
+API-03.r1	Internal.stripCikZeros	0001020300
+API-03.r1	Internal.renderCik	CIKs 10 and 2
+API-03.r1	Internal.padCikDigits	CIK widths 1 through 10
+API-03.r1	Internal.prependCikZeros	Exact zero prefix and unchanged digit suffix
+API-03.r1	Internal.numericCikInRange	Numeric CIK at or outside the inclusive bounds
+API-04.r1	Operations.foldTickerCode	ASCII A–Z, adjacent punctuation and non-ASCII
+API-04.r1	Operations.foldTicker	BRK-B vs BRK.B, query brk-b; mixed ASCII and Ä
+API-04.r1	Operations.lookupTicker	Prefix BRK or leading space before BRK.B
+API-04.r1	Operations.prepareTickerTable	Repeated folded key and CIK
+API-04.r1	Operations.lookupTicker	Same symbol, two CIKs
+API-04.r1	Operations.prepareTickerTable	Valid row alongside malformed required row
+API-05.r1	Operations.prepareSubmissions	Valid recent rows with files absent, null, non-array or a bad later descriptor
+API-05.r1	Internal.checkFiler	Wrong root issuer including with four empty columns
+API-06.r1	Internal.alignFilingRows	Four aligned typed lists
+API-06.r1	Internal.alignFilingRows	Any unequal typed column lengths
+API-06.r1	Internal.parseFilingRows	Four aligned JSON arrays including empty, repeated and same-day rows
+API-06.r1	Internal.parseFilingRows	Short column, null cell or missing key
+API-06.r1	Internal.parseFilingRows	Invalid accession in an aligned prefix followed by a short column
+API-07.r1	Operations.prepareSubmissionsIndex	Explicit empty files array
+API-07.r1	Operations.prepareSubmissionsIndex	Missing, null or non-array files or a malformed later descriptor
+API-07.r1	Operations.prepareSubmissionsIndex	Wrong root issuer or bad advertised filename including wrong issuer or non-ASCII suffix digits
+API-07.r1	Operations.prepareSubmissionsIndex	Same names with different filingCount, filingFrom and filingTo
+API-07.r1	Operations.prepareSubmissionsIndex	Repeated valid descriptors
+API-08.r1	Operations.prepareHistoricalFile	Advertised top-level rows without echoed CIK or with matching echo
+API-08.r1	Operations.prepareHistoricalFile	Contradictory or null CIK
+API-08.r1	Operations.prepareHistoricalFile	404, malformed JSON or misaligned historical columns
+API-09.r2	Internal.archiveUrl	Three ASCII digit fields of widths 10, 2 and 6; valid accession with blank primary
+API-09.r2	Internal.archiveUrl	Relative nested name or malformed path segment
+API-09.r2	Internal.verifiedDocumentUrl	Recorded 829224 ownership filing and neighboring issuer, accession, form or filename
+API-10.r1	Operations.prepareCompanyConcept	Repeated observations and separate units
+API-10.r1	Operations.prepareCompanyConcept	Wrong issuer or case-sensitive taxonomy or tag
+API-11.r1	Operations.prepareCompanyFacts	Same tag in two taxonomies with distinct or shared unit keys
+API-11.r1	Operations.prepareCompanyFacts	Wrong issuer
+API-12.r1	Operations.makeMeasurement	Absent or supplied start and typed end and value
+API-12.r1	Operations.parseMeasurement	Missing or null start, supplied start, precise JSON decimals
+API-12.r1	Operations.parseObservation	Partial and complete provenance
+API-13.r1	Operations.validFrameCode	Code points for CY, four ASCII digits, optional Q1–Q4 with optional I
+API-13.r1	Operations.parseFramePeriod	Annual and both quarter shapes, year endpoints, malformed and Unicode input
+API-13.r1	Operations.prepareFrame	Supported ratio spellings and mismatched taxonomy, tag, unit or period
+API-14.r1	Operations.prepareFrame	Reported count differs from row count or is absent; rows can share an end date
+API-15.r1	DocumentIndex.documentRows	Invalid UTF-8, missing or repeated accession, table or heading row, or wrong columns
+API-15.r1	Operations.preparePrimaryDocumentIndex	Blank or ordinary primary; legacy 0001.txt
+API-15.r1	DocumentIndex.resolveIndex	Requested accession, participant links and matching sequence 1, form and filename
+API-15.r1	DocumentIndex.one	Candidate list after HTML matching
+API-16.r1	DocumentIndex.documentRows	Invalid UTF-8, missing or repeated accession, table or heading row, or wrong columns
+API-16.r1	Operations.prepareCompleteSubmissionIndex	Blank primary and flat or nested advertised complete text path
+API-16.r1	DocumentIndex.completeLink	Wrong accession, unrelated participant, missing or duplicate matching row, or invalid size text
+API-16.r1	DocumentIndex.validIndexedSize	Raw decimal width and decoded Integer
+API-17.r1	Operations.interpretResponse	404 and an unreadable body
+API-17.r1	Operations.prepareCompleteSubmission	Matching 200, indexed decoded size and header but no documents
+API-17.r1	Operations.prepareCompleteSubmission	206 at exact size, or 200 with a short or long body
+API-17.r1	Submission.Header.checkSubmissionHeader	Exact-size response with mismatched document filename, header filename, accession field or zero count
+API-18.r1	Submission.parseSubmission	Repeated exhibit type, nonascending sequences with gaps
+API-18.r1	Submission.parseSubmission	Declared count above or below the collected count
+API-18.r1	Submission.parseSubmission	Nested DOCUMENT or TEXT, duplicate sequence, missing close or inconsistent envelope
+API-19.r1	Submission.selectDocument	Present sequence and an absent sequence within a gap
+API-19.r1	Submission.documentBlock	Indented close, page after TEXT, unterminated final submission line
+API-19.r1	Submission.documentText	Mixed endings, opaque bytes and dash escaping
+USE-01	Caller	Prepared operation
+USE-02	Caller	Two issuers on one day
+USE-03	Caller	Historical response without identity
+LOCAL.published	ci/haddock/published/replay.sh	Stale redirect or missing anchor
+LOCAL.test	test:spec	Generated driver and changed examples
+LOCAL.example	exe:edgar-data	Installed public library
+LOCAL.consumer	consumer-history	Two ordered history files
+LOCAL.quint	exe:check-submissions	Bounded inputs
+LOCAL.blocks	replay-bytes	18 recordings with matching hashes
+LOCAL.archive	archive	Invalid TAR or read over budget
+LOCAL.verify	verify	Checkout and both sdists
+LOCAL.guard	guard	Tracked tree and both distributions
+LOCAL.forward	forward-review	Archive arguments
+LOCAL.forward	archive-launcher	Archive arguments
+LOCAL.forward	forward-verify	Compiler argument
+LOCAL.activation	ci/check-liquid	Omitted example or false positive refinement
+LOCAL.manual	manual-history	Minimal documented dependency set
+LOCAL.hidden	verify	Generated Hidden.hs imports SEC.Edgar.Internal

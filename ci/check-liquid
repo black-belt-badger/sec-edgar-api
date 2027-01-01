@@ -14,6 +14,20 @@ fail() { echo "check-liquid: $*" >&2; exit 1; }
 [[ $(cabal --numeric-version) == 3.16.1.0 ]] || fail 'expected cabal-install 3.16.1.0'
 [[ $(z3 --version) == 'Z3 version 4.13.3 - 64 bit' ]] || fail 'expected Z3 4.13.3'
 
+# Compare reviewed case assignments independently of declaration existence.
+inventory() {
+  local cases=$1 modules=$2 contexts=$3
+  diff -u <(awk '!/^#/ && NF {print $1}' "$contexts") <(cut -f1 "$modules" | uniq) ||
+    fail 'invocation list differs from module assignments'
+  diff -u <(sort "$profile/assignments.tsv") <(cut -f1-3 "$cases" | sort) ||
+    fail 'behavior ID, owner or input differs from reviewed assignments'
+  # BBB #67, Draft 3 approved 30 December 2026. Compare the full set.
+  diff -u <(printf '%s\n' API-09.r2 API-15.r1 API-16.r1) \
+    <(grep -Eo 'API-(09|15|16)\.r[0-9]+' design/document-index/README.md | sort -u) ||
+    fail 'document index guide differs from approved #67 revisions'
+}
+inventory "$profile/behaviors.tsv" "$profile/modules.tsv" "$profile/contexts"
+
 sources() {
   [[ ! -e $profile/cabal.project.local ]] || fail 'remove cabal.project.local overrides'
   sha256sum ci/liquid/cabal.project{,.freeze} package.yaml sec-edgar-api.cabal \
@@ -50,7 +64,7 @@ work=$(mktemp -d "$dist/pass.XXXXXXXX")
 echo "Evidence: $work"
 printf '%s\n' "$revision" > "$work/revision"
 cp "$plan" "$dist/prepared" "$work/"
-sha256sum ci/check-liquid ci/liquid/{modules.tsv,contexts,behaviors.tsv,exclusions.tsv} "$(command -v z3)" > "$work/driver.sha256"
+sha256sum ci/check-liquid ci/liquid/{modules.tsv,contexts,behaviors.tsv,assignments.tsv,exclusions.tsv} "$(command -v z3)" > "$work/driver.sha256"
 git ls-files -co --exclude-standard -- '*.hs' '*.lhs' '*.hs-boot' '*.hsc' | sort -u > "$work/tracked"
 cut -f3 "$profile/modules.tsv" | sort -u | diff -u "$work/tracked" - ||
   fail 'source inventory mismatch'

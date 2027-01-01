@@ -2,7 +2,8 @@
 
 module DocumentIndexSpec (spec) where
 
-import Control.Monad (forM_, unless)
+import Control.Exception (ErrorCall(..), evaluate, throw)
+import Control.Monad (forM_, unless, (>=>))
 import Data.Aeson (encode, object, (.=))
 import Data.ByteString (ByteString)
 import qualified Data.ByteString.Lazy as L
@@ -16,7 +17,7 @@ import Network.HTTP.Types.Status (Status, mkStatus, status200, status206, status
 import SEC.Edgar
 import SEC.Edgar.Operations
 import SEC.Edgar.Submission (parseSubmission)
-import Test.Hspec (Spec, context, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldSatisfy)
+import Test.Hspec (Spec, context, describe, errorCall, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldSatisfy, shouldThrow)
 
 -- Issuer, accession, form, filing date and archive owner from the ledger.
 cases :: [(Text, Text, Text, Text, Text)]
@@ -46,6 +47,41 @@ spec = describe "legacy primary documents" $ do
         fmap (\f -> (accession f, documentUrl f)) (interpretResponse op status html)
           `shouldBe` Right (acc, documentUrl filing)
       interpretResponse op status404 html `shouldBe` Left (UnsuccessfulStatus status404)
+  context "shared filing index envelope" $ do
+    let header = "<div id=\"secNum\">"
+        table = "summary=\"Document Format Files\""
+        columns = "<th scope=\"col\">Size</th>"
+        ambiguous part = "missing or ambiguous filing index " <> part
+        faults =
+          [ ("no-accession", replaceIndex header "<div>", ambiguous "accession header")
+          , ("two-accessions", replaceIndex header (header <> "</div>" <> header), ambiguous "accession header")
+          , ("no-table", replaceIndex table "", ambiguous "document table")
+          , ("two-tables", replaceIndex "</table>" ("</table><table " <> table <> "></table>"), ambiguous "document table")
+          , ("no-headings", replaceIndex "<th " "<td " >=> replaceIndex "</th>" "</td>", ambiguous "column header")
+          , ("two-headings", replaceIndex columns (columns <> "</tr><tr>" <> columns), ambiguous "column header")
+          , ("wrong-columns", replaceIndex columns "<th>Length</th>", "unexpected index columns")
+          , ("bad-utf8", pure . L.cons 255, "invalid filing index encoding")
+          ]
+    forM_ faults $ \(label, change, reason) -> do
+      let acc = "0000017283-01-000271"
+          check op expected = do
+            bytes <- indexBytes acc
+            interpretResponse op status200 bytes `shouldBe` Right expected
+            bad <- change bytes
+            bad `shouldNotBe` bytes
+            interpretResponse op status200 bad `shouldBe` Left (InvalidPayload reason)
+          subject = row "829224" acc "SC 13G/A" "2001-02-12" "0001.txt"
+      it ("primary-" <> label) $ do
+        filing <- subject
+        Just op <- pure (preparePrimaryDocumentIndex filing)
+        check op filing
+      it ("complete-" <> label) $ do
+        op <- prepareCompleteSubmissionIndex <$> subject
+        bytes <- indexBytes acc
+        Right link <- pure (interpretResponse op status200 bytes)
+        completeSubmissionUrl link `shouldBe`
+          "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271.txt"
+        check op link
   context "requires a unique matching sequence, document, accession and issuer" $ do
     let acc = "0000021344-00-000024"
         mutations =
@@ -151,7 +187,10 @@ spec = describe "legacy primary documents" $ do
     it "[fetch-status] classifies 404 without forcing the body" $ do
       download <- completeTextFixture
       interpretResponse download status404 "truncated" `shouldBe` Left (UnsuccessfulStatus status404)
-      interpretResponse download status404 (error "404 forced the response body")
+      let message = "404 forced the response body"
+          body = throw (ErrorCall message) :: L.ByteString
+      evaluate body `shouldThrow` errorCall message
+      interpretResponse download status404 body
         `shouldBe` Left (UnsuccessfulStatus status404)
     forM_ [ ("[fetch-partial] rejects 206 at exact length", status206, bytes)
           , ("[fetch-short] rejects one byte below the indexed length", status200, L.take 528012 bytes)

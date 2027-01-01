@@ -1,0 +1,35 @@
+Route	Definition	IDs	Names
+SEC.Edgar	SEC.Edgar.Internal	API-03	Cik parseCik renderCik
+SEC.Edgar	SEC.Edgar.Internal	API-05/06/08	Filing
+SEC.Edgar	SEC.Edgar	API-05/06/08	accession form filedOn
+SEC.Edgar	SEC.Edgar	API-09/15	documentUrl
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-01/02	Operation operationRequest interpretResponse OperationError InvalidJson InvalidPayload UnsuccessfulStatus
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-04	prepareTickerTable lookupTicker Issuer issuerCik issuerTicker issuerTitle TickerMatch AmbiguousMatch NoMatch UniqueMatch TickerTable
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-05/06	prepareSubmissions
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-07/08	prepareSubmissionsIndex prepareHistoricalFile HistoricalFile historicalFileName SubmissionsIndex indexFiles indexRecent
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-10/11	prepareCompanyConcept Concept prepareCompanyFacts CompanyFacts UnitObservations
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-12	Measurement measurementPeriod measurementValue Observation observationAccession observationFiledOn observationFiscalPeriod observationFiscalYear observationForm observationFrame observationMeasurement Period Duration Instant
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-13/14	prepareFrame parseFramePeriod FramePeriod Frame frameReportedCount frameRows frameUnit FrameRow frameAccession frameCik frameEntityName frameMeasurement
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-15	preparePrimaryDocumentIndex
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-16	prepareCompleteSubmissionIndex CompleteSubmissionLink completeSubmissionUrl
+SEC.Edgar.Operations	SEC.Edgar.Operations	API-17	prepareCompleteSubmission
+SEC.Edgar.Submission	SEC.Edgar.Submission	API-18	Submission SubmissionDocument parseSubmission submissionAccession submissionDocuments sequenceNumber documentType filename description
+SEC.Edgar.Submission	SEC.Edgar.Submission	API-19	selectDocument documentBlock documentText
+private	SEC.Edgar.Internal	API-03	allCikAsciiDigits cikAsciiDigits cikPaddingSpec numericCikInRange padCikDigits parseCikDigits parseNumericCik prependCikZeros stripCikZeros
+private	SEC.Edgar.Internal	API-05/06/08	accession form filedOn checkFiler parseSubmissions parseFilingRows alignFilingRows FilingRows FilingEnd FilingMismatch FilingRow rowAccessions rowDates rowDocuments rowForms
+private	SEC.Edgar.Internal	API-09/15/16	digit documentUrl archiveUrl verifiedDocumentUrl archiveDirectory filingIssuer legacyIndexPath withDocumentUrl
+private	SEC.Edgar.Operations	API-01/02	GetTarget dataApi requestTo getTarget get selectResponse segment
+private	SEC.Edgar.Operations	API-04	foldTicker foldTickerCode
+private	SEC.Edgar.Operations	API-05/07	submissionsRoot
+private	SEC.Edgar.Operations	API-05/07/10/11	cikPath
+private	SEC.Edgar.Operations	API-07	asciiDigit
+private	SEC.Edgar.Operations	API-10/13	conceptPath checkConcept checkField
+private	SEC.Edgar.Operations	API-10/11/12	parseUnits parseObservation
+private	SEC.Edgar.Operations	API-12/14	makeMeasurement parseMeasurement
+private	SEC.Edgar.Operations	API-13/14	validFrameCode validFrameQuarter validFrameSuffix validFrameYearAndSuffix frameYearDigit
+private	SEC.Edgar.Operations	API-17	completeResponseSize
+private	SEC.Edgar.DocumentIndex	API-15/16	Row cells companyCik contents one documentRows
+private	SEC.Edgar.DocumentIndex	API-15	resolveIndex
+private	SEC.Edgar.DocumentIndex	API-16	completeLink decimalSize validIndexedSize
+private	SEC.Edgar.Submission.Header	API-17/18	Result checkSubmissionHeader clean field linesWithEnds positive required structural submissionHeader
+private	SEC.Edgar.Submission	API-18/19	Result Document checkDocumentCount collect parseBlock storedDescription storedDocumentBlock storedDocumentText storedDocumentType storedFilename storedSequence

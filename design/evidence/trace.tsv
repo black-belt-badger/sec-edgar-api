@@ -1,0 +1,31 @@
+Context	Module	Source	Archive	Source digest	Constraints	Role	Check
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	shipped	22a8725be1d21df4c9d8e25284054da742261e3e76c8967f3573da2224dfee0f	86	API-01–19	LOCAL.hidden
+lib	SEC.Edgar	src/SEC/Edgar.hs	shipped	d67e6b61c4a5a7cdd67127605cd471b30f918bb510f2a3fcf46c589cb830a681	0	API-01–19	LOCAL.hidden
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	shipped	8a1c5ffe09ebcdc5fb8cfcb82a00a9bfc0341159b386b530bb24d39aa7c6d788	8	API-01–19	LOCAL.hidden
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	shipped	050e8ec4180beb54dedf29b3c94997fa0114781e9ab4aeb7ee311de7de97f94d	0	API-01–19	LOCAL.hidden
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	shipped	02daf932a482232bae45c8c30ee5d2a727b4b504fb6c5ec0b80c3a099b02a834	814	API-01–19	LOCAL.hidden
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	shipped	6724dc82d5cf222de26a5e324c751b287e2147166ba773e81001d9da6cca51ea	29377	API-01–19	LOCAL.hidden
+test:spec	EdgarData	examples/EdgarData.hs	shipped	c96ff34a1fbc7adec4c22666c959e9c72249350a62d28bf8dbbe43ce629a3f31	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	SubmissionHistory	examples/SubmissionHistory.hs	shipped	7332dc00665790709be8a8b163032319c8dd432e56aedf8866364d2ac81e6273	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	shipped	ae3d895b8f2b2eafd672bbab11067c006ea28b6163aadfc1f59affcb8fccc518	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	shipped	2b9620c238832a78082b437fa6cbcb98e74a652710aecb14d14f3b8dd031a136	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	FilingsSpec	test/FilingsSpec.hs	shipped	a53306393032f342b6e3413b8e32d0b545c7ee8bbd2498269132631da6d1695e	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	shipped	7e21b3cdeabe9dfd58b89e214c185a7f7dcccb1f5a8779f4f23fd30678eb5e92	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	SubmissionSpec	test/SubmissionSpec.hs	shipped	9263801f604e8e744729181f77a073ee2cb6fa74092bcc7aad553c76f2c5cd1c	0	API-01–19 USE-01–03	LOCAL.test
+test:spec	Main	test/Spec.hs	shipped	2fbd14b119a40eaca54f6255686c7cfbe8ff26a9c18d79ec474a61225232d324	0	API-01–19 USE-01–03	LOCAL.test
+exe:edgar-data	EdgarData	examples/EdgarData.hs	shipped	c96ff34a1fbc7adec4c22666c959e9c72249350a62d28bf8dbbe43ce629a3f31	0	API-01–06 API-09 API-10–14 USE-02	LOCAL.example
+exe:check-submissions	Main	ci/submissions/app/Main.hs	checkout	2de6e66f994108b3b63b27af76d4fa923ebddf078b53065985fa98649622f3d9	0	API-01–19	LOCAL.quint
+consumer-data	EdgarData	examples/EdgarData.hs	shipped	c96ff34a1fbc7adec4c22666c959e9c72249350a62d28bf8dbbe43ce629a3f31	0	API-01–06 API-09 API-10–14 USE-02	LOCAL.example
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	shipped	7332dc00665790709be8a8b163032319c8dd432e56aedf8866364d2ac81e6273	0	API-01–03 API-06–08 USE-03	LOCAL.consumer
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	shipped	7332dc00665790709be8a8b163032319c8dd432e56aedf8866364d2ac81e6273	0	API-01–03 API-06–08 USE-03	LOCAL.manual
+replay-model	Main	design/submissions/Replay.hs	checkout	9296cf4e1234bf5be47c646fa9f40eaeb4cb9d34ad0103b5f3a2acebf2c5a9db	0	API-06	design/submissions/README.md
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	shipped	050e8ec4180beb54dedf29b3c94997fa0114781e9ab4aeb7ee311de7de97f94d	0	API-18/19 USE-03	LOCAL.blocks
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	shipped	02daf932a482232bae45c8c30ee5d2a727b4b504fb6c5ec0b80c3a099b02a834	814	API-18/19 USE-03	LOCAL.blocks
+replay-bytes	Main	examples/submission/ReplaySubmission.hs	shipped	d81dc6e578b1d319952d93542d0e5154558f0fbe8617f86a694906baded0dc57	0	API-18/19 USE-03	LOCAL.blocks
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	shipped	eadb23e2fda0cf5e74d7bf608061e949291f7cbee01878818a525da7ee4bb9a2	197	Source distribution	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	shipped	299869ffc913defe335b376cd4a136dba0a68b6fc267755ad8700d1baefffa0b	2	Source distribution	LOCAL.archive
+archive-launcher	Main	ci/ReviewArchive.hs	shipped	d4ecd01474d2b5bb7801c6620666670c8d29987cef3df9643880d3929d8249c5	0	Source distribution	LOCAL.forward
+verify	Main	ci/Verify.hs	shipped	98ad9486265e2650dec06d8ea8f6a8cbf01a594efbd9c40346c04e3029c1af0b	0	Build	LOCAL.verify
+guard	Main	ci/PythonGuard.hs	shipped	50d69f7ae02aee9878225ea421bdf99ea271efee2409482f9e64687984962ff0	0	Build	LOCAL.guard
+forward-review	Main	scripts/ReviewArchive.hs	shipped	15ad3c48f00c9325940f39237e616eb3eef6118885fc5606b51365fb80a0e295	0	Source distribution	LOCAL.forward
+forward-verify	Main	scripts/Verify.hs	shipped	b264b19bc96cacbc49455e8e1bb67704a616ca140db8a3ab9877ed140a632e9e	0	Build	LOCAL.forward

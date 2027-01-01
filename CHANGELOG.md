@@ -1,5 +1,9 @@
 # Development changelog
 
+## Unreleased
+
+- Add an offline reading guide and a declaration index to the source archive. Clarify how InvalidPayload applies to index and complete text responses.
+
 ## 0.1.3.0
 
 - Resolve complete submission text from its filing index and extract original
