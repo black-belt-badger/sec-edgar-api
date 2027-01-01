@@ -1,0 +1,138 @@
+Context	Obligation
+.github/workflows/ci.yml	Build
+.github/workflows/ci.yml	check CONTRIBUTING.md
+archive	Source distribution
+archive	check LOCAL.archive
+archive-launcher	Source distribution
+archive-launcher	check LOCAL.forward
+ci/check-liquid	Proof
+ci/check-liquid	check LOCAL.activation
+ci/check-submissions	Models
+ci/check-submissions	check LOCAL.quint
+ci/haddock/published/replay.sh	Documentation
+ci/haddock/published/replay.sh	check LOCAL.published
+ci/package-docs	Documentation
+ci/package-docs	check CONTRIBUTING.md
+ci/review-archive	Source distribution
+ci/review-archive	check LOCAL.archive
+consumer-data	API-01
+consumer-data	API-02
+consumer-data	API-03
+consumer-data	API-04
+consumer-data	API-05
+consumer-data	API-06
+consumer-data	API-09
+consumer-data	API-10
+consumer-data	API-11
+consumer-data	API-12
+consumer-data	API-13
+consumer-data	API-14
+consumer-data	USE-02
+consumer-data	check LOCAL.example
+consumer-history	API-01
+consumer-history	API-02
+consumer-history	API-03
+consumer-history	API-06
+consumer-history	API-07
+consumer-history	API-08
+consumer-history	USE-03
+consumer-history	check LOCAL.consumer
+exe:check-submissions	API-01
+exe:check-submissions	API-02
+exe:check-submissions	API-03
+exe:check-submissions	API-04
+exe:check-submissions	API-05
+exe:check-submissions	API-06
+exe:check-submissions	API-07
+exe:check-submissions	API-08
+exe:check-submissions	API-09
+exe:check-submissions	API-10
+exe:check-submissions	API-11
+exe:check-submissions	API-12
+exe:check-submissions	API-13
+exe:check-submissions	API-14
+exe:check-submissions	API-15
+exe:check-submissions	API-16
+exe:check-submissions	API-17
+exe:check-submissions	API-18
+exe:check-submissions	API-19
+exe:check-submissions	check LOCAL.quint
+exe:edgar-data	API-01
+exe:edgar-data	API-02
+exe:edgar-data	API-03
+exe:edgar-data	API-04
+exe:edgar-data	API-05
+exe:edgar-data	API-06
+exe:edgar-data	API-09
+exe:edgar-data	API-10
+exe:edgar-data	API-11
+exe:edgar-data	API-12
+exe:edgar-data	API-13
+exe:edgar-data	API-14
+exe:edgar-data	USE-02
+exe:edgar-data	check LOCAL.example
+forward-review	Source distribution
+forward-review	check LOCAL.forward
+forward-verify	Build
+forward-verify	check LOCAL.forward
+guard	Build
+guard	check LOCAL.guard
+lib	API-01
+lib	API-02
+lib	API-03
+lib	API-04
+lib	API-05
+lib	API-06
+lib	API-07
+lib	API-08
+lib	API-09
+lib	API-10
+lib	API-11
+lib	API-12
+lib	API-13
+lib	API-14
+lib	API-15
+lib	API-16
+lib	API-17
+lib	API-18
+lib	API-19
+lib	check LOCAL.hidden
+manual-history	API-01
+manual-history	API-02
+manual-history	API-03
+manual-history	API-06
+manual-history	API-07
+manual-history	API-08
+manual-history	USE-03
+manual-history	check LOCAL.manual
+replay-bytes	API-18
+replay-bytes	API-19
+replay-bytes	USE-03
+replay-bytes	check LOCAL.blocks
+replay-model	API-06
+replay-model	check design/submissions/README.md
+test:spec	API-01
+test:spec	API-02
+test:spec	API-03
+test:spec	API-04
+test:spec	API-05
+test:spec	API-06
+test:spec	API-07
+test:spec	API-08
+test:spec	API-09
+test:spec	API-10
+test:spec	API-11
+test:spec	API-12
+test:spec	API-13
+test:spec	API-14
+test:spec	API-15
+test:spec	API-16
+test:spec	API-17
+test:spec	API-18
+test:spec	API-19
+test:spec	USE-01
+test:spec	USE-02
+test:spec	USE-03
+test:spec	check LOCAL.test
+verify	Build
+verify	check LOCAL.verify

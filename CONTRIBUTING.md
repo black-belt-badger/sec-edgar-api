@@ -1,5 +1,10 @@
 # Contributing to sec-edgar-api
 
+For the offline guide, see [reader tasks](derived/user/index.md),
+[claims and declarations](derived/developer/index.md) and the
+[requirements table](design/requirements/requirements.tsv).
+The source guide at `design/requirements/README.md` is checkout only.
+
 Use the owning GitHub issue to agree on scope and an observable acceptance
 check. Work on a focused branch, discuss substantial API changes before
 opening a pull request, and record user-visible changes in the

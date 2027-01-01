@@ -223,7 +223,7 @@ for verified exceptions.
 | --- | --- |
 | `Left (UnsuccessfulStatus status)` | A status outside 200–299. This check runs before JSON decoding. |
 | `Left (InvalidJson diagnostic)` | A successful status with a body that could not be decoded as JSON. |
-| `Left (InvalidPayload diagnostic)` | The response failed a schema or identity check. Submissions and Company Facts check the filer CIK. Company Concept also checks taxonomy and tag. Frames check taxonomy, tag, unit and calendar period. |
+| `Left (InvalidPayload diagnostic)` | The operation rejected the JSON value, filing index or complete submission text. Check the schema, identity, status and byte requirements for that operation. Submissions and Company Facts check the filer CIK. Company Concept also checks taxonomy and tag. Frames check taxonomy, tag, unit and calendar period. |
 | `Right result` | The body passed the checks for the operation used to prepare the request. |
 
 ## Fetch a filing over HTTPS

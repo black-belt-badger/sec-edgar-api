@@ -1,0 +1,501 @@
+Context	Module	Source	Kind	Declaration	Disposition	Check or IDs
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	accession :: Filing -> Text	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	alignFilingRows ::	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	allCikAsciiDigits :: String -> Bool	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	archiveDirectory :: Cik -> Text -> Text	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	archiveUrl :: Cik -> Text -> Text -> Parser (Maybe Text)	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	checkFiler :: Cik -> Value -> Parser ()	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	cikAsciiDigits :: String -> Bool	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	cikPaddingSpec :: Int -> String -> String	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	digit :: Char -> Bool	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	documentUrl :: Filing -> Maybe Text	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	filedOn :: Filing -> Day	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	filingIssuer :: Filing -> Cik	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	form :: Filing -> Text	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	legacyIndexPath :: Filing -> Maybe (Cik, Text)	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	numericCikInRange :: Integer -> Bool	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	padCikDigits :: String -> String	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	parseCik :: Text -> Maybe Cik	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	parseCikDigits :: String -> Maybe String	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	parseFilingRows :: Cik -> String -> Object -> Parser [Filing]	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	parseNumericCik :: Value -> Parser Cik	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	parseSubmissions :: Cik -> Value -> Parser ([Filing], Object)	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	prependCikZeros :: Int -> String -> String	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	renderCik :: Cik -> Text	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	rowAccessions :: forall a b c d. FilingRows a b c d -> [a]	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	rowDates :: forall a b c d. FilingRows a b c d -> [c]	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	rowDocuments :: forall a b c d. FilingRows a b c d -> [d]	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	rowForms :: forall a b c d. FilingRows a b c d -> [b]	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	stripCikZeros :: String -> String	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	verifiedDocumentUrl :: Cik -> Text -> Text -> Text -> Maybe Text	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE SIGNATURES	withDocumentUrl :: Filing -> Text -> Filing	library	API-09/15/16
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE CONSTRUCTORS	newtype Cik{0} :: *	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE CONSTRUCTORS	data type Filing{0} :: *	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	TYPE CONSTRUCTORS	data type FilingRows{4} :: * -> * -> * -> * -> *	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	DATA CONSTRUCTORS	FilingEnd :: forall a b c d. FilingRows a b c d	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	DATA CONSTRUCTORS	FilingMismatch :: forall a b c d. FilingRows a b c d	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	DATA CONSTRUCTORS	FilingRow :: forall a b c d.	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	DATA CONSTRUCTORS	Filing :: Text	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	DATA CONSTRUCTORS	Cik :: Text -> Cik	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	CLASS INSTANCES	instance Show Cik -- Defined at src/SEC/Edgar/Internal.hs:40:43	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	CLASS INSTANCES	instance Ord Cik -- Defined at src/SEC/Edgar/Internal.hs:40:38	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	CLASS INSTANCES	instance Eq Cik -- Defined at src/SEC/Edgar/Internal.hs:40:34	library	API-03
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	CLASS INSTANCES	instance Show Filing -- Defined at src/SEC/Edgar/Internal.hs:133:19	library	API-05/06/08
+lib	SEC.Edgar.Internal	src/SEC/Edgar/Internal.hs	CLASS INSTANCES	instance Eq Filing -- Defined at src/SEC/Edgar/Internal.hs:133:15	library	API-05/06/08
+lib	SEC.Edgar	src/SEC/Edgar.hs	TYPE SIGNATURES	accession :: Filing -> Text	library	API-05/06/08
+lib	SEC.Edgar	src/SEC/Edgar.hs	TYPE SIGNATURES	documentUrl :: Filing -> Maybe Text	library	API-09/15
+lib	SEC.Edgar	src/SEC/Edgar.hs	TYPE SIGNATURES	filedOn :: Filing -> Day	library	API-05/06/08
+lib	SEC.Edgar	src/SEC/Edgar.hs	TYPE SIGNATURES	form :: Filing -> Text	library	API-05/06/08
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	cells :: Text -> Row -> [Row]	library	API-15/16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	companyCik :: [TagTree Text] -> Maybe Cik	library	API-15/16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	completeLink ::	library	API-16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	contents :: [TagTree Text] -> Text	library	API-15/16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	decimalSize :: Text -> Integer	library	API-16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	documentRows ::	library	API-15/16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	one :: forall a. String -> [a] -> Either String a	library	API-15/16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	resolveIndex ::	library	API-15
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE SIGNATURES	validIndexedSize :: Int -> Integer -> Bool	library	API-16
+lib	SEC.Edgar.DocumentIndex	src/SEC/Edgar/DocumentIndex.hs	TYPE CONSTRUCTORS	type synonym Row{0} :: *	library	API-15/16
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	checkSubmissionHeader :: Text -> L.ByteString -> Result ()	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	clean :: B.ByteString -> B.ByteString	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	field ::	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	linesWithEnds :: B.ByteString -> [B.ByteString]	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	positive :: B.ByteString -> Result Int	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	required :: B.ByteString -> [B.ByteString] -> Result B.ByteString	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	structural :: B.ByteString -> Bool	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	submissionHeader ::	library	API-17/18
+lib	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE CONSTRUCTORS	type synonym Result{1} :: * -> *	library	API-17/18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	checkDocumentCount :: forall a. Int -> [a] -> Either String [a]	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	collect ::	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	description :: SubmissionDocument -> Maybe B.ByteString	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentBlock :: SubmissionDocument -> B.ByteString	library	API-19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentText :: SubmissionDocument -> B.ByteString	library	API-19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentType :: SubmissionDocument -> B.ByteString	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	filename :: SubmissionDocument -> Maybe B.ByteString	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	parseBlock ::	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	parseSubmission :: Text -> L.ByteString -> Result Submission	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	selectDocument :: Int -> Submission -> Maybe SubmissionDocument	library	API-19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	sequenceNumber :: SubmissionDocument -> Int	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDescription :: SubmissionDocument -> Maybe B.ByteString	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentBlock :: SubmissionDocument -> B.ByteString	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentText :: SubmissionDocument -> B.ByteString	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentType :: SubmissionDocument -> B.ByteString	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedFilename :: SubmissionDocument -> Maybe B.ByteString	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedSequence :: SubmissionDocument -> Int	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	submissionAccession :: Submission -> Text	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	submissionDocuments :: Submission -> [SubmissionDocument]	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	type synonym Result{1} :: * -> *	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	data type Submission{0} :: *	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	data type SubmissionDocument{0} :: *	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	DATA CONSTRUCTORS	Document :: Int	library	API-18/19
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	DATA CONSTRUCTORS	Submission :: Text -> [SubmissionDocument] -> Submission	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Show SubmissionDocument	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Eq SubmissionDocument	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Show Submission	library	API-18
+lib	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Eq Submission	library	API-18
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	asciiDigit :: Char -> Bool	library	API-07
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	checkConcept :: Concept -> Object -> Parser ()	library	API-10/13
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	checkField :: Object -> Text -> Text -> Parser ()	library	API-10/13
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	cikPath :: Cik -> ByteString	library	API-05/07/10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	completeResponseSize :: Int -> Integer -> Integer -> Bool	library	API-17
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	completeSubmissionUrl :: CompleteSubmissionLink -> Text	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	conceptPath :: Concept -> ByteString	library	API-10/13
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	dataApi ::	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	foldTicker :: Text -> Text	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	foldTickerCode :: Int -> Int	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameAccession :: FrameRow -> Text	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameCik :: FrameRow -> Cik	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameEntityName :: FrameRow -> Maybe Text	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameMeasurement :: FrameRow -> Measurement	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameReportedCount :: Frame -> Maybe Int	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameRows :: Frame -> [FrameRow]	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameUnit :: Frame -> Text	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	frameYearDigit :: Int -> Bool	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	get ::	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	getTarget :: ByteString -> ByteString -> GetTarget	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	historicalFileName :: HistoricalFile -> Text	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	indexFiles :: SubmissionsIndex -> [HistoricalFile]	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	indexRecent :: SubmissionsIndex -> [Filing]	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	interpretResponse ::	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	issuerCik :: Issuer -> Cik	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	issuerTicker :: Issuer -> Text	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	issuerTitle :: Issuer -> Text	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	lookupTicker :: Text -> TickerTable -> TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	makeMeasurement :: Maybe Day -> Day -> Scientific -> Measurement	library	API-12/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	measurementPeriod :: Measurement -> Period	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	measurementValue :: Measurement -> Scientific	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationAccession :: Observation -> Maybe Text	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationFiledOn :: Observation -> Maybe Day	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationFiscalPeriod :: Observation -> Maybe Text	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationFiscalYear :: Observation -> Maybe Int	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationForm :: Observation -> Maybe Text	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationFrame :: Observation -> Maybe Text	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	observationMeasurement :: Observation -> Measurement	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	operationRequest :: forall a. Operation a -> Request	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	parseFramePeriod :: Text -> Maybe FramePeriod	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	parseMeasurement :: Object -> Parser Measurement	library	API-12/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	parseObservation :: Value -> Parser Observation	library	API-10/11/12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	parseUnits :: Object -> Parser UnitObservations	library	API-10/11/12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareCompanyConcept ::	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareCompanyFacts :: Cik -> Operation CompanyFacts	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareCompleteSubmission ::	library	API-17
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareCompleteSubmissionIndex ::	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareFrame :: Concept -> Text -> FramePeriod -> Operation Frame	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareHistoricalFile :: HistoricalFile -> Operation [Filing]	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	preparePrimaryDocumentIndex :: Filing -> Maybe (Operation Filing)	library	API-15
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareSubmissions :: Cik -> Operation [Filing]	library	API-05/06
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareSubmissionsIndex :: Cik -> Operation SubmissionsIndex	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	prepareTickerTable :: Operation TickerTable	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	requestTo :: ByteString -> ByteString -> Request	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	segment :: Text -> ByteString	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	selectResponse :: forall a. Int -> a -> a -> a	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	submissionsRoot ::	library	API-05/07
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	validFrameCode :: [Int] -> Bool	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	validFrameQuarter :: Int -> Bool	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	validFrameSuffix :: [Int] -> Bool	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE SIGNATURES	validFrameYearAndSuffix :: [Int] -> Bool	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	type synonym CompanyFacts{0} :: *	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type CompleteSubmissionLink{0} :: *	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Concept{0} :: *	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Frame{0} :: *	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	newtype FramePeriod{0} :: *	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type FrameRow{0} :: *	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type GetTarget{0} :: *	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type HistoricalFile{0} :: *	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Issuer{0} :: *	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Measurement{0} :: *	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Observation{0} :: *	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Operation{1} :: * -> *	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type OperationError{0} :: *	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type Period{0} :: *	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type SubmissionsIndex{0} :: *	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	data type TickerMatch{0} :: *	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	newtype TickerTable{0} :: *	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	TYPE CONSTRUCTORS	type synonym UnitObservations{0} :: *	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	FrameRow :: Cik -> Maybe Text -> Text -> Measurement -> FrameRow	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Frame :: Text -> Maybe Int -> [FrameRow] -> Frame	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	FramePeriod :: Text -> FramePeriod	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Observation :: Measurement	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Measurement :: Period -> Scientific -> Measurement	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Instant :: Day -> Period	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Duration :: Day -> Day -> Period	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Concept :: Text -> Text -> Concept	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	HistoricalFile :: Cik -> Text -> HistoricalFile	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	SubmissionsIndex :: [Filing]	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	CompleteSubmissionLink :: Text	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	NoMatch :: TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	UniqueMatch :: Issuer -> TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	AmbiguousMatch :: NonEmpty Issuer -> TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Issuer :: Cik -> Text -> Text -> Issuer	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	TickerTable :: Map Text (Map Cik Issuer) -> TickerTable	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	GetTarget :: String	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	UnsuccessfulStatus :: Status -> OperationError	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	InvalidJson :: String -> OperationError	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	InvalidPayload :: String -> OperationError	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	DATA CONSTRUCTORS	Operation :: forall a.	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show OperationError	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq OperationError	library	API-01/02
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Issuer	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Ord Issuer	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Issuer -- Defined at src/SEC/Edgar/Operations.hs:126:15	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show TickerTable	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq TickerTable	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq TickerMatch	library	API-04
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show CompleteSubmissionLink	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq CompleteSubmissionLink	library	API-16
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show HistoricalFile	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq HistoricalFile	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show SubmissionsIndex	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq SubmissionsIndex	library	API-07/08
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Concept	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Ord Concept	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Concept	library	API-10/11
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Period	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Period -- Defined at src/SEC/Edgar/Operations.hs:278:13	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Measurement	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Measurement	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Observation	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Observation	library	API-12
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show FramePeriod	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq FramePeriod	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show FrameRow	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq FrameRow	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Show Frame	library	API-13/14
+lib	SEC.Edgar.Operations	src/SEC/Edgar/Operations.hs	CLASS INSTANCES	instance Eq Frame -- Defined at src/SEC/Edgar/Operations.hs:421:15	library	API-13/14
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	annualReport2024 :: [Filing] -> Maybe Filing	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	assets :: Concept	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	conceptExample :: Cik -> Example UnitObservations	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	dayText :: Day -> Text	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	factsExample :: Cik -> Example CompanyFacts	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	frameSource :: Cik -> [Filing] -> FrameRow -> Maybe Filing	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	framesExample :: FramePeriod -> Example Frame	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	main :: IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	measured :: Text -> Measurement -> Text	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	observationsFor :: Concept -> Text -> CompanyFacts -> [Observation]	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFiling :: Filing -> IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFrameRow :: Text -> FrameRow -> IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printObservation :: Text -> Observation -> IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printRequest :: Request -> IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	readFilings :: Cik -> FilePath -> IO [Filing]	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	respond :: forall a. Operation a -> Example a	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runAll :: IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runFixture :: forall a. FilePath -> Example a -> IO a	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runSubmissions :: IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsExample :: Cik -> Example [Filing]	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsWalkthrough :: FilePath -> IO ()	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	tickerExample :: Example TickerMatch	support test:spec	LOCAL.test
+test:spec	EdgarData	examples/EdgarData.hs	TYPE CONSTRUCTORS	type synonym Example{1} :: * -> *	support test:spec	LOCAL.test
+test:spec	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fileExample :: HistoricalFile -> IO [Filing]	support test:spec	LOCAL.test
+test:spec	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fixture :: forall a. FilePath -> Operation a -> IO a	support test:spec	LOCAL.test
+test:spec	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	indexExample :: Cik -> IO SubmissionsIndex	support test:spec	LOCAL.test
+test:spec	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	main :: IO ()	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	cases :: [(Text, Text, Text, Text, Text)]	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	checkArchiveCase ::	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	completeBytes :: LC.ByteString	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	completeHeader ::	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	completeIndexFixture ::	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	completeTextFixture :: IO (Operation LC.ByteString)	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	expectArchiveGet :: ByteString -> Request -> IO ()	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	indexBytes :: Text -> IO LC.ByteString	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	primaryIndexFixture :: IO (Operation Filing, LC.ByteString)	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	replaceIndex :: Text -> Text -> LC.ByteString -> IO LC.ByteString	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	row :: Text -> Text -> Text -> Text -> Text -> IO Filing	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	LOCAL.test
+test:spec	DocumentIndexSpec	test/DocumentIndexSpec.hs	TYPE SIGNATURES	withIndexedLength :: LC.ByteString -> LC.ByteString	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	diagnose ::	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	envelope :: Value -> Object -> Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	fixture :: FilePath -> IO Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	invalidPayload :: forall a. Either OperationError a -> Bool	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	readColumns :: Bytes.ByteString -> Either String (Value, Object)	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	sameDayColumns :: IO (Value, Object)	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE SIGNATURES	strict :: Cik -> Bytes.ByteString -> Either OperationError [Filing]	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	TYPE CONSTRUCTORS	data type RowProblem{0} :: *	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	DATA CONSTRUCTORS	NullFilingDate :: Int -> RowProblem	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	CLASS INSTANCES	instance Show RowProblem	support test:spec	LOCAL.test
+test:spec	FilingAlignmentSpec	test/FilingAlignmentSpec.hs	CLASS INSTANCES	instance Eq RowProblem	support test:spec	LOCAL.test
+test:spec	FilingsSpec	test/FilingsSpec.hs	TYPE SIGNATURES	cikNumber :: Gen Integer	support test:spec	LOCAL.test
+test:spec	FilingsSpec	test/FilingsSpec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	balanceDate :: Day	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	brkDotRow :: Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	brkDuplicateRow :: Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	brkRows :: [Bytes.ByteString]	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	checkJsonCase ::	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	chipotleCik :: Cik	excluded from refinement: Fixture assertion uses error on invalid CIK	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	collision :: [Bytes.ByteString]	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	decoded :: forall a. Operation a -> Bytes.ByteString -> IO a	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	expectGet :: ByteString -> ByteString -> Request -> Expectation	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	expectReplay ::	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	expectTickerCase ::	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	fixture :: FilePath -> IO Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	framePeriod :: Text -> FramePeriod	excluded from refinement: Fixture assertion uses error on invalid period	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	historicalReplayRows :: [ReplayRow]	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	historyRoot :: [Text] -> Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	invalidPayloadContaining ::	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	isCollision :: TickerMatch -> Bool	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	isInvalidJson :: forall a. Either OperationError a -> Bool	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	isInvalidPayload :: forall a. Either OperationError a -> Bool	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	isUnique :: TickerMatch -> Bool	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	observeTicker :: TickerMatch -> (String, [Text])	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	recentReplayRows :: [ReplayRow]	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	refusedCatalogue :: (String, [Text])	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	replayRow :: Filing -> ReplayRow	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	requestFields ::	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	requireRight :: forall e a. Show e => Either e a -> IO a	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	rootReplayBody :: String -> Maybe Value -> IO Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	spec :: Spec	excluded from refinement: Large Hspec tree exceeded five minutes	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	starbucksCik :: IO Cik	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	submissions :: [Bytes.ByteString] -> Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	submissionsHistoryReplay :: Spec	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	tickerEdgeRows :: [Bytes.ByteString]	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE SIGNATURES	tickerRows :: [Bytes.ByteString] -> Bytes.ByteString	support test:spec	LOCAL.test
+test:spec	OperationsSpec	test/OperationsSpec.hs	TYPE CONSTRUCTORS	type synonym ReplayRow{0} :: *	support test:spec	LOCAL.test
+test:spec	SubmissionSpec	test/SubmissionSpec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	LOCAL.test
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	:Main.main :: IO ()	support test:spec	LOCAL.test
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	main :: IO ()	support test:spec	LOCAL.test
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	LOCAL.test
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	annualReport2024 :: [Filing] -> Maybe Filing	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	assets :: Concept	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	conceptExample :: Cik -> Example UnitObservations	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	dayText :: Day -> Text	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	factsExample :: Cik -> Example CompanyFacts	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	frameSource :: Cik -> [Filing] -> FrameRow -> Maybe Filing	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	framesExample :: FramePeriod -> Example Frame	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	:Main.main :: IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	main :: IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	measured :: Text -> Measurement -> Text	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	observationsFor :: Concept -> Text -> CompanyFacts -> [Observation]	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFiling :: Filing -> IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFrameRow :: Text -> FrameRow -> IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printObservation :: Text -> Observation -> IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printRequest :: Request -> IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	readFilings :: Cik -> FilePath -> IO [Filing]	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	respond :: forall a. Operation a -> Example a	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runAll :: IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runFixture :: forall a. FilePath -> Example a -> IO a	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runSubmissions :: IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsExample :: Cik -> Example [Filing]	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsWalkthrough :: FilePath -> IO ()	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	tickerExample :: Example TickerMatch	support exe:edgar-data	LOCAL.example
+exe:edgar-data	EdgarData	examples/EdgarData.hs	TYPE CONSTRUCTORS	type synonym Example{1} :: * -> *	support exe:edgar-data	LOCAL.example
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	check :: Model -> String -> String -> [String] -> IO Result	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkCikTicker :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkCikTickerTrace ::	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkCompleteSubmission :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkDocumentIndex :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkHistoryTrace ::	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkRequestResponse :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkSubmissions :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkSubmissionsHistory :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkViolation ::	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	checkXbrl :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	fixtureStates :: [Int] -> Value -> Parser ([Value], [Value])	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	:Main.main :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	main :: IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	reject :: forall a. Result -> IO a	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	replay ::	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	requireViolation :: String -> Result -> IO ()	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE SIGNATURES	traceStates :: Value -> Parser [Value]	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE CONSTRUCTORS	type synonym CikTickerResult{0} :: *	support exe:check-submissions	LOCAL.quint
+exe:check-submissions	Main	ci/submissions/app/Main.hs	TYPE CONSTRUCTORS	type synonym HistoryResult{0} :: *	support exe:check-submissions	LOCAL.quint
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	annualReport2024 :: [Filing] -> Maybe Filing	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	assets :: Concept	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	conceptExample :: Cik -> Example UnitObservations	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	dayText :: Day -> Text	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	factsExample :: Cik -> Example CompanyFacts	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	frameSource :: Cik -> [Filing] -> FrameRow -> Maybe Filing	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	framesExample :: FramePeriod -> Example Frame	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	:Main.main :: IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	main :: IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	measured :: Text -> Measurement -> Text	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	observationsFor :: Concept -> Text -> CompanyFacts -> [Observation]	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFiling :: Filing -> IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printFrameRow :: Text -> FrameRow -> IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printObservation :: Text -> Observation -> IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	printRequest :: Request -> IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	readFilings :: Cik -> FilePath -> IO [Filing]	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	respond :: forall a. Operation a -> Example a	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runAll :: IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runFixture :: forall a. FilePath -> Example a -> IO a	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	runSubmissions :: IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsExample :: Cik -> Example [Filing]	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	submissionsWalkthrough :: FilePath -> IO ()	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE SIGNATURES	tickerExample :: Example TickerMatch	support consumer-data	LOCAL.example
+consumer-data	EdgarData	examples/EdgarData.hs	TYPE CONSTRUCTORS	type synonym Example{1} :: * -> *	support consumer-data	LOCAL.example
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fileExample :: HistoricalFile -> IO [Filing]	support consumer-history	LOCAL.consumer
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fixture :: forall a. FilePath -> Operation a -> IO a	support consumer-history	LOCAL.consumer
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	indexExample :: Cik -> IO SubmissionsIndex	support consumer-history	LOCAL.consumer
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	:Main.main :: IO ()	support consumer-history	LOCAL.consumer
+consumer-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	main :: IO ()	support consumer-history	LOCAL.consumer
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fileExample :: HistoricalFile -> IO [Filing]	support manual-history	LOCAL.manual
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	fixture :: forall a. FilePath -> Operation a -> IO a	support manual-history	LOCAL.manual
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	indexExample :: Cik -> IO SubmissionsIndex	support manual-history	LOCAL.manual
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	:Main.main :: IO ()	support manual-history	LOCAL.manual
+manual-history	SubmissionHistory	examples/SubmissionHistory.hs	TYPE SIGNATURES	main :: IO ()	support manual-history	LOCAL.manual
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	bounded :: [Input]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	check ::	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	dates :: Input -> [Text]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	documents :: Input -> [Text]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	expected :: Input -> Maybe [Row]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	fixture :: FilePath -> Int -> IO (Input, Bytes.ByteString)	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	forms :: Input -> [Text]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	:Main.main :: IO ()	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	main :: IO ()	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	numbers :: Input -> [Text]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	observed :: Filing -> Row	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	payload :: Input -> Bytes.ByteString	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	reported :: Input -> Text	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	requested :: Input -> Text	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE SIGNATURES	swapFirstTwo :: [Filing] -> [Filing]	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE CONSTRUCTORS	data type Input{0} :: *	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE CONSTRUCTORS	data type Outcome{0} :: *	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	TYPE CONSTRUCTORS	type synonym Row{0} :: *	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	DATA CONSTRUCTORS	Accepted :: Outcome	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	DATA CONSTRUCTORS	Invalid :: Outcome	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	DATA CONSTRUCTORS	Unexpected :: Outcome	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	DATA CONSTRUCTORS	Input :: Text	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	CLASS INSTANCES	instance Show Input	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	CLASS INSTANCES	instance Ord Input -- Defined at design/submissions/Replay.hs:23:19	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	CLASS INSTANCES	instance Eq Input -- Defined at design/submissions/Replay.hs:23:15	support replay-model	design/submissions/README.md
+replay-model	Main	design/submissions/Replay.hs	CLASS INSTANCES	instance Eq Outcome	support replay-model	design/submissions/README.md
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	checkSubmissionHeader :: Text -> L.ByteString -> Result ()	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	clean :: B.ByteString -> B.ByteString	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	field ::	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	linesWithEnds :: B.ByteString -> [B.ByteString]	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	positive :: B.ByteString -> Result Int	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	required :: B.ByteString -> [B.ByteString] -> Result B.ByteString	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	structural :: B.ByteString -> Bool	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE SIGNATURES	submissionHeader ::	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission.Header	src/SEC/Edgar/Submission/Header.hs	TYPE CONSTRUCTORS	type synonym Result{1} :: * -> *	support replay-bytes	API-17/18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	checkDocumentCount :: forall a. Int -> [a] -> Either String [a]	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	collect ::	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	description :: SubmissionDocument -> Maybe B.ByteString	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentBlock :: SubmissionDocument -> B.ByteString	support replay-bytes	API-19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentText :: SubmissionDocument -> B.ByteString	support replay-bytes	API-19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	documentType :: SubmissionDocument -> B.ByteString	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	filename :: SubmissionDocument -> Maybe B.ByteString	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	parseBlock ::	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	parseSubmission :: Text -> L.ByteString -> Result Submission	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	selectDocument :: Int -> Submission -> Maybe SubmissionDocument	support replay-bytes	API-19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	sequenceNumber :: SubmissionDocument -> Int	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDescription :: SubmissionDocument -> Maybe B.ByteString	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentBlock :: SubmissionDocument -> B.ByteString	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentText :: SubmissionDocument -> B.ByteString	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedDocumentType :: SubmissionDocument -> B.ByteString	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedFilename :: SubmissionDocument -> Maybe B.ByteString	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	storedSequence :: SubmissionDocument -> Int	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	submissionAccession :: Submission -> Text	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE SIGNATURES	submissionDocuments :: Submission -> [SubmissionDocument]	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	type synonym Result{1} :: * -> *	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	data type Submission{0} :: *	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	TYPE CONSTRUCTORS	data type SubmissionDocument{0} :: *	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	DATA CONSTRUCTORS	Document :: Int	support replay-bytes	API-18/19
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	DATA CONSTRUCTORS	Submission :: Text -> [SubmissionDocument] -> Submission	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Show SubmissionDocument	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Eq SubmissionDocument	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Show Submission	support replay-bytes	API-18
+replay-bytes	SEC.Edgar.Submission	src/SEC/Edgar/Submission.hs	CLASS INSTANCES	instance Eq Submission	support replay-bytes	API-18
+replay-bytes	Main	examples/submission/ReplaySubmission.hs	TYPE SIGNATURES	:Main.main :: IO ()	support replay-bytes	LOCAL.blocks
+replay-bytes	Main	examples/submission/ReplaySubmission.hs	TYPE SIGNATURES	main :: IO ()	support replay-bytes	LOCAL.blocks
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	appendEmptyMembers :: FilePath -> Char8.ByteString -> Int -> IO ()	excluded from refinement: Word8 sort error in gzip fixture construction	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	archiveFixtures :: IO ()	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	archiveFixturesWith ::	excluded from refinement: Word8 sort error in generated fixture constraints	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	compress :: FilePath -> FilePath -> IO ()	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	flipByte :: Int -> Char8.ByteString -> Char8.ByteString	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	regular :: String -> Char8.ByteString -> Char8.ByteString	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	stageVerified ::	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	tarHeader :: String -> Char -> Int -> Char8.ByteString	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	withChecksum :: Char8.ByteString -> Char8.ByteString	support archive	LOCAL.archive
+archive	SourceArchiveFixtures	ci/SourceArchiveFixtures.hs	TYPE SIGNATURES	withMode :: String -> Char8.ByteString -> Char8.ByteString	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	buildReference :: FilePath -> IO FilePath	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	cancellationFixture :: IO ()	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	:Main.main :: IO ()	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	main :: IO ()	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	review ::	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	reviewFixture :: FilePath -> FilePath -> FilePath -> IO ()	support archive	LOCAL.archive
+archive	Main	ci/ArchiveReview.hs	TYPE SIGNATURES	sha256 :: FilePath -> IO String	support archive	LOCAL.archive
+archive-launcher	Main	ci/ReviewArchive.hs	TYPE SIGNATURES	:Main.main :: IO ()	support archive-launcher	LOCAL.forward
+archive-launcher	Main	ci/ReviewArchive.hs	TYPE SIGNATURES	main :: IO ()	support archive-launcher	LOCAL.forward
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	dropDotSlash :: FilePath -> FilePath	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	:Main.main :: IO ()	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	main :: IO ()	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	oneArchive :: FilePath -> IO FilePath	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	output :: FilePath -> [String] -> IO String	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	package :: String	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	require :: Bool -> String -> IO ()	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	stackArgs :: FilePath -> [String]	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	supported :: [String]	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	testArgs :: [String]	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	verifyArchiveReads ::	support verify	LOCAL.verify
+verify	Main	ci/Verify.hs	TYPE SIGNATURES	verifyConsumer ::	support verify	LOCAL.verify
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	archives :: FilePath -> FilePath -> [String]	support guard	LOCAL.guard
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	fixtures :: FilePath -> FilePath -> IO ()	support guard	LOCAL.guard
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	:Main.main :: IO ()	support guard	LOCAL.guard
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	main :: IO ()	support guard	LOCAL.guard
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	oneLine :: String -> IO String	support guard	LOCAL.guard
+guard	Main	ci/PythonGuard.hs	TYPE SIGNATURES	verify :: FilePath -> FilePath -> FilePath -> IO ()	support guard	LOCAL.guard
+forward-review	Main	scripts/ReviewArchive.hs	TYPE SIGNATURES	:Main.main :: IO ()	support forward-review	LOCAL.forward
+forward-review	Main	scripts/ReviewArchive.hs	TYPE SIGNATURES	main :: IO ()	support forward-review	LOCAL.forward
+forward-verify	Main	scripts/Verify.hs	TYPE SIGNATURES	:Main.main :: IO ()	support forward-verify	LOCAL.forward
+forward-verify	Main	scripts/Verify.hs	TYPE SIGNATURES	main :: IO ()	support forward-verify	LOCAL.forward

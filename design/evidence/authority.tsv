@@ -1,0 +1,23 @@
+ID	Source	Basis	Owner
+API-01.r1	A1 B1	#67 / 8201869646	Operations.operationRequest
+API-02.r2	P	#67 / 8237205121 / 8237293983	Operations.interpretResponse
+API-03.r1	A1 B1	#67 / 8201869646	Internal.parseCik
+API-04.r1	B1	#67 / 8201869646	Operations.lookupTicker
+API-05.r1	A1	#67 / 8201869646	Operations.prepareSubmissions
+API-06.r1	A1 P	#67 / 8201869646	Internal.parseFilingRows
+API-07.r1	A1	#67 / 8201869646	Operations.prepareSubmissionsIndex
+API-08.r1	A1	#67 / 8201869646	Operations.prepareHistoricalFile
+API-09.r2	A1 B2	#67 / 8237205121 / 8237293983	Internal.archiveUrl
+API-10.r1	A2	#67 / 8201869646	Operations.prepareCompanyConcept
+API-11.r1	A2	#67 / 8201869646	Operations.prepareCompanyFacts
+API-12.r1	A2 A3	#67 / 8201869646	Operations.parseObservation
+API-13.r1	A3	#67 / 8201869646	Operations.prepareFrame
+API-14.r1	A3	#67 / 8201869646	Operations.prepareFrame
+API-15.r1	B2	#67 / 8237205121 / 8237293983	Operations.preparePrimaryDocumentIndex
+API-16.r1	B2	#67 / 8237205121 / 8237293983	Operations.prepareCompleteSubmissionIndex
+API-17.r1	B2 P	#67 / 8237205121 / 8237293983	Operations.prepareCompleteSubmission
+API-18.r1	B2 Study	#67 / 8237205121 / 8237293983	Submission.parseSubmission
+API-19.r1	Study	#67 / 8237205121 / 8237293983	Submission.selectDocument
+USE-01	C D B3	#67 / 8201869646 §3 duty / §1 context	Caller
+USE-02	A1 A2 A3 B1	#67 / 8201869646 §3 duty / §1 context	Caller
+USE-03	A1 B2	#67 / 8201869646 §3 duty / §1 context	Caller
