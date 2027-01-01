@@ -2,9 +2,9 @@
 
 ## 0.1.3.1
 
-- Follow the [offline guide](derived/user/index.md) in `derived/user/index.md` to
+- Follow the [offline guide](https://github.com/black-belt-badger/sec-edgar-api/blob/d3b4ac78f689ddffc6161d5477669403762bcb33/derived/user/index.md) in `derived/user/index.md` to
   check a filing index, extract a document by sequence and replay a failure
-  in the second history file. The [declaration index](derived/developer/index.md)
+  in the second history file. The [declaration index](https://github.com/black-belt-badger/sec-edgar-api/blob/d3b4ac78f689ddffc6161d5477669403762bcb33/derived/developer/index.md)
   in `derived/developer/index.md` connects public names to tests and limits.
 - Clarify when a filing index or complete submission yields `InvalidPayload`.
   Add checks for ambiguous index rows, response status and exact byte counts.
