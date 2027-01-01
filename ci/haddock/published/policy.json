@@ -1,0 +1,69 @@
+{
+  "entry": "https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0#readme",
+  "entryFinal": "https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0#readme",
+  "allowed": [
+    "https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/469a3664ee79e02a88c6badb8ef0f51effc2441f/manual/README.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/865f98aa29a011ef1f07a359fc3a5115aecea6f9/manual/README.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/examples/responses/README.md",
+    "https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/SECURITY.md",
+    "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/LICENSE"
+  ],
+  "links": [
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/469a3664ee79e02a88c6badb8ef0f51effc2441f/manual/README.md#legacy-primary-document-links",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/469a3664ee79e02a88c6badb8ef0f51effc2441f/manual/README.md#legacy-primary-document-links",
+      "anchorId": "user-content-legacy-primary-document-links"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/865f98aa29a011ef1f07a359fc3a5115aecea6f9/manual/README.md#compare-ciks-as-keys",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/865f98aa29a011ef1f07a359fc3a5115aecea6f9/manual/README.md#compare-ciks-as-keys",
+      "anchorId": "user-content-compare-ciks-as-keys"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#interpret-a-recorded-submissions-response",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#interpret-a-recorded-submissions-response",
+      "anchorId": "user-content-interpret-a-recorded-submissions-response"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/examples/responses/README.md#capture-and-excerpt-boundaries",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/examples/responses/README.md#capture-and-excerpt-boundaries",
+      "anchorId": "user-content-capture-and-excerpt-boundaries"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#check-filing-order",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#check-filing-order",
+      "anchorId": "user-content-check-filing-order"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k",
+      "final": "https://github.com/black-belt-badger/sec-edgar-client/blob/7464fb8366f0f94af82d319667646ec65ef9d1ad/manual/read-filing.md#read-the-first-available-8-k",
+      "anchorId": "user-content-read-the-first-available-8-k"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#choose-an-operation",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/manual/README.md#choose-an-operation",
+      "anchorId": "user-content-choose-an-operation"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md#compare-a-git-checkout-or-candidate",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/CONTRIBUTING.md#compare-a-git-checkout-or-candidate",
+      "anchorId": "user-content-compare-a-git-checkout-or-candidate"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/SECURITY.md",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/SECURITY.md"
+    },
+    {
+      "href": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/LICENSE",
+      "final": "https://github.com/black-belt-badger/sec-edgar-api/blob/32533759d35be130eb291b886a12b94543e6dab2/LICENSE"
+    }
+  ]
+}

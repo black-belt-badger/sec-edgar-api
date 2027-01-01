@@ -363,6 +363,26 @@ targets of same-package Hackage documentation links.
 Repeat packaging with the same generated inputs in a second output
 directory and compare the tarballs byte for byte before recording hashes.
 
+## Check the published README links
+
+Run the offline replay with GHC 9.10.3, Stack 3.11.1 and `jq`.
+
+```sh
+bash ci/haddock/published/replay.sh
+```
+
+It checks the 11 revision-pinned GitHub links in the published
+[API 0.1.3.0 README](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0#readme),
+including the eight rendered anchors. The compact response fixture keeps
+the rendered hrefs and anchor IDs. The replay also requires refusal of
+a stale quickstart redirect with HTTP 200 and a quickstart missing its anchor.
+The locked Haddock tool may need a dependency download on first setup.
+The replay uses local responses for all documentation requests.
+
+Pass `--live` explicitly to check the declared Hackage and GitHub URLs
+using anonymous HTTPS. This mode checks the live links without running
+the synthetic failure cases.
+
 ## Review and maintenance
 
 Use the [public API review brief](.agents/agents/haskell-reviewer.md).
