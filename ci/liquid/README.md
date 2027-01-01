@@ -22,14 +22,22 @@ export PATH="$tools/usr/bin:$PATH"
 ```
 
 From the repository root, populate Cabal's signed index and provision the
-profile once. This can access Hackage and the same pinned Quint tooling
-revision as the Submissions checker. Then run the offline check.
+profile once. Preparation can fetch packages from Hackage and Git.
+Then run the offline check.
 
 ```sh
 cabal update
 ci/check-liquid --prepare
 ci/check-liquid
 ```
+
+The [Liquid project](cabal.project) builds `check-submissions` with `quint-tlc`
+from `cc4356b55854d5daab1cca5e33d0de0033c88d1b`. The runner's Liquid
+receipt records plugin activation.
+For model results and counterexamples, run `./ci/check-submissions`
+with the [Stack plan](../submissions/stack.yaml). It uses `quint-tlc` from
+`11232715bd78db23b829c31a31bfcd56319689dd`. Both builds report
+`0.1.0.0`, but their source trees differ.
 
 The [project](cabal.project) and [freeze](cabal.project.freeze) pin the
 checker, boot library, fixpoint and transitive dependencies. Use the same
