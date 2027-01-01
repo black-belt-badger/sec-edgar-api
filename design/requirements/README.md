@@ -68,6 +68,21 @@ row's size constrains API-17. See the [fetch and parse cases](../complete-submis
 A 2024 period end can appear in a filing from 2025. Neither date specifies
 when the fixture was captured.
 
+## Example responsibilities
+
+The Applies column in [support.tsv](support.tsv) names the decisions each
+program uses. The Check column identifies the local obligation. A program
+can use one part of a decision without testing all its branches.
+
+* Both `exe:edgar-data` and `consumer-data` use
+  [EdgarData.printFiling](../../examples/EdgarData.hs) to show the
+  API-09 URL or `(no primary document)`. The same-day fixture shows
+  both outcomes. Neither path downloads a document.
+* [SubmissionHistory](../../examples/SubmissionHistory.hs) parses the CIK,
+  pairs each displayed GET with its fixture and prints accessions in order.
+  The installed consumer checks the paths and rows. The manual build checks
+  compilation against the documented dependencies.
+
 ## Reading and maintaining these records
 
 [requirements.tsv](requirements.tsv) owns each EARS clause once across
