@@ -379,11 +379,11 @@ Run the offline replay with GHC 9.10.3, Stack 3.11.1 and `jq`.
 bash ci/haddock/published/replay.sh
 ```
 
-It checks the 11 revision-pinned GitHub links in the published
-[API 0.1.3.0 README](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0#readme),
-including the eight rendered anchors. The compact response fixture keeps
-the rendered hrefs and anchor IDs. The replay also requires refusal of
-a stale quickstart redirect with HTTP 200 and a quickstart missing its anchor.
+The replay checks 11 revision-pinned GitHub links and eight rendered
+anchors from the published API 0.1.3.0 README. It rejects both a stale
+quickstart redirect with HTTP 200 and a missing anchor. Find the
+[recorded responses](https://github.com/black-belt-badger/sec-edgar-api/blob/e529b469dcfe42ffada8db53f8dfd24ba17858bd/ci/haddock/published/responses.json)
+at `ci/haddock/published/responses.json` in the source archive.
 The locked Haddock tool may need a dependency download on first setup.
 The replay uses local responses for all documentation requests.
 

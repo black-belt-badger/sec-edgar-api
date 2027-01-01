@@ -504,7 +504,7 @@ function checkReplay(run) {
   check(hash(JSON.stringify(members)) ===
     '12472a2bbc8bcb7b0d633f9b9f270e084b4d451e9c900b0b05d294bb481b64d8', 'reviewed archive members differ')
   check(hash(JSON.stringify(inputs)) ===
-    'd09a9f31836550047e2f98efe955a53fd98b1acff1db1ee700cd5c567cc466d8', 'reviewed input inventory differs')
+    'e629dcb8c9fbbd213d244509e52f1403b4bd50b8c431c1396347286824340c87', 'reviewed input inventory differs')
   check(hash(JSON.stringify(edges)) ===
     'b97adf6562663d7e5a6b05f646f2209a716d3f28d179175f3858ab0c1ff82909', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===
