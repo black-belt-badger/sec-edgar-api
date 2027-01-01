@@ -1,0 +1,22 @@
+Owner	Applies	Trigger	Response	Counterexample	Check
+lib	API-01–19	When building the library	The package shall expose only the three public routes in bindings.tsv.	Allow importing Internal.	LOCAL.hidden
+test:spec	API-01–19 USE-01–03	When discovering tests	The driver shall run the examples, alignment properties and identifier, operation, index and submission specifications.	Drop the malformed-column witness.	LOCAL.test
+exe:edgar-data	API-01–06 API-10–14 USE-02	When running the standalone example	The example shall use public imports and show the prepared GET and decoded result for each of the five examples.	Require a hidden module or live network.	LOCAL.example
+consumer-data	API-01–06 API-10–14 USE-02	When testing each installed archive	The verifier shall build EdgarData and check ordered success and short-column failure without partial output.	Print the valid prefix.	LOCAL.example
+consumer-history	API-07/08 USE-03	When reading the two teaching files	The installed consumer shall check the request paths and accession order.	Sort or omit a batch.	LOCAL.consumer
+manual-history	API-07/08	When compiling the manual example	The example shall build with the documented minimal dependencies.	Depend on the test database.	LOCAL.manual
+exe:check-submissions	API-01–19	When checking a finite model	The runner shall check its stated invariants, reachable results and expected faults.	Ignore missing cases or an unrelated checker error.	LOCAL.quint
+replay-model	API-06	When comparing the public decoder to the alignment oracle	The replay shall distinguish swapped same-day rows.	Accept the right length in the wrong order.	design/submissions/README.md
+replay-bytes	API-18/19 USE-03	When supplied the 18 matching captures	The replay shall check the 104 blocks against the recorded manifest.	Accept 99 merged blocks.	LOCAL.blocks
+archive	Source distribution	When admitting an archive	The reviewer shall check the digest, bounded reads, entries and contents before staging.	Accept a bad trailer or read beyond the budget.	LOCAL.archive
+archive-launcher	Source distribution	When given archive arguments	The launcher shall forward the request and outcome.	Swallow a refusal.	LOCAL.forward
+forward-review	Source distribution	When using the compatibility command	The wrapper shall delegate to the archive reviewer.	Change its exit status.	LOCAL.forward
+forward-verify	Build	When using the older verification command	The wrapper shall preserve the compiler argument and result.	Select another plan.	LOCAL.forward
+verify	Build	When verifying a revision	The verifier shall test the checkout and both archives, build Haddock and check installed consumers and visibility.	Accept a missing archive.	LOCAL.verify
+guard	Build	When scanning the index and both archives	The guard shall enforce the empty Python inventory on each.	Skip one distribution.	LOCAL.guard
+ci/check-liquid	Proof	When activating the profile	The driver shall check modules by context, detect an omitted example and refuse the false refinement.	Count a successful compile alone.	LOCAL.activation
+ci/check-submissions	Models	When running a model	The launcher shall use the locked Stack runner for the selected group.	Confuse plugin activation with model execution.	LOCAL.quint
+ci/review-archive	Source distribution	When invoking the reviewer	The launcher shall use the separate archive plan.	Stage an unchecked archive.	LOCAL.archive
+ci/package-docs	Documentation	When packing a release pair	The tool shall check the public modules, local targets and source links.	Accept a missing source page.	CONTRIBUTING.md
+ci/haddock/published/replay.sh	Documentation	When checking historical links	The replay shall reject a stale redirect with HTTP 200 and a missing anchor.	Trust the final status alone.	LOCAL.published
+.github/workflows/ci.yml	Build	When testing a change	The workflow shall separate compiler, model and archive checks on the assigned revisions.	Use a passing job from another revision.	CONTRIBUTING.md
