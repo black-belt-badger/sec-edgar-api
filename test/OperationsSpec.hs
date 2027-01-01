@@ -659,6 +659,26 @@ submissionsHistoryReplay = describe "Pass 3 Submissions history replay" $ do
           observe index = (map replayRow (indexRecent index), map historicalFileName (indexFiles index))
       expectRoot (operationRequest operation)
       expectReplay indexExpected (observe <$> interpretResponse operation status200 body)
+  -- Only these three advertised values vary. Compare the opaque descriptors
+  -- as well as their public names and the GET at each position.
+  it "metadata / index" $ do
+    Just cik <- pure (parseCik "123")
+    let names = [second, first, second]
+        files count start end = Just (toJSON
+          [ object ["name" .= name, "filingCount" .= (count :: Int),
+                    "filingFrom" .= (start :: Text), "filingTo" .= (end :: Text)]
+          | name <- names ])
+        replay values = do
+          body <- rootReplayBody "metadata" values
+          index <- decoded (prepareSubmissionsIndex cik) body
+          map historicalFileName (indexFiles index) `shouldBe` names
+          forM_ (zip names (indexFiles index)) $ \(name, file) ->
+            expectGet "data.sec.gov" (encodeUtf8 ("/submissions/" <> name))
+              (operationRequest (prepareHistoricalFile file))
+          pure index
+    original <- replay (files 2 "2020-01-01" "2020-12-31")
+    changed <- replay (files 0 "1990-01-01" "1990-12-31")
+    changed `shouldBe` original
   let historyCases =
         [ ("echo-absent", Nothing, Just historicalReplayRows)
         , ("echo-match", Just (String "0000829224"), Just historicalReplayRows)

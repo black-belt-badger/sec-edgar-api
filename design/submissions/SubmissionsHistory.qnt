@@ -26,6 +26,7 @@ module SubmissionsHistory {
     "short-history", "nested-history")
   pure val cases = rootCases.map(id => { id: id, operation: "recent" })
     .union(rootCases.map(id => { id: id, operation: "index" }))
+    .union(Set({ id: "metadata", operation: "index" }))
     .union(historyCases.map(id => { id: id, operation: "historical" }))
 
   pure def answer(kind: str, file: str, rows: List[Row], names: List[str]): Result =
@@ -42,6 +43,7 @@ module SubmissionsHistory {
     { id: "bad-later", operation: "index" },
     { id: "foreign-name", operation: "index" },
     { id: "duplicates", operation: "index" },
+    { id: "metadata", operation: "index" },
     { id: "echo-match", operation: "historical" },
     { id: "echo-absent", operation: "historical" },
     { id: "echo-null", operation: "historical" },
@@ -62,12 +64,13 @@ module SubmissionsHistory {
   action laterInit = witness("bad-later", "index")
   action nameInit = witness("foreign-name", "index")
   action orderInit = witness("duplicates", "index")
+  action metadataInit = witness("metadata", "index")
   action targetInit = witness("echo-match", "historical")
   action optionalInit = witness("echo-absent", "historical")
   action echoInit = witness("echo-null", "historical")
   action historyShapeInit = witness("short-history", "historical")
   action init = any {
-    boundedInit, recentInit, identityInit, recentShapeInit, arrayInit, laterInit, nameInit, orderInit, targetInit, optionalInit, echoInit, historyShapeInit
+    boundedInit, recentInit, identityInit, recentShapeInit, arrayInit, laterInit, nameInit, orderInit, metadataInit, targetInit, optionalInit, echoInit, historyShapeInit
   }
 
   // Reuse the complete same-day rows and the short-document-column pattern
@@ -94,7 +97,7 @@ module SubmissionsHistory {
   })
 
   pure def descriptors(id: str): List[Descriptor] =
-    if (id == "duplicates") [second, first, second]
+    if (Set("duplicates", "metadata").contains(id)) [second, first, second]
     else if (id == "bad-later") [first, { name: "", issuer: "", digits: [] }]
     else if (id == "foreign-name") [first, { ...second, name: olderName, issuer: "829224" }]
     else if (id == "short-name") [first, { ...second, name: "CIK0000000123-submissions-02.json", digits: [48, 50] }]
@@ -113,6 +116,9 @@ module SubmissionsHistory {
       else recentColumns
     val isArray = not(Set("files-missing", "files-null", "files-object").contains(c.id))
     val entries = descriptors(c.id)
+    // A changed count and date range cannot remove valid descriptors.
+    val metadata = if (c.id == "metadata") { count: 0, fromYear: 1990, toYear: 1990 }
+      else { count: 2, fromYear: 2020, toYear: 2020 }
     val rows = project(columns, "123")
     val reject = answer("InvalidPayload", rootName, [], [])
     if (reported != "123" and not(fault == "identity" and columns.numbers == [])) reject
@@ -124,7 +130,8 @@ module SubmissionsHistory {
         if (validName(d, fault != "name")) names.append(d.name) else names)
       if (names.length() != entries.length() and fault != "later") reject
       else {
-        val selected = if (fault == "order") names.foldl([], (seen, name) =>
+        val selected = if (fault == "metadata" and metadata.count == 0) []
+          else if (fault == "order") names.foldl([], (seen, name) =>
           if (seen.indices().exists(i => seen[i] == name)) seen else seen.append(name)) else names
         answer("Success", rootName, rows, selected)
       }
@@ -159,6 +166,7 @@ module SubmissionsHistory {
   action wrongLater = decide("later")
   action wrongName = decide("name")
   action wrongOrder = decide("order")
+  action wrongMetadata = decide("metadata")
   action wrongTarget = decide("target")
   action wrongOptional = decide("optional")
   action wrongEcho = decide("echo")
@@ -186,7 +194,7 @@ module SubmissionsHistory {
       val names = ["CIK0000000123-submissions-002.json", "CIK0000000123-submissions-001.json",
         "CIK0000000123-submissions-002.json"]
       if (c.id == "empty-recent") answer("Success", file, [], [])
-      else if (c.operation == "index" and c.id == "duplicates") answer("Success", file, expectedRecent, names)
+      else if (c.operation == "index" and Set("duplicates", "metadata").contains(c.id)) answer("Success", file, expectedRecent, names)
       else if (c.id == "files-empty" or (c.operation == "recent" and
         not(Set("short-recent", "wrong-root", "wrong-empty-root").contains(c.id))))
         answer("Success", file, expectedRecent, [])

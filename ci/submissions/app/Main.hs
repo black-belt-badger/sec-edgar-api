@@ -216,7 +216,7 @@ type HistoryResult = (Text, Text, [Text], [Text], [Text])
 checkSubmissionsHistory :: IO ()
 checkSubmissionsHistory = withCompiledModel "design/submissions/SubmissionsHistory.qnt" $ \model -> do
   result <- check model "init" "step" ["operationContract"]
-  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 96 64 0) &&
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 99 66 0) &&
           "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
     reject result
   forM_ controls $ \(start, fault, caseId, operation, good, bad) -> do
@@ -236,6 +236,7 @@ checkSubmissionsHistory = withCompiledModel "design/submissions/SubmissionsHisto
       , ("laterInit", "wrongLater", "bad-later", "index", rootError, recent [first])
       , ("nameInit", "wrongName", "foreign-name", "index", rootError, recent [first, older])
       , ("orderInit", "wrongOrder", "duplicates", "index", recent [second, first, second], recent [second, first])
+      , ("metadataInit", "wrongMetadata", "metadata", "index", recent [second, first, second], recent [])
       , ("targetInit", "wrongTarget", "echo-match", "historical", historical older "829224",
           historical "CIK0000829224-submissions-001.json" "829224")
       , ("optionalInit", "wrongOptional", "echo-absent", "historical", historical older "829224", refused older)
@@ -331,7 +332,7 @@ checkXbrl = withCompiledModel "design/xbrl/Xbrl.qnt" $ \model -> do
 checkDocumentIndex :: IO ()
 checkDocumentIndex = withCompiledModel "design/document-index/DocumentIndex.qnt" $ \model -> do
   result <- check model "init" "step" ["operationContract"]
-  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 123 82 0) &&
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 171 114 0) &&
           "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
     reject result
   forM_ controls $ \(start, fault, caseId, good, bad) -> do
@@ -361,6 +362,9 @@ checkDocumentIndex = withCompiledModel "design/document-index/DocumentIndex.qnt"
       , ("completeDuplicateInit", "wrongUniqueness", "complete-duplicate",
           invalid subjectRequest, subjectComplete [9, 5, 7, 1])
       , ("wideInit", "wrongWidth", "size-wide", invalid subjectRequest, subjectComplete [1])
+      , ("headingsInit", "wrongUniqueness", "primary-two-headings", invalid subjectRequest,
+          output "Primary" "0000017283-01-000271" subjectRequest ownerTarget [])
+      , ("encodingInit", "wrongEncoding", "complete-bad-utf8", invalid subjectRequest, subjectComplete [9, 5, 7, 1])
       , ("zeroInit", "wrongZero", "size-zero", invalid subjectRequest, subjectComplete [0])
       ]
     subjectFolder = "000001728301000271"

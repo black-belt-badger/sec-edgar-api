@@ -45,7 +45,7 @@ Retain the directory locally. Commands and plans contain local paths.
 
 * Compare [modules.tsv](modules.tsv), the reviewed source assignments in
   dependency order, with [contexts](contexts), the invocation list. The four
-  Cabal components use actual plan unit IDs. Ten direct invocations give
+  Cabal components use actual plan unit IDs. Eleven direct invocations give
   their own package sets. Each context gets its own interface directory.
   The two archive consumers are represented against the local public
   library with the verifier's package visibility. The normal verifier
@@ -77,13 +77,13 @@ Retain the directory locally. Commands and plans contain local paths.
 ## Activation limits
 
 Expect 24 hand-authored sources, 22 in the root distribution, and 30 module
-invocations in 14 contexts. Up to four run concurrently. All use `--fast`
+invocations in 15 contexts. Up to four run concurrently. All use `--fast`
 (no polymorphic type application inference), including the control.
 `--no-annotations` avoids HTML side effects. Operations alone disables
 positivity checking because http-client's Request contains a callback taking
 a Request. This leaves positivity unproved for that module.
 
-[exclusions.tsv](exclusions.tsv) names nine unverified bindings in three
+[exclusions.tsv](exclusions.tsv) names five unverified bindings in two
 test and archive modules. Read each reason before accepting the result.
 Only the private copies in these contexts receive appended Liquid Haskell
 `ignore` comments. Compare the original digest in the receipt to the staged
@@ -104,11 +104,18 @@ the `SEC.Edgar.` prefix. Client owns transport and traversal. Callers own
 identity, aggregate access, selection and provenance (USE-01–03). API-01
 through API-19 apply here. Only API-02 and API-09 are at revision 2.
 
+[assignments.tsv](assignments.tsv) records the reviewed ID, owner and
+distinguishing input for each behavior. Review those triples against the
+decision and the actual declaration before updating them. The preflight
+compares both directions with multiplicity, so exchanging two existing
+owners or repeating an input in place of another fails. For the shared
+index, also compare the model guide with the approved revisions.
+
 Review old and new context, declaration and export sets in both directions
 before accepting an inventory edit. Check the owner against the witness.
 In particular, moving API-05 to `prepareSubmissionsIndex` would change the
-outcome for a missing files list. Keep the existing bounded model limited
-to its declared filenames. Its requested-issuer rule does not cover the
+outcome for a missing files list. The original Submissions
+model covers ordinary filenames. DocumentIndex separately covers the
 recorded subject 829224 and owner 17283. Individual index size, wrapped
 block length and text length remain distinct.
 
@@ -117,8 +124,7 @@ The Pass 2 sections below identify the domain refinements actually checked.
 Other matrix compilers, the opt-in LTS 25.3
 plan, generated Cabal modules, third-party code and external shell tools
 are outside this profile. Record failed, stale or absent checks as gaps.
-The next handoff is Client activation, subject to maintainer review of
-the API evidence.
+A full check needs the completed receipts and the intended control failures.
 
 ## Pass 2 · Numeric CIK guard
 
