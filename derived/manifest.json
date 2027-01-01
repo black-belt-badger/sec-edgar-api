@@ -239,8 +239,8 @@
     "package.yaml": "b00776e9c320c9d9271c33e15602cb2d7a1db95899a30e69830d4abe378e295a",
     "scripts/ReviewArchive.hs": "15ad3c48f00c9325940f39237e616eb3eef6118885fc5606b51365fb80a0e295",
     "scripts/Verify.hs": "b264b19bc96cacbc49455e8e1bb67704a616ca140db8a3ab9877ed140a632e9e",
-    "scripts/check-views.mjs": "48098840ad10a27155fa89eb35bff60cafb99907cdf28b5d0054d4688862af6c",
-    "scripts/derive.mjs": "6519c8d104ccbefdbe8dbb47412571029b9e19d399bffffb5139bc867dee4825",
+    "scripts/check-views.mjs": "e2b061c489d858d9b35b88c884823a18552e8a608403fd40630c77f8501dc532",
+    "scripts/derive.mjs": "fb5c659728ff7b6b1601a5fa5800e698e021356aad5b96dafa0a25b54c392807",
     "sec-edgar-api.cabal": "46541dcc80d8d2e506a6e8fd52e1860bb8ccc8e3a5a34891b774ceafc85c7cef",
     "src/SEC/Edgar.hs": "3d4027c23e2be550d1eb2d1dcd0fe344348b3fc3990ca97740ac157cdbfae408",
     "src/SEC/Edgar/DocumentIndex.hs": "8a1c5ffe09ebcdc5fb8cfcb82a00a9bfc0341159b386b530bb24d39aa7c6d788",
@@ -297,7 +297,7 @@
     "diagrams/replay.svg": "48cd8fc7e23dfb9089df752fd651ec3777300d7f444ade35408783cdfbe6f641",
     "user/extraction.md": "4f70f6fe95c3f3560970d68dc46c3522b64429e9cf827e9a20578f91c6c16218",
     "user/filing-index.md": "2fbf4ee04deed0cc5c47c8b236153cef12791ce065eb470d77d0fc3d7283d5a9",
-    "user/history.md": "2d648780408604b80b47663dbbe1fa6e3be10aaeb67379828742a933c3a3d8b4",
+    "user/history.md": "940c76bb9c45f82749e299a635c8db4ed78617bd0657292c1e435ea4cea93191",
     "user/index.md": "c93137a6e0a33d88145d77f8ebd1082dab5f891fe77d9413a486523ec333a8a7"
   }
 }
